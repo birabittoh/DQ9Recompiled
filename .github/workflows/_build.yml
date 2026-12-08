@@ -127,7 +127,7 @@ jobs:
 
       - name: Install dependencies (macOS)
         if: startsWith(matrix.platform, 'mac-')
-        run: brew install cmake ninja
+        run: brew install cmake ninja molten-vk
 
       - name: Install LLVM, CMake, Ninja (Windows)
         if: matrix.platform == 'win-amd64'
