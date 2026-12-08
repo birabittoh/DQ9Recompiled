@@ -688,6 +688,18 @@ NDS_TITLE_HOOK void Dq9RecordsRowY(uint32_t* r2, uint32_t* r7) {
     if (g_ja_fonts) *r2 = 15u * *r7 + 1u;
 }
 
+// The grotto name builders (0x020A51C0, 0x020A54E0) join three words from
+// data/tmap/tdata.pac (0 prefix, 1 suffix, 2 noun) in the order at
+// sp+0xF..0x11, which they set by the firmware language: 0 2 1 (Clay Cave
+// of Woe) or 2 0 1 (noun first). Japanese reads 0 1 2 (はかなき花の洞くつ).
+// After that switch.
+NDS_TITLE_HOOK void Dq9GrottoNameOrder(uint32_t* sp) {
+    if (!g_ja_fonts) return;
+    bus_write_u8(*sp + 0xFu, 0u);
+    bus_write_u8(*sp + 0x10u, 1u);
+    bus_write_u8(*sp + 0x11u, 2u);
+}
+
 // The name keyboard (overlay 3; layouts data/bin/keyboard_cm.bin and
 // keyboard_cs.bin, which the Japanese release's conversion replaces with
 // its kana grid). Keyboard: +0 the key under the cursor, +4 the key list

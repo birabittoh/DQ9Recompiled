@@ -904,6 +904,21 @@ on_true = "jump"
 jump_address = 0x0206BEEC # ldr r0, [sp+0x2C] (record the break point)
 on_false = "continue"
 
+# Grotto names in Japanese: prefix, suffix, noun (the two name builders
+# order the words by the firmware language, English or noun first).
+# Handler: Dq9GrottoNameOrder, src/hooks/ja_font.cpp.
+[[hook]]
+address = 0x020A52B0      # ldrb r2, [r4,#0x16] (after the word order switch)
+mode = "arm"
+name = "Dq9GrottoNameOrder"
+registers = ["sp"]
+
+[[hook]]
+address = 0x020A55D0      # the same in the second builder
+mode = "arm"
+name = "Dq9GrottoNameOrder"
+registers = ["sp"]
+
 # Inn guests as live character models. Handler: src/hooks/inn_guests.cpp.
 #
 # The NPC spawner (0x0203D038) builds each inn guest (type 4) as character

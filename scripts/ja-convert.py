@@ -889,6 +889,91 @@ def itemdt_ops(plan, unit, langs):
     return out
 
 
+TDATA_UNIT = "data/tmap/tdata.gp2::tdata.pac"
+# The map name YDQJ's code makes from a legacy boss's name (arm9 "%sの地図").
+TDATA_MAP_NAME = "の地図".encode("cp932")
+
+
+def strip_furigana(data):
+    """Shift-JIS text with [漢字/かな] furigana as 漢字 (YDQP's text drawer
+    has no furigana)."""
+    cs = list(ja_text.chars(data))
+    out, i = bytearray(), 0
+    while i < len(cs):
+        if cs[i] == b"[" and b"/" in cs[i + 1:] and b"]" in cs[i + 1:]:
+            slash, close = cs.index(b"/", i + 1), cs.index(b"]", i + 1)
+            if slash < close:
+                out += b"".join(cs[i + 1:slash])
+                i = close + 1
+                continue
+        out += cs[i]
+        i += 1
+    return bytes(out)
+
+
+def tdata_ops(jp_ref, data):
+    """The treasure map tables (tdata.pac) from YDQJ's tmap_data.pac. u32
+    section count, u32 section offsets, the sections back to back; a text is
+    u16 8, u16 length, the bytes. The grotto name words (sections 4
+    prefixes, 11 nouns per environment, 13 suffixes) and the legacy boss
+    rows (16) have furigana YDQP's text drawer would show as it is, so they
+    go without. Section 16's rows (10 bytes, then texts) have the boss's
+    name only in YDQJ, which makes the map's name in code; YDQP's rows also
+    have the map's name ("Dragonlord's Map"), so YDQJ's is added after the
+    boss's: <boss>の地図. YDQP's code puts the words in the order Japanese
+    needs only with the hook Dq9GrottoNameOrder (src/hooks/ja_font.cpp)."""
+    n, = struct.unpack_from("<I", data, 0)
+    offs = list(struct.unpack_from(f"<{n}I", data, 4)) + [len(data)]
+    out = Ops()
+    sections = []
+    for s in range(n):
+        start, end = offs[s], offs[s + 1]
+        if s not in (4, 11, 13, 16):
+            sec = Ops()
+            sec.j(jp_ref, start, end - start)
+            sections.append(sec)
+            continue
+        sec = Ops()
+        count, = struct.unpack_from("<H", data, start)
+        sec.j(jp_ref, start, 2)
+        o = start + 2
+
+        def text(o, extra=None):
+            kind, ln = struct.unpack_from("<HH", data, o)
+            if kind != 8:
+                raise SystemExit(f"ja-convert: tdata section {s}: text kind {kind} at {o:#x}")
+            t = strip_furigana(data[o + 4:o + 4 + ln])
+            sec.r(struct.pack("<HH", 8, len(t)) + t)
+            if extra is not None:
+                t += extra
+                sec.r(struct.pack("<HH", 8, len(t)) + t)
+            return o + 4 + ln
+
+        for _ in range(count):
+            if s == 11:
+                sec.j(jp_ref, o, 1)
+                o += 1
+                for _ in range(5):
+                    o = text(o)
+            elif s == 16:
+                sec.j(jp_ref, o, 10)
+                o = text(o + 10, TDATA_MAP_NAME)
+            else:
+                sec.j(jp_ref, o, 1)
+                o = text(o + 1)
+        if o != end:
+            raise SystemExit(f"ja-convert: tdata section {s}: {end - o} bytes left")
+        sections.append(sec)
+    at = 4 + 4 * n
+    out.j(jp_ref, 0, 4)
+    for sec in sections:
+        out.r(struct.pack("<I", at))
+        at += sec.size
+    for sec in sections:
+        out.extend(sec)
+    return out
+
+
 class Planner:
     def __init__(self, pal_dir, jp_dir, cache):
         self.pal = Release(pal_dir, cache)
@@ -1004,6 +1089,9 @@ class Planner:
             out = name_pac_ops(folder_ref(langs["en"]), self.pal.get(langs["en"]),
                                folder_ref(ref), self.jp.get(ref))
             self.stats["units: name keyboard"] += 1
+        if out is None and unit == TDATA_UNIT and ref is not None:
+            out = tdata_ops(folder_ref(ref), self.jp.get(ref))
+            self.stats["units: treasure map tables"] += 1
         if out is None and "en" in langs and ITEMDT_UNIT.fullmatch(unit):
             out = itemdt_ops(self, unit, langs)
         if out is None and "en" in langs and \
