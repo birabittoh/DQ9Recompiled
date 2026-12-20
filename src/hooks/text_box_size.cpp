@@ -166,6 +166,21 @@ void ScaleAboutCentre() {
     bus_write_u32(kMtxScale, static_cast<uint32_t>(kOne));
 }
 
+// Multiplies the scale about (ax, ay), in fx32 pixels, into the current
+// position matrix: p' = b + k (p - b), so a point at b stays on it.
+void ScaleAboutPoint(int32_t ax, int32_t ay) {
+    const int32_t k = TextBoxScale();
+    if (k >= kOne) return;
+    bus_write_u32(kMtxTrans, static_cast<uint32_t>(
+                                 static_cast<int64_t>(ax) * (kOne - k) / kOne));
+    bus_write_u32(kMtxTrans, static_cast<uint32_t>(
+                                 static_cast<int64_t>(ay) * (kOne - k) / kOne));
+    bus_write_u32(kMtxTrans, 0);
+    bus_write_u32(kMtxScale, static_cast<uint32_t>(k));
+    bus_write_u32(kMtxScale, static_cast<uint32_t>(k));
+    bus_write_u32(kMtxScale, static_cast<uint32_t>(kOne));
+}
+
 // How many wrapped draws are open. The message window's draw 0x02066D00
 // draws its own choice list through 0x0205C97C (0x02066EA0 ->
 // 0x02044540), which is wrapped too: only the outermost one scales, or the
@@ -184,29 +199,42 @@ NDS_TITLE_HOOK void Dq9TextBoxBegin(uint32_t*) {
 // The interaction prompt: the icon shown when the player can talk to an NPC
 // or check an object. ov17 0x0219B33C keeps the best target's icon index at
 // field+0x36B5, and 0x0219AD84 (same pixel-space pass, right after the
-// message window) draws that icon sprite (field + 0x2B90 + 0x88 * index) at
-// its fixed screen position: the game pushes the matrix (0x0219B084), steps
-// the animation (0x0204725C), draws (0x020473D8, which translates to the
-// sprite's position and scales relative to the current matrix) and pops
-// (0x0219B0A0). The hook, at the animation step, scales the pushed matrix
-// about the centre like the message window; the game's own pop undoes it.
-NDS_TITLE_HOOK void Dq9InteractPrompt() {
-    ScaleAboutCentre();
+// message window) draws that icon sprite (field + 0x2B90 + 0x88 * index):
+// 0x0219AA7C projects the target point to the screen, stores the sprite's
+// position (+0x1C / +0x20, fx32 pixels) as that point minus (12, 24) px,
+// then the draw pushes the matrix (0x0219B084), steps the animation
+// (0x0204725C), draws (0x020473D8, which translates to the sprite's position
+// and scales relative to the current matrix) and pops (0x0219B0A0). The
+// hook, at the animation step, scales the pushed matrix about the icon's
+// own anchor point: the projected point the game placed it on (r0 = the
+// sprite), so the shrunk icon stays over the object; scaling about the
+// screen centre (as the message window does) would pull it towards the hero
+// in the middle of the screen. The game's own pop undoes the scale.
+NDS_TITLE_HOOK void Dq9InteractPrompt(uint32_t* sprite) {
+    const int32_t ax =
+        static_cast<int32_t>(bus_read_u32(*sprite + 0x1C)) + (12 << 12);
+    const int32_t ay =
+        static_cast<int32_t>(bus_read_u32(*sprite + 0x20)) + (24 << 12);
+    ScaleAboutPoint(ax, ay);
 }
 
 // The prompt's touch area (ov17 0x0219AA7C) is tested against the icon's
-// unscaled rect, but the icon is drawn shrunk about the centre: the touch
-// (field walk: read 1:1) is mapped back, p -> a + (p - a) / k, so the area
-// matches what is drawn.
-NDS_TITLE_HOOK void Dq9InteractPromptTouch(uint32_t* x, uint32_t* y) {
+// unscaled rect, but the icon is drawn shrunk about its anchor point: the
+// touch (field walk: read 1:1) is mapped back, p -> b + (p - b) / k, about
+// that same point b (the rect's top-left, r3 and [sp], plus (12, 24) px), so
+// the area matches what is drawn.
+NDS_TITLE_HOOK void Dq9InteractPromptTouch(uint32_t* x, uint32_t* y,
+                                           uint32_t* left, uint32_t* sp) {
     const int32_t k = TextBoxScale();
     if (k >= kOne) return;
+    const int anchorX = static_cast<int32_t>(*left) + 12;
+    const int anchorY = static_cast<int32_t>(bus_read_u32(*sp)) + 24;
     auto unscale = [k](uint32_t* v, int anchor) {
         const int64_t d = static_cast<int32_t>(*v) - anchor;
         *v = static_cast<uint32_t>(anchor + d * kOne / k);
     };
-    unscale(x, kAnchorX);
-    unscale(y, kAnchorY);
+    unscale(x, anchorX);
+    unscale(y, anchorY);
 }
 
 // Icons the field draws over a world point (the harvest spot's sprite, among

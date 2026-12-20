@@ -9,23 +9,26 @@ sha1 = "9bed6c63eb674c6289670751193cff269085fa8b"
 # The interaction prompt (the icon shown when the player can talk to an NPC
 # or check an object). ov17 0x0219B33C keeps the best target's icon index at
 # field+0x36B5; 0x0219AD84 (the same pixel-space pass) draws that sprite at
-# its fixed screen position between its own MTX_PUSH (0x0219B084) and
-# MTX_POP (0x0219B0A0). The hook, at the animation step between them,
-# scales the pushed matrix about the screen centre.
+# its world-anchored screen position between its own MTX_PUSH (0x0219B084)
+# and MTX_POP (0x0219B0A0). The hook, at the animation step between them
+# (r0 = the sprite), scales the pushed matrix about the icon's own anchor
+# point so it stays over the object. Handler: src/hooks/text_box_size.cpp.
 [[hook]]
-address = 0x0219B088      # bl 0x0204725C (step the icon's animation)
+address = 0x0219B088      # bl 0x0204725C (step the icon's animation, r0 = sprite)
 mode = "arm"
 name = "Dq9InteractPrompt"
+registers = ["r0"]
 
 # The prompt's touch area: 0x0219AA7C tests the release position (touch
 # +0x38/+0x3C, loaded into r5/r4 at 0x0219ACA8/0x0219ACAC) against the icon's
-# unscaled rect (x r3, y sp+0, size r6 x r0). The hook, right before the
-# compare, maps the position back through the scale the icon is drawn with.
+# unscaled rect (x r3, y [sp+0], size r6 x r0). The hook, right before the
+# compare, maps the position back through the scale the icon is drawn with
+# about its anchor point. Handler: src/hooks/text_box_size.cpp.
 [[hook]]
 address = 0x0219ACB0      # cmp r3, r5 (r5 = touch x, r4 = touch y)
 mode = "arm"
 name = "Dq9InteractPromptTouch"
-registers = ["r5", "r4"]
+registers = ["r5", "r4", "r3", "sp"]
 
 # Icons drawn over a world point (the sprite shown at a harvest spot, among
 # others): each site stores the projected position at sprite+0x1C/+0x20, then
