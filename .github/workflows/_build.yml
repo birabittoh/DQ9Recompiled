@@ -160,11 +160,11 @@ jobs:
 
       - name: Set up sccache
         if: matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true'
-        uses: hendrikmuhs/ccache-action@v1.2.22
+        uses: hendrikmuhs/ccache-action@v1.2.28
         with:
           variant: sccache
+          install: ${{ matrix.platform == 'mac-amd64' && 'binary' || 'detect' }}
           key: ${{ matrix.platform }}
-          max-size: 500M
 
       # SDL3 is built from source on every platform: Ubuntu 24.04 packages
       # none, and a static library keeps the release free of a runtime
