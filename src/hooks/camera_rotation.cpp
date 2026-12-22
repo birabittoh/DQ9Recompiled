@@ -19,8 +19,8 @@
 // buttons) also stops an emote that loops until a face button.
 //
 // The pad's right stick is L and R too, everywhere in the game: left and
-// right hold L and R, pressing it holds both (which recenters the field
-// camera); L and R still work. Up and down on it still zoom (Camera zoom).
+// right hold L and R; L and R still work. Up and down on it still zoom
+// (Camera zoom).
 #include <atomic>
 #include <chrono>
 #include <cstdint>
