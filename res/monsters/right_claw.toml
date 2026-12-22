@@ -1,0 +1,22 @@
+# Mortamor's right claw. The cartridge has it, not listed; one record per form of Mortamor.
+number = 309
+ids = [510, 778, 779]
+beside = 303
+base = true
+haunts = 303
+
+[page1]
+en = "Slashes and slaps alongside Mortamor. Heals its allies with Multiheal and emits disruptive waves."
+fr = "Griffe et gifle aux côtés de Mortamor. Soigne ses alliés avec Multisoin et émet des perturbondes."
+de = "Kratzt und ohrfeigt an Mortamors Seite. Heilt Verbündete mit Multiheilung und löst Störwellen aus."
+it = "Graffia e schiaffeggia al fianco di Moltomort. Cura gli alleati con Multicura ed emette onde distruttrici."
+es = "Araña y abofetea junto a Mortamor. Cura a sus aliados con Multicuración y emite ondas perjudiciales."
+ja = "デスタムーアとともに\nツメで　てきをきりさく。\nベホマラーでなかまをいやし\nいてつくはどうを　はなつ。"
+
+[page2]
+en = "Does its master's dirty work. No one has ever seen the body it belongs to."
+fr = "Se charge des basses besognes de son maître. Nul n'a jamais vu le corps auquel elle appartient."
+de = "Erledigt die Drecksarbeit für ihren Meister. Den Körper, zu dem sie gehört, hat noch niemand gesehen."
+it = "Sbriga il lavoro sporco per il suo padrone. Nessuno ha mai visto il corpo a cui appartiene."
+es = "Hace el trabajo sucio de su amo. Nadie ha visto jamás el cuerpo al que pertenece."
+ja = "あるじのために\nよごれしごとを　ひきうける。\nどんな　からだのものかは\nだれも　見たことがない。"

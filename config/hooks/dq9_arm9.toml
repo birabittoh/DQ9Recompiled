@@ -1355,3 +1355,63 @@ address = 0x020ABDA4      # bl 0x020A9A60
 mode = "arm"
 name = "Dq9StoryLeft"
 registers = ["r0"]
+
+# Monster list entries the game does not have (res/monsters), and the
+# title's data after the save's own bytes. Handler:
+# src/hooks/extra_monsters.cpp.
+#
+# 0x0206F240 loads the battle's monsters' mon_data records (28 bytes, +8 the
+# monster id, +16 its list number, 0 for none). A monster that dies is
+# counted under that number (0x021554D4), as a drop or a theft from it is.
+[[hook]]
+address = 0x0206F3BC      # cmp r9, #0 (r4 = the record just copied)
+mode = "arm"
+name = "Dq9ExtraMonsterData"
+registers = ["r4"]
+
+# The words the save has by list number (ctx + 30192): 0x020AC030 reads and
+# 0x020ABE94 writes them for r3 numbers at r1, from and to r2, r0 = 1.
+[[hook]]
+address = 0x020AC030      # function entry, before push {r3-r9, lr}
+mode = "arm"
+name = "Dq9ExtraMonsterRead"
+registers = ["r0", "r1", "r2", "r3"]
+on_true = "return"
+on_false = "continue"
+
+[[hook]]
+address = 0x020ABE94      # function entry, before push {r4-r10, lr}
+mode = "arm"
+name = "Dq9ExtraMonsterWrite"
+registers = ["r0", "r1", "r2", "r3"]
+on_true = "return"
+on_false = "continue"
+
+# 0x020972F0 loads mon_list for the Defeated Monster List; 0x020977A8 then
+# marks the records with no number, or another's, as not to show.
+[[hook]]
+address = 0x0209740C      # bl 0x020977A8
+mode = "arm"
+name = "Dq9ExtraMonsterList"
+registers = ["r8"]
+
+[[hook]]
+address = 0x020AA930      # add r1, r0, #0x178 (the save image is being built)
+mode = "arm"
+name = "Dq9SaveBlocksStore"
+
+[[hook]]
+address = 0x020AB108      # add r1, r9, #0x90 (a load copies the save's parts)
+mode = "arm"
+name = "Dq9SaveBlocksLoad"
+
+[[hook]]
+address = 0x020AB4C4      # add r1, r5, #0x90 (the other load)
+mode = "arm"
+name = "Dq9SaveBlocksLoad"
+
+# 0x0200F3A4 clears the game context, the monster words with it.
+[[hook]]
+address = 0x0200F9B8      # add r0, r10, #0x3ac0 (after the words' memset)
+mode = "arm"
+name = "Dq9SaveBlocksClear"

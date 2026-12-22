@@ -36,7 +36,8 @@ pairing.
 ## What is sent
 
 * The save slot you play, as the game keeps it (28644 bytes from the slot's
-  start, blob `save`), when the game starts and each time you save. The app
+  start, blob `save`, and after them the counts of the monsters the game adds
+  to the list), when the game starts and each time you save. The app
   reads everything else from it: characters, bag, bestiary, quests, recipes,
   accolades, records, maps.
 * While you play, the same blob kept up to date from memory once a second:
@@ -44,6 +45,14 @@ pairing.
   accolades and battle records, canvassed guests and a few more sections the
   game saves as they are. The party's characters, quests and treasure maps
   change only when you save.
+* The monsters a mod adds to the Defeated Monster List (`monsters`, once):
+  their names, descriptions, statistics, moves and items. The app knows only
+  the original game's by itself. Only a hash goes out at first. The server asks
+  for the rest if its owner approved exactly this data and no other game has sent
+  it yet, keeps it in memory and never stores it; your browser keeps the last
+  copy for when the game is closed. Data that is not approved stays here, as
+  `companion/relay_monsters.bin`, and the log says so: the server's owner needs
+  that file to approve it.
 * In battle, twice a second (blob `battle`, removed when it ends): each
   fighter's HP, MP, their maximums and status bits, with the monsters'
   species and letters. The app's Characters page shows the enemies and the

@@ -1,0 +1,22 @@
+# Mortamor's left claw. The cartridge has it, not listed; one record per form of Mortamor.
+number = 308
+ids = [509, 776, 777]
+beside = 303
+base = true
+haunts = 303
+
+[page1]
+en = "Slashes and slaps alongside Mortamor. Casts Kazing to bring fallen allies back to life."
+fr = "Griffe et gifle aux côtés de Mortamor. Ranime ses alliés tombés au combat avec Résurrection."
+de = "Kratzt und ohrfeigt an Mortamors Seite. Holt gefallene Verbündete mit Wiedergeburt ins Leben zurück."
+it = "Graffia e schiaffeggia al fianco di Moltomort. Riporta in vita gli alleati caduti con Resurge."
+es = "Araña y abofetea junto a Mortamor. Devuelve la vida a sus aliados caídos con Resurrección plena."
+ja = "デスタムーアとともに\nツメで　てきをきりさく。\nザオリクをとなえて\nなかまを　生きかえらせる。"
+
+[page2]
+en = "Always fights at its master's side. Never seems to know what the right claw is doing."
+fr = "Combat toujours aux côtés de son maître. Ignore tout de ce que fait la griffe droite."
+de = "Kämpft stets an der Seite ihres Meisters. Was die rechte Klaue tut, weiß sie nie."
+it = "Combatte sempre al fianco del suo padrone. Non sa mai che cosa fa l'artiglio destro."
+es = "Lucha siempre al lado de su amo. Nunca sabe lo que hace la garra derecha."
+ja = "いつも　あるじの\nそばで　たたかっている。\nみぎてが　なにをしているかは\nしらないらしい。"

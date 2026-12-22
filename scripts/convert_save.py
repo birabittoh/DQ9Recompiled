@@ -4,7 +4,8 @@ the raw 64 KB image the runner reads (saves/DQ9Recompiled.sav).
 
 The save is region independent (same layout and charset for EU/US), so the
 conversion only strips whatever precedes the "DRAGON QUEST IX" marker and
-keeps the 65536 bytes after it. Both slots' CRC32s are verified.
+keeps the 65536 bytes after it, and the data the runner itself may have put
+after them. Both slots' CRC32s are verified.
 
 The title menu's "Import save file" row does the same conversion in game
 (src/hooks/save_image.h).
@@ -42,9 +43,12 @@ def main():
     if pos < 0:
         sys.exit("no DRAGON QUEST IX marker found")
     img = data[pos:pos + SIZE]
+    # The runner's own data after the save (save_blocks.h) comes along.
+    extra = data[pos + SIZE:] if data[pos + SIZE:].startswith(b"NDSXSAVE") else b""
     if len(img) != SIZE:
         sys.exit(f"only {len(img)} bytes after marker, need {SIZE}")
-    print(f"header {pos} bytes stripped, {len(data) - pos - SIZE} trailing bytes dropped")
+    print(f"header {pos} bytes stripped, {len(data) - pos - SIZE} trailing bytes "
+          f"{'kept' if extra else 'dropped'}")
     if not check(img):
         print("warning: checksum mismatch, writing anyway")
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else \
@@ -56,7 +60,7 @@ def main():
         bak = out.with_name(f"{out.name}.bak-{n}")
         bak.write_bytes(out.read_bytes())
         print(f"backed up existing save to {bak}")
-    out.write_bytes(img)
+    out.write_bytes(img + extra)
     print(f"wrote {out}")
 
 

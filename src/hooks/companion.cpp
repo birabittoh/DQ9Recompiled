@@ -29,6 +29,10 @@
 //   fighter + 312 (docs/re/battle.md): HP, MP, max HP, max MP at +0..+6, the
 //   status words +20, +24, +34, the tension +36, the letter +37 (1 = A), the
 //   Coup de Grace byte +59 and the stages +88. Layout below (BattleBlob).
+// * Relayed document "monsters", once: the monsters a mod adds to the Defeated
+//   Monster List with their data (monster_report.h). The pack is the same for
+//   every player and only knows the original game's; what a game adds, the app
+//   has from that game, and the server never stores it. None: it is told so.
 // * Cloud save (the runner's nds_companion_save_*): the save goes into play
 //   when the leader reaches the field from the title (as for "played"), and a
 //   newer save from the server is installed (with a reset) only while the
@@ -63,6 +67,8 @@
 #include "title_save.h"
 
 #include "map_names.generated.h"
+#include "monster_report.h"
+#include "save_blocks.h"
 #include "save_image.h"
 
 namespace {
@@ -137,6 +143,16 @@ SaveState& save_state() {
     return s;
 }
 
+// After the slot, the block with the monsters the game has no room for
+// (extra_monsters.cpp), as the save file has it. Not the others: a blob has a
+// limit, they have none.
+constexpr char kExtraBlock[] = "dq9.bestiary";
+
+std::vector<uint8_t> Extra(const std::vector<uint8_t>& block) {
+    if (block.empty()) return {};
+    return nds_save_blocks_encode({{kExtraBlock, block}});
+}
+
 bool SlotGood(const uint8_t* slot) {
     using namespace dq9::save;
     return std::memcmp(slot, kMarker, kMarkerSize) == 0 &&
@@ -158,7 +174,7 @@ void OnSave(const uint8_t* image, size_t size) {
     SaveState& s = save_state();
     std::lock_guard<std::mutex> lock(s.mutex);
     int pick = -1;
-    if (s.image.size() == size)
+    if (s.image.size() >= 2 * kSlot)
         for (int i = 0; i < 2 && pick < 0; ++i)
             if (std::memcmp(image + i * kSlot, s.image.data() + i * kSlot,
                             kBlobSize) != 0 &&
@@ -171,7 +187,11 @@ void OnSave(const uint8_t* image, size_t size) {
     if (pick < 0) return;
     const uint8_t* slot = image + size_t(pick) * kSlot;
     s.saved.assign(slot, slot + kBlobSize);
+    NdsSaveBlocks blocks;
+    nds_save_blocks_decode(image + 2 * kSlot, size - 2 * kSlot, &blocks);
+    const std::vector<uint8_t> extra = Extra(blocks[kExtraBlock]);
     s.blob = s.saved;
+    s.blob.insert(s.blob.end(), extra.begin(), extra.end());
     s.pending = true;
     std::fprintf(stderr, "[companion] save slot %d\n", pick);
     Publish(s);
@@ -216,6 +236,10 @@ bool LiveBlob(std::vector<uint8_t>* out) {
     const uint32_t crc = dq9::save::Crc32(out->data() + 136, 28508);
     for (int i = 0; i < 4; ++i)
         (*out)[132 + i] = static_cast<uint8_t>(crc >> (8 * i));
+    std::vector<uint8_t> block;
+    nds_title_save_block_get(kExtraBlock, &block);
+    const std::vector<uint8_t> extra = Extra(block);
+    out->insert(out->end(), extra.begin(), extra.end());
     return true;
 }
 
@@ -317,6 +341,20 @@ void TickBattle(Clock::time_point now) {
     }
 }
 
+// ---- Added monsters --------------------------------------------------------
+
+// All blobs together have 128 KiB: what the save and a battle leave.
+constexpr size_t kMonstersMax = 90u * 1024u;
+
+void TickMonsters() {
+    static bool done = false;
+    if (done) return;
+    static const std::string report = dq9::MonsterReport(kMonstersMax);
+    done = (report.empty() ? rcomp_clear_relay("monsters")
+                           : rcomp_set_relay("monsters", report.data(),
+                                             report.size())) == RCOMP_OK;
+}
+
 // ---- A day played ----------------------------------------------------------
 
 // Days since 1970-01-01 in local time (the day the server files the goal under).
@@ -389,6 +427,7 @@ void Tick() {
     static Sample last;
     Sample sample;
     const bool ok = Read(&sample);
+    TickMonsters();
     TickLive(now, ok);
     TickBattle(now);
     const bool agreed = ok && have_last && sample.map == last.map;

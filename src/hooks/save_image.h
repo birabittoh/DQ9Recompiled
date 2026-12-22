@@ -3,7 +3,8 @@
 // file" row (options_row.cpp). The same conversion as
 // scripts/convert_save.py: the save is region independent (same layout and
 // charset for EU/US), so this only strips whatever precedes the
-// "DRAGON QUEST IX" marker and keeps the 65536 bytes after it. Both slots'
+// "DRAGON QUEST IX" marker and keeps the 65536 bytes after it, and the
+// blocks of ours that may follow them (save_blocks.h). Both slots'
 // CRC32s are checked; a mismatch is reported and the image kept anyway.
 #pragma once
 
@@ -13,6 +14,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+#include "save_blocks.h"
 
 namespace dq9::save {
 
@@ -68,9 +71,21 @@ inline bool Convert(const std::vector<uint8_t>& file, std::vector<uint8_t>* imag
         return false;
     }
     image->assign(mark, mark + kSize);
+    // Our own data after the save (save_blocks.h) comes along; what else
+    // follows, a wrapper's footer, does not.
+    const uint8_t* rest = file.data() + pos + kSize;
+    const size_t rest_size = file.size() - pos - kSize;
+    NdsSaveBlocks blocks;
+    const NdsSaveBlocksResult extra =
+        nds_save_blocks_decode(rest, rest_size, &blocks);
+    if (extra == NdsSaveBlocksResult::Loaded)
+        image->insert(image->end(), rest, rest + rest_size);
     std::fprintf(stderr,
-                 "[save] header %zu bytes stripped, %zu trailing bytes dropped\n",
-                 pos, file.size() - pos - kSize);
+                 "[save] header %zu bytes stripped, %zu trailing bytes %s\n",
+                 pos, rest_size,
+                 extra == NdsSaveBlocksResult::Loaded    ? "kept"
+                 : extra == NdsSaveBlocksResult::Damaged ? "damaged, dropped"
+                                                         : "dropped");
     if (!Check(image->data()))
         std::fprintf(stderr, "[save] warning: checksum mismatch, importing anyway\n");
     return true;

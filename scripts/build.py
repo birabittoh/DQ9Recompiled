@@ -436,6 +436,7 @@ def build_runner(args, compilers):
     if not args.no_hooks:
         # The hooks' own text (res/lang/*.toml -> src/hooks/lang.generated.h).
         run([sys.executable, os.path.join("scripts", "gen-lang.py")])
+        run([sys.executable, os.path.join("scripts", "gen-monsters.py")])
         # English place names for the Discord activity, from the ROM.
         run([sys.executable, os.path.join("scripts", "gen-map-names.py")])
         hooks_dir = os.path.join("src", "hooks")
@@ -615,6 +616,7 @@ def main():
         if args.banks_only:
             # The hooks' text, which the runner build would generate.
             run([sys.executable, os.path.join("scripts", "gen-lang.py")])
+            run([sys.executable, os.path.join("scripts", "gen-monsters.py")])
             run([sys.executable, os.path.join("scripts", "gen-map-names.py")])
             write_ja_plan_inc()
             return

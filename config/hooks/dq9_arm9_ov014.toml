@@ -37,3 +37,29 @@ address = 0x02188150      # cmps r3, #0 (r3 = s+0x160; monster list)
 mode = "arm"
 name = "Dq9MouseMenuRecordsRedraw"
 registers = ["r3"]
+
+# Entries the list does not have (res/monsters, numbers past the game's
+# 307). Handler: src/hooks/extra_monsters.cpp. 0x02187450 gives the address
+# of a record's word in the screen's copy of the save's 308; 0x02188D48 looks
+# the page's haunts up in enchab by list number; the page's description comes
+# from mon_trv1 or mon_trv2 (page s+0x80) into *(s+0x68), its mon_list record
+# at *(s+0x48).
+[[hook]]
+address = 0x02187450      # function entry
+mode = "arm"
+name = "Dq9ExtraMonsterWord"
+registers = ["r0", "r1"]
+on_true = "return"
+on_false = "continue"
+
+[[hook]]
+address = 0x02188E64      # ldr r2, =0x02188B18 (r1 = the list number)
+mode = "arm"
+name = "Dq9ExtraMonsterHaunts"
+registers = ["r1"]
+
+[[hook]]
+address = 0x02185518      # ldrsh r1, [r4, #0x8a] (the description was read)
+mode = "arm"
+name = "Dq9ExtraMonsterText"
+registers = ["r4"]
