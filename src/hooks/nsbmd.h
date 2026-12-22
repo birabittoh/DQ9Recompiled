@@ -121,6 +121,20 @@ inline bool PageModel(const Bytes& d, uint32_t page, Model* m) {
     return true;
 }
 
+// Cuts a PageModel's texture and palette bytes off its file (the page has
+// them). False if something follows them.
+inline bool CutTextures(Model* m) {
+    Bytes& d = m->nsbmd;
+    const size_t t = Section(d, "TEX0");
+    if (!t) return true;
+    const size_t tex = t + U32(&d[t + 0x14]), pal = t + U32(&d[t + 0x38]);
+    if (tex > pal || pal + m->pal.size() != d.size()) return false;
+    d.resize(tex);
+    Set32(&d, t + 4, uint32_t(d.size() - t));
+    Set32(&d, 8, uint32_t(d.size()));
+    return true;
+}
+
 // Moves a PageModel's textures to `tex` / `pal` bytes into the page.
 inline void PlaceTextures(Model* m, uint32_t tex, uint32_t pal) {
     for (size_t at : m->tex_at) Set32(&m->nsbmd, at, U32(&m->nsbmd[at]) + (tex >> 3));

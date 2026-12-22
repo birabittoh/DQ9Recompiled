@@ -1187,3 +1187,12 @@ mode = "arm"
 name = "Dq9OutfitInPlace"
 registers = ["r0", "r2", "r3"]
 on_true = "return"
+
+# 0x02035A3C(object) draws an object. Here its place, turn and scale are in the
+# G3D globals (0x0210A0F0, 0x0210A0CC, 0x0210A0FC) and about to be sent: the bow
+# or whip of an attack is moved to the hand of a character who is a figure.
+[[hook]]
+address = 0x02035B30      # bl 0x020B3824 (r5 = the object)
+mode = "arm"
+name = "Dq9OutfitWeapon"
+registers = ["r5"]

@@ -21,6 +21,10 @@
 // when a character becomes a figure or stops being one the body parts are
 // marked as changed. What a character is now is read from its torso's model
 // file: nothing is kept outside guest memory.
+//
+// A bow being shot and a whip being cracked are objects of their own, whose
+// clips put them in the hand of a normal body. A figure's hand is elsewhere
+// (Trode's by 4 units), so they are drawn moved by the difference.
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -30,6 +34,7 @@
 #include "gpu3d.h"
 #include "io.h"
 #include "l5_archive.h"
+#include "nsbca.h"
 #include "nsbmd.h"
 #include "title_hooks.h"
 
@@ -43,25 +48,49 @@ struct Outfit {
     std::vector<int> items;      // all of them worn; any slot but accessories
 };
 
-// To add one: its items' ids and the model's code (a humanoid one).
+// The special guests' sets: what each of them gives, as in the game's own
+// costume accolades. To add one: its items' ids and the model's code (a
+// humanoid one).
 const std::vector<Outfit> kOutfits = {
-    // Casanova clogs, Morrie's mullet, GUSTO garb, grandissimo gloves,
-    // PASSION tights.
-    {"Morrie", "s180", {17169, 12915, 13028, 15042, 16245}},
+    {"Prince of Cannock", "s159", {13491, 16235, 12901, 15094, 17194}},
+    {"Princess of Moonbrooke", "s160", {13513, 12780, 17172}},
+    {"Alena", "s161", {13696, 16390, 12494, 15097, 17191}},
+    {"Kiryl", "s162", {13316, 16236, 12426, 17173}},
+    {"Borya", "s163", {13317, 12902, 17158}},
+    {"Meena", "s164", {13514, 12904, 15031, 17421}},
+    {"Maya", "s165", {13615, 16310, 12903, 15030, 17420}},
+    {"Torneko", "s166", {13318, 16237, 12430, 17419}},
+    {"Ragnar", "s167", {13193, 12192, 15096, 17392}},
+    {"Bianca", "s168", {13616, 12907, 15034, 17176}},
+    {"Nera", "s169", {13515, 12908, 15035, 17177}},
+    {"Debora", "s170", {13621, 12806, 17410}},
+    {"Milly", "s171", {13516, 16241, 12910, 15037, 17179}},
+    {"Carver", "s172", {13025, 16240, 12909, 15036, 17178}},
+    {"Ashlynn", "s173", {13617, 12911, 15038, 17160}},
+    {"Kiefer", "s174", {13026, 16243, 12912, 15091, 17163}},
+    {"Maribel", "s175", {13517, 12781, 17164}},
+    {"Jessica", "s176", {13518, 12913, 17167}},
+    {"Angelo", "s177", {13211, 16252, 12914, 15041, 17168}},
+    {"Yangus", "s178", {13027, 16244, 12431, 15040, 17166}},
+    {"King Trode", "s179", {13320, 12501, 17165}},
+    {"Morrie", "s180", {13028, 16245, 12915, 15042, 17169}},
+    {"Fleurette", "s181", {13619, 16248, 12804, 17152}},
 };
-constexpr uint32_t kMaxOutfits = 4;  // models in title RAM for guests
 
 // Title RAM (mapped with the same base and size as inn_guests.cpp).
 constexpr uint32_t kRam = 0x08000000u;
 constexpr uint32_t kRamSize = 0x400000u;
 constexpr uint32_t kModels = kRam + 0x2B0000u;
 constexpr uint32_t kModelsEnd = kRam + 0x310000u;
-constexpr uint32_t kStride = 0x8000u;
-// A place: outfit + 1, the owner (equipment screen), then the model file.
+constexpr uint32_t kStride = 0x5000u;  // the biggest model takes 0x47B8
+// A place: outfit + 1, whose it is (equipment screen: the figure object; inn
+// guests: the model's hash), the group's counter (in its first place), when it
+// was last taken (inn guests), then the model file.
 constexpr uint32_t kHeader = 0x20u;
 constexpr uint32_t kParty = 4;    // places 0..3: the party
-constexpr uint32_t kScreens = 4;  // the last 4: the equipment screen's figures
-constexpr uint32_t kPlaces = kParty + kMaxOutfits + kScreens;
+constexpr uint32_t kScreens = 4;  // then the equipment screen's figures
+constexpr uint32_t kGuests = 11;  // then the inn guests: a room seats 6
+constexpr uint32_t kPlaces = kParty + kScreens + kGuests;
 static_assert(kModels + kPlaces * kStride <= kModelsEnd);
 
 constexpr uint32_t kPage = 30;
@@ -94,7 +123,8 @@ const std::vector<Figure>& Figures() {
                 if (it != a.members.end()) {
                     const auto from = a.data.begin() + it->second.offset;
                     out[i].ok = nsbmd::PageModel(Bytes(from, from + it->second.size), kPage,
-                                                 &out[i].model);
+                                                 &out[i].model) &&
+                                nsbmd::CutTextures(&out[i].model);
                 }
             }
             if (!out[i].ok) {
@@ -129,7 +159,7 @@ bool SetPage() {
 // face, hair, arms, feet, head, weapon, shield, accessory.
 int WornOutfit(uint32_t record) {
     if (!record) return -1;
-    for (size_t i = 0; i < kOutfits.size() && i < kMaxOutfits; ++i) {
+    for (size_t i = 0; i < kOutfits.size(); ++i) {
         bool all = true;
         for (int item : kOutfits[i].items) {
             bool worn = false;
@@ -172,7 +202,7 @@ uint32_t PlaceAt(uint32_t place) { return kModels + place * kStride; }
 // The equipment screen's place for a figure object: the one it had, else
 // each in turn.
 uint32_t ScreenPlace(uint32_t object) {
-    constexpr uint32_t kFirst = kParty + kMaxOutfits;
+    constexpr uint32_t kFirst = kParty;
     for (uint32_t i = 0; i < kScreens; ++i)
         if (bus_read_u32(PlaceAt(kFirst + i) + 4) == object) return kFirst + i;
     const uint32_t turn = bus_read_u32(PlaceAt(kFirst) + 8) % kScreens;
@@ -180,16 +210,45 @@ uint32_t ScreenPlace(uint32_t object) {
     return kFirst + turn;
 }
 
-// The torso's file (*data, *size) := the outfit's model on its skeleton.
-void SwapTorso(int outfit, uint32_t place, uint32_t owner, uint32_t* data, uint32_t* size) {
-    const char* name = kOutfits[outfit].name;
-    Bytes made;
-    if (*size > 0x10000u ||
-        !figure::Refit(Figures()[outfit].model.nsbmd, ReadFile(*data, *size), &made) ||
-        made.size() > kStride - kHeader || !SetPage()) {
-        std::fprintf(stderr, "[dq9-outfit] %s: could not be fitted\n", name);
-        return;
+// An inn guest's place for a model: the one that has the same already, else the
+// one taken longest ago, never one of the guests in the room.
+uint32_t GuestPlace(int outfit, uint32_t hash) {
+    constexpr uint32_t kFirst = kParty + kScreens;
+    uint32_t place = kFirst;
+    for (uint32_t i = 0; i < kGuests; ++i) {
+        const uint32_t at = PlaceAt(kFirst + i);
+        if (bus_read_u32(at) == uint32_t(outfit) + 1 && bus_read_u32(at + 4) == hash) {
+            place = kFirst + i;
+            break;
+        }
+        if (bus_read_u32(at + 12) < bus_read_u32(PlaceAt(place) + 12)) place = kFirst + i;
     }
+    const uint32_t now = bus_read_u32(PlaceAt(kFirst) + 8) + 1;
+    bus_write_u32(PlaceAt(kFirst) + 8, now);
+    bus_write_u32(PlaceAt(place) + 12, now);
+    return place;
+}
+
+// FNV-1a.
+uint32_t Hash(const Bytes& d) {
+    uint32_t h = 0x811C9DC5u;
+    for (uint8_t b : d) h = (h ^ b) * 0x01000193u;
+    return h;
+}
+
+// The outfit's model on the skeleton of the torso's file.
+bool FitTorso(int outfit, uint32_t data, uint32_t size, Bytes* made) {
+    if (size <= 0x10000u &&
+        figure::Refit(Figures()[outfit].model.nsbmd, ReadFile(data, size), made) &&
+        made->size() <= kStride - kHeader && SetPage())
+        return true;
+    std::fprintf(stderr, "[dq9-outfit] %s: could not be fitted\n", kOutfits[outfit].name);
+    return false;
+}
+
+// The torso's file (*data, *size) := that model, in its place.
+void SwapTorso(int outfit, const Bytes& made, uint32_t place, uint32_t owner, uint32_t* data,
+               uint32_t* size) {
     const uint32_t at = PlaceAt(place);
     bus_write_u32(at, uint32_t(outfit) + 1);
     bus_write_u32(at + 4, owner);
@@ -197,7 +256,8 @@ void SwapTorso(int outfit, uint32_t place, uint32_t owner, uint32_t* data, uint3
         bus_write_u8(at + kHeader + uint32_t(i), made[i]);
     *data = at + kHeader;
     *size = uint32_t(made.size());
-    std::fprintf(stderr, "[dq9-outfit] %s: model at 0x%08X, 0x%X bytes\n", name, *data, *size);
+    std::fprintf(stderr, "[dq9-outfit] %s: model at 0x%08X, 0x%X bytes\n", kOutfits[outfit].name,
+                 *data, *size);
 }
 
 // A body part's file, in the buffer it was loaded to: draws nothing.
@@ -217,6 +277,54 @@ bool IsFigure(bool loading, uint32_t torso, uint32_t record) {
 bool Hidden(uint32_t part) {
     return part == kLegs || part == kFace || part == kHair || part == kHands || part == kFeet ||
            part == kHead;
+}
+
+struct GuestMemory {
+    uint32_t U16(uint32_t at) const { return bus_read_u16(at); }
+    uint32_t U32(uint32_t at) const { return bus_read_u32(at); }
+};
+
+// The pose an object is drawn in: each joint's own matrix, from the
+// animations playing on it (one, or two while one fades into the other).
+// Their list is at +16 of its model: frame, share, the animation, next at
+// +16, the model's joints it moves from +26 (bit 8 set, bits 0-7 its own).
+bool ReadPose(uint32_t object, size_t joints, std::vector<figure::Matrix>* pose) {
+    pose->assign(joints, figure::Matrix{});
+    for (figure::Matrix& j : *pose)
+        for (double& v : j.turn) v = 0.0;
+    double whole = 0.0;
+    uint32_t playing = bus_read_u32(bus_read_u32(object + 8) + 16);
+    for (int n = 0; playing && n < 4; ++n, playing = bus_read_u32(playing + 16)) {
+        const double share = int32_t(bus_read_u32(playing + 4)) / 4096.0;
+        const uint32_t anim = bus_read_u32(playing + 8);
+        if (share <= 0.0) continue;
+        if (!anim || bus_read_u8(playing + 25) < joints) return false;
+        for (size_t j = 0; j < joints; ++j) {
+            const uint32_t map = bus_read_u16(playing + 26 + 2 * uint32_t(j));
+            figure::Matrix m;
+            if ((map & 0x300u) != 0x100u ||
+                !nsbca::Joint(GuestMemory{}, anim, map & 0xFFu,
+                              int32_t(bus_read_u32(playing)) / 4096.0, &m))
+                return false;
+            for (int k = 0; k < 9; ++k) (*pose)[j].turn[k] += m.turn[k] * share;
+            for (int k = 0; k < 3; ++k) (*pose)[j].move[k] += m.move[k] * share;
+        }
+        whole += share;
+    }
+    if (whole <= 0.0) return false;
+    for (figure::Matrix& j : *pose) {
+        for (double& v : j.move) v /= whole;
+        nsbca::Square(j.turn);
+    }
+    return true;
+}
+
+// The model file of an object, or none.
+Bytes ObjectModel(uint32_t object) {
+    const uint32_t model = object ? bus_read_u32(object + 8) : 0;
+    const uint32_t file = model ? bus_read_u32(model + 92) : 0;
+    const uint32_t size = file ? bus_read_u32(model + 96) : 0;
+    return size && size <= 0x10000u ? ReadFile(file, size) : Bytes{};
 }
 
 }  // namespace
@@ -248,9 +356,12 @@ NDS_TITLE_HOOK void Dq9OutfitPart(uint32_t* r9, uint32_t* r10, uint32_t* r2, uin
     if (*r9 == kTorso) {
         const int worn = WornOutfit(CharacterRecord(id));
         if (worn < 0 || !nds_bus_map_title_ram(kRam, kRamSize)) return;
-        // Inn guests share slot 5, and a place per outfit.
-        const uint32_t place = uint32_t(id) < kParty ? uint32_t(id) : kParty + uint32_t(worn);
-        SwapTorso(worn, place, 0, r2, r3);
+        Bytes made;
+        if (!FitTorso(worn, *r2, *r3, &made)) return;
+        // Inn guests share slot 5.
+        const uint32_t hash = Hash(made);
+        SwapTorso(worn, made, uint32_t(id) < kParty ? uint32_t(id) : GuestPlace(worn, hash), hash,
+                  r2, r3);
     } else if (IsFigure(static_cast<int32_t>(bus_read_u32(*r10 + 16)) >= 0, SlotObject(id),
                         CharacterRecord(id))) {
         HidePart(*r2, *r3);
@@ -264,7 +375,9 @@ NDS_TITLE_HOOK void Dq9OutfitScreenPart(uint32_t* r8, uint32_t* r10, uint32_t* r
     if (*r8 == kTorso) {
         const int worn = WornOutfit(bus_read_u32(*r10 + 0xC18));
         if (worn < 0 || !nds_bus_map_title_ram(kRam, kRamSize)) return;
-        SwapTorso(worn, ScreenPlace(*r10), *r10, r2, r3);
+        Bytes made;
+        if (FitTorso(worn, *r2, *r3, &made))
+            SwapTorso(worn, made, ScreenPlace(*r10), *r10, r2, r3);
     } else if (Hidden(*r8) &&
                IsFigure(static_cast<int16_t>(bus_read_u16(*r10 + 3060)) >= 0, *r10,
                         bus_read_u32(*r10 + 0xC18))) {
@@ -285,4 +398,34 @@ NDS_TITLE_HOOK bool Dq9OutfitInPlace(uint32_t* r0, uint32_t* r2, uint32_t* r3) {
 // palette VRAM (r0 = the part's TEX0, 0 to skip it). A figure has none there.
 NDS_TITLE_HOOK void Dq9OutfitScreenColours(uint32_t* r0) {
     if (InModels(*r0) && nds_bus_title_ram_contains(*r0)) *r0 = 0;
+}
+
+// 0x02035B30, an object's place, turn and scale are set and about to be used
+// (r5 = the object). The bow or whip of an attack is object 200, with the
+// character's slot at +2 (0x021E63B0).
+NDS_TITLE_HOOK void Dq9OutfitWeapon(uint32_t* r5) {
+    constexpr int kAttackWeapon = 200;
+    constexpr uint32_t kTurn = 0x0210A0CCu, kPlace = 0x0210A0F0u, kScale = 0x0210A0FCu;
+    if (SlotObject(kAttackWeapon) != *r5) return;
+    const int id = static_cast<int16_t>(bus_read_u16(*r5 + 2));
+    if (id < 0 || id >= int(kParty)) return;
+    const uint32_t torso = SlotObject(id);
+    if (!torso || DrawnOutfit(torso) < 0) return;
+    figure::Skeleton weapon, body;
+    if (!figure::ReadSkeleton(ObjectModel(*r5), &weapon)) return;
+    const char* hand = weapon.Find("yumi") >= 0 ? "arm1L" : weapon.Find("root_1") >= 0 ? "arm1R" : nullptr;
+    if (!hand) return;
+    const Bytes model = ObjectModel(torso);
+    std::vector<figure::Matrix> pose;
+    double off[3];
+    if (!figure::ReadSkeleton(model, &body) || !ReadPose(torso, body.joints.size(), &pose) ||
+        !figure::JointOffset(model, pose, hand, off))
+        return;
+    const auto fx = [](uint32_t at) { return int32_t(bus_read_u32(at)) / 4096.0; };
+    for (uint32_t k = 0; k < 3; ++k) off[k] *= fx(kScale + 4 * k);
+    for (uint32_t c = 0; c < 3; ++c) {
+        double v = fx(kPlace + 4 * c);
+        for (uint32_t k = 0; k < 3; ++k) v += off[k] * fx(kTurn + 4 * (3 * k + c));
+        bus_write_u32(kPlace + 4 * c, uint32_t(int32_t(std::lround(v * 4096.0))));
+    }
 }
