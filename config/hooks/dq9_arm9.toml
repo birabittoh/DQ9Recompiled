@@ -1176,3 +1176,14 @@ address = 0x020816C8      # movs r6, r0 (r0 = a text item's string, r7 = the ite
 mode = "arm"
 name = "Dq9FriendItemText"
 registers = ["r0", "r7"]
+
+# Outfits that turn the character into a story character (handler:
+# src/hooks/outfit_figures.cpp; the rest in dq9_arm9_ov017.toml and
+# dq9_arm9_ov023.toml). 0x0207E3F0(model, heap, file, size) copies a model
+# file to a heap; a story character's, in title RAM, is used where it is.
+[[hook]]
+address = 0x0207E3F0      # push {r4, r5, r6, lr}
+mode = "arm"
+name = "Dq9OutfitInPlace"
+registers = ["r0", "r2", "r3"]
+on_true = "return"

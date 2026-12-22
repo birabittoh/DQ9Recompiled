@@ -49,6 +49,7 @@
 #include "gpu3d.h"
 #include "io.h"
 #include "l5_archive.h"
+#include "nsbmd.h"
 #include "title_hooks.h"
 #include "title_settings.h"
 
@@ -70,6 +71,9 @@ const int kDetailedModelsId = nds_title_setting_register(&kDetailedModels);
 using l5::Bytes;
 using l5::U16;
 using l5::U32;
+using nsbmd::InfoNames;
+using nsbmd::Model;
+using nsbmd::Section;
 
 constexpr const char* kArchive = "data/pack_lv5/enemy.gp2";
 
@@ -89,7 +93,6 @@ constexpr const char* kRenamedJoints[] = {
 // Texture page 31 (inn_guests.cpp keeps its guests below it), as melonDS
 // lays a page out: 128 KB of texture, 32 KB of palette, at VRAM 0 here.
 constexpr uint32_t kPage = 31;
-constexpr uint32_t kPageAttrBits = ((kPage & 7u) << 21) | ((kPage & 0x18u) << 27);
 constexpr uint32_t kPageTexBytes = 128 * 1024;
 constexpr uint32_t kPagePalBytes = 32 * 1024;
 
@@ -224,33 +227,6 @@ bool CchrOf(const l5::Archive& gp2, const std::string& mon, std::vector<File>* f
     return false;
 }
 
-// The NSBMD's section `tag`, or 0.
-size_t Section(const Bytes& d, const char* tag) {
-    if (d.size() < 0x10 || std::memcmp(d.data(), "BMD0", 4)) return 0;
-    const size_t count = U16(&d[0x0E]);
-    for (size_t i = 0; i < count && 0x10 + 4 * i + 4 <= d.size(); ++i) {
-        const size_t at = U32(&d[0x10 + 4 * i]);
-        if (at + 8 <= d.size() && !std::memcmp(&d[at], tag, 4)) return at;
-    }
-    return 0;
-}
-
-// The names of a Nitro info block's entries.
-bool InfoNames(const Bytes& d, size_t pos, std::vector<std::string>* out) {
-    if (pos + 12 > d.size()) return false;
-    const size_t count = d[pos + 1];
-    size_t p = pos + 12 + 4 * count;
-    if (p + 4 > d.size()) return false;
-    const size_t names = p + 4 + size_t{U16(&d[p])} * count;
-    if (names + 16 * count > d.size()) return false;
-    out->clear();
-    for (size_t i = 0; i < count; ++i) {
-        const char* n = reinterpret_cast<const char*>(&d[names + 16 * i]);
-        out->emplace_back(n, strnlen(n, 16));
-    }
-    return true;
-}
-
 // The first model's joint names.
 bool JointNames(const Bytes& d, std::vector<std::string>* out) {
     const size_t mdl = Section(d, "MDL0");
@@ -267,72 +243,6 @@ bool JointNames(const Bytes& d, std::vector<std::string>* out) {
 bool SameJoint(const std::string& field, const std::string& battle, const std::string& code) {
     const auto named = [&](const std::string& j) { return j.compare(0, code.size(), code) == 0; };
     return field == battle || (named(field) && named(battle));
-}
-
-// Where a Nitro info block's entries' data are, and how many.
-bool InfoData(const Bytes& d, size_t pos, size_t datum, std::vector<size_t>* out) {
-    if (pos + 12 > d.size()) return false;
-    const size_t count = d[pos + 1];
-    const size_t p = pos + 12 + 4 * count;
-    if (p + 4 > d.size() || U16(&d[p]) != datum || p + 4 + datum * count > d.size()) return false;
-    out->clear();
-    for (size_t i = 0; i < count; ++i) out->push_back(p + 4 + datum * i);
-    return true;
-}
-
-void Set32(Bytes* b, size_t at, uint32_t v) {
-    for (int i = 0; i < 4; ++i) (*b)[at + i] = uint8_t(v >> (8 * i));
-}
-void Set16(Bytes* b, size_t at, uint32_t v) {
-    (*b)[at] = uint8_t(v);
-    (*b)[at + 1] = uint8_t(v >> 8);
-}
-
-// A battle model made to take its textures from the page.
-struct Model {
-    Bytes nsbmd;                  // TEX0 sizes 0, materials on the page
-    Bytes tex, pal;               // its texture and palette bytes
-    std::vector<size_t> tex_at;   // its texture dictionary's params (u32)
-    std::vector<size_t> pal_at;   // its palette dictionary's offsets (u16)
-};
-
-bool PageModel(const Bytes& d, Model* m) {
-    m->nsbmd = d;
-    const size_t mdl = Section(d, "MDL0");
-    if (!mdl || mdl + 8 + 16 > d.size()) return false;
-    const size_t count = d[mdl + 8 + 1];
-    const size_t first = mdl + 8 + 12 + 4 * count + 4;
-    if (!count || first + 4 > d.size()) return false;
-    const size_t base = mdl + U32(&d[first]);
-    if (base + 0x10 > d.size()) return false;
-    const size_t mats = base + U32(&d[base + 8]);
-    std::vector<size_t> mat_at;
-    if (mats + 4 > d.size() || !InfoData(d, mats + 4, 4, &mat_at)) return false;
-    for (size_t at : mat_at) {
-        const size_t mat = mats + U32(&d[at]);
-        if (mat + 20 > d.size()) return false;
-        Set32(&m->nsbmd, mat + 12, U32(&d[mat + 12]) | kPageAttrBits);
-        Set32(&m->nsbmd, mat + 16, U32(&d[mat + 16]) | kPageAttrBits);
-    }
-    m->tex.clear();
-    m->pal.clear();
-    m->tex_at.clear();
-    m->pal_at.clear();
-    const size_t t = Section(d, "TEX0");
-    if (!t) return true;  // no textures
-    if (t + 0x3C > d.size()) return false;
-    if (U16(&d[t + 0x1C])) return false;  // 4x4 textures: none have any
-    const size_t tex_size = size_t{U16(&d[t + 0x0C])} << 3, tex_data = t + U32(&d[t + 0x14]);
-    const size_t pal_size = size_t{U16(&d[t + 0x30])} << 3, pal_data = t + U32(&d[t + 0x38]);
-    if (tex_data + tex_size > d.size() || pal_data + pal_size > d.size()) return false;
-    m->tex.assign(d.begin() + tex_data, d.begin() + tex_data + tex_size);
-    m->pal.assign(d.begin() + pal_data, d.begin() + pal_data + pal_size);
-    if (!InfoData(d, t + U16(&d[t + 0x0E]), 8, &m->tex_at) ||
-        !InfoData(d, t + U32(&d[t + 0x34]), 4, &m->pal_at))
-        return false;
-    Set16(&m->nsbmd, t + 0x0C, 0);
-    Set16(&m->nsbmd, t + 0x30, 0);
-    return true;
 }
 
 struct Built {
@@ -381,7 +291,7 @@ const Built& Build(const std::string& code) {
     for (const char* other : kRenamedJoints) renamed |= code == other;
     for (size_t i = 0; i < fj.size() && !renamed; ++i)
         if (!SameJoint(fj[i], bj[i], code)) return b;
-    b.ok = PageModel(battle[bm].data, &b.battle);
+    b.ok = nsbmd::PageModel(battle[bm].data, kPage, &b.battle);
     return b;
 }
 
@@ -436,12 +346,9 @@ NDS_TITLE_HOOK bool Dq9DetailedMonster(uint32_t* r9, uint32_t* sp) {
 
     // The model, its dictionaries moved to the monster's place in the page.
     std::vector<File> files = b.files;
-    Bytes& nsbmd = files[b.model].data;
-    nsbmd = m.nsbmd;
-    for (size_t at : m.tex_at)
-        Set32(&nsbmd, at, U32(&nsbmd[at]) + (tex_at >> 3));
-    for (size_t at : m.pal_at)
-        Set16(&nsbmd, at, U16(&nsbmd[at]) + (pal_at >> 3));
+    Model placed = m;
+    nsbmd::PlaceTextures(&placed, tex_at, pal_at);
+    files[b.model].data = std::move(placed.nsbmd);
     const Bytes cchr = WriteFlatNarc(files);
 
     const uint32_t at = bus_read_u32(kCursor);

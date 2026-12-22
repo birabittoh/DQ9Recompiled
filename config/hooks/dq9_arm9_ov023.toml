@@ -160,3 +160,21 @@ address = 0x021F7AD0      # movs r5, r0 (r0 = the group node, r10 = the backgrou
 mode = "arm"
 name = "Dq9TitleLogoHeap"
 registers = ["r0", "r10"]
+
+# Outfits that turn the character into a story character, on the equipment
+# screen (handler: src/hooks/outfit_figures.cpp; the field's side is in
+# dq9_arm9_ov017.toml). 0x021E5020 sets up each part's model from its loaded
+# file (r8 = the part, r10 = the figure, r2 = the file, r3 = its size).
+[[hook]]
+address = 0x021E5104      # bl 0x02036094
+mode = "arm"
+name = "Dq9OutfitScreenPart"
+registers = ["r8", "r10", "r2", "r3"]
+
+# 0x021E540C writes the skin colours into the parts' palette VRAM. A story
+# character's model has no palette there: r0 = 0 skips it.
+[[hook]]
+address = 0x021E5554      # cmp r0, #0 (r0 = the part's TEX0)
+mode = "arm"
+name = "Dq9OutfitScreenColours"
+registers = ["r0"]
