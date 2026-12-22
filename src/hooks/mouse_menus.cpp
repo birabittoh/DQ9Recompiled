@@ -18,6 +18,7 @@
 
 #include "battle_multipliers.h"
 #include "dq9_scene.h"
+#include "shared_story.h"
 #include "title_hooks.h"
 #include "title_settings.h"
 
@@ -1097,6 +1098,7 @@ NDS_TITLE_HOOK void Dq9MessageTopClick(uint32_t* held) {
     // The close prompt's and the autosave's view of the game, every frame
     // (close_guard.cpp).
     Dq9CloseGuard(box_up);
+    dq9::SharedStoryFrame();
     // A new right click advances a box that has finished printing, as in the
     // dialogues (Dq9TextAdvanceRightClick, text_instant.cpp, sets the
     // manager's advance flag, and Dq9TextInstant prints the text at once

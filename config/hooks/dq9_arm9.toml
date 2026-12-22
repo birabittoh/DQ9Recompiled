@@ -1207,3 +1207,21 @@ address = 0x02035A3C      # push {r3-r7, lr} (r0 = the object)
 mode = "arm"
 name = "Dq9DetailedWeapon"
 registers = ["r0"]
+
+# Shared story (handler: src/hooks/shared_story.cpp; the rest in
+# dq9_arm9_ov017.toml). A guest's save (0x020A9EC8 with r2 & 4) writes only
+# its own part of the flag object: the story section of the save image, still
+# the guest's own, gets what it keeps of the visit before that.
+[[hook]]
+address = 0x020AA6D8      # bl 0x02075ADC (r0 = offset in the save, r1 = object + 491)
+mode = "arm"
+name = "Dq9StoryGuestSave"
+registers = ["r0"]
+
+# 0x020ABD30, a guest leaving: its own save was read and its story is about
+# to be loaded from it (r0 = the section, r1 = the flag object).
+[[hook]]
+address = 0x020ABDA4      # bl 0x020A9A60
+mode = "arm"
+name = "Dq9StoryLeft"
+registers = ["r0"]

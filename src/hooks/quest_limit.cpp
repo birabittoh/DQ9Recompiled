@@ -11,6 +11,8 @@
 // them in the game's own block; the full list goes in bytes of the save
 // file the game never writes (after each of its two copies), matched to the
 // block it belongs to. See config/hooks/dq9_arm9.toml for the guest code.
+#include "quest_limit.h"
+
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -155,6 +157,13 @@ void ClearTails() {
 }
 
 }  // namespace
+
+bool dq9::HasQuestSlot(uint32_t row) {
+    const uint32_t count = std::min(Count(), kQuests);
+    const std::vector<Slot> slots = ReadSlots(Base(count), count);
+    return std::any_of(slots.begin(), slots.end(),
+                       [&](const Slot& s) { return s.Id() == row; });
+}
 
 // After an instruction that points a register at the game's slots
 // (mgr+4): while the slots are in ITCM, point it there.

@@ -216,3 +216,52 @@ address = 0x021B3F6C      # bl 0x020360E4
 mode = "arm"
 name = "Dq9OutfitPart"
 registers = ["r9", "r10", "r2", "r3"]
+
+# Shared story and red chests for guests (handler: src/hooks/shared_story.cpp;
+# the rest in dq9_arm9.toml). 0x021CDCCC puts a piece of the host's flag
+# object in a joining guest's; the red chests' flags stay the guest's own.
+[[hook]]
+address = 0x021CDD10      # bl 0x02001A40 (r0 = destination, r1 = source, r2 = size)
+mode = "arm"
+name = "Dq9StoryJoinPiece"
+registers = ["r0", "r1", "r2"]
+
+# The end of a join (0x021B0DB8), once the object is the host's world's and
+# the copy for the host's later changes is made (0x0206E71C).
+[[hook]]
+address = 0x021B0E64      # mov r0, r6 ; bl 0x0206DF24
+mode = "arm"
+name = "Dq9StoryJoined"
+
+# The chest task 0x021ADCB0, its first state: a guest at a red chest got a
+# message that only the host can open it (r0 = visiting, from 0x0202C550).
+[[hook]]
+address = 0x021ADDEC      # cmp r0, #0
+mode = "arm"
+name = "Dq9ChestAllowGuest"
+registers = ["r0"]
+
+# Its opened flag, 530 + n, goes to every player (message 0x91, kind 1): not
+# sent by a guest, and not taken by anyone (0x021CDB4C).
+[[hook]]
+address = 0x021AE564      # bl 0x021CDB00
+mode = "arm"
+name = "Dq9ChestOwnFlag"
+on_true = "jump"
+jump_address = 0x021AE568 # b 0x021AE58C
+on_false = "continue"
+
+[[hook]]
+address = 0x021CDBD0      # bl 0x0206DF7C
+mode = "arm"
+name = "Dq9ChestOthersFlag"
+on_true = "jump"
+jump_address = 0x021CDBD4 # pop {r4-r6, pc}
+on_false = "continue"
+
+# Another player's chest opening, seen here (message 0xA4, 0x021CFDA0).
+[[hook]]
+address = 0x021CFDD8      # bl 0x02015AA8 (r0 = the chest)
+mode = "arm"
+name = "Dq9ChestOthersOpening"
+registers = ["r0"]

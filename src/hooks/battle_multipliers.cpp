@@ -9,7 +9,8 @@
 // the battle itself (lockstep), so all must use the same values. The host
 // sends them to its guests with the runner's title message (wifi_net.h
 // nds_netplay_title_message): "DQ9M", version 1, then the five values as
-// u16 (dealt, taken, EXP, gold, drops). A guest without one (none received,
+// u16 (dealt, taken, EXP, gold, drops), then a u8, the shared story setting
+// (shared_story.cpp), missing from older builds. A guest without one (none received,
 // an older build, another version) plays at 1x, never at its own values.
 // In multiplayer the values are taken once per battle, at the battle's
 // init (ov000 0x0215CE80), so a message arriving mid-battle cannot make two
@@ -40,6 +41,7 @@
 #include <vector>
 
 #include "battle_multipliers.h"
+#include "shared_story.h"
 #include "title_hooks.h"
 #include "title_settings.h"
 #include "wifi_net.h"
@@ -114,6 +116,7 @@ const int* const kIds[kRows] = {&kDamageDealtId, &kDamageTakenId, &kExpId,
 constexpr uint8_t kMagic[4] = {'D', 'Q', '9', 'M'};
 constexpr uint8_t kVersion = 1;
 constexpr size_t kMessageBytes = 5 + 2 * kRows;
+constexpr size_t kSharedStoryAt = kMessageBytes;  // u8, 0 or 1; optional
 
 int Row(int id) {
     for (int row = 0; row < kRows; ++row)
@@ -123,12 +126,16 @@ int Row(int id) {
 
 bool MultiplayerOn() { return bus_read_u32(kComm) != 0; }
 
+// The host's message, or false without a valid one.
+bool ReadHostMessage(std::vector<uint8_t>* m) {
+    return nds_netplay_title_message(m) && m->size() >= kMessageBytes &&
+           std::memcmp(m->data(), kMagic, 4) == 0 && (*m)[4] == kVersion;
+}
+
 // The values the host sent, or false (all 1x) without a valid message.
 bool HostValues(int out[kRows]) {
     std::vector<uint8_t> m;
-    if (!nds_netplay_title_message(&m) || m.size() < kMessageBytes ||
-        std::memcmp(m.data(), kMagic, 4) != 0 || m[4] != kVersion)
-        return false;
+    if (!ReadHostMessage(&m)) return false;
     for (int row = 0; row < kRows; ++row) {
         const int v = m[5 + 2 * row] | (m[6 + 2 * row] << 8);
         out[row] = v >= 25 && v <= 500 ? v : 100;
@@ -158,7 +165,7 @@ int Multiplier(int id) {
 
 // What this machine tells its guests: its own values, while hosting.
 size_t HostMessage(uint8_t* out, size_t capacity) {
-    if (capacity < kMessageBytes || !MultiplayerOn() ||
+    if (capacity < kSharedStoryAt + 1 || !MultiplayerOn() ||
         dq9::VisitingAnotherWorld())
         return 0;
     std::memcpy(out, kMagic, 4);
@@ -168,7 +175,8 @@ size_t HostMessage(uint8_t* out, size_t capacity) {
         out[5 + 2 * row] = static_cast<uint8_t>(v);
         out[6 + 2 * row] = static_cast<uint8_t>(v >> 8);
     }
-    return kMessageBytes;
+    out[kSharedStoryAt] = dq9::SharedStorySetting() ? 1 : 0;
+    return kSharedStoryAt + 1;
 }
 
 const bool kSourceRegistered =
@@ -192,7 +200,14 @@ bool dq9::VisitingAnotherWorld() {
     return visiting;
 }
 
-int dq9::HostMultiplier(const std::string& key) {
+int dq9::HostSharedStory() {
+    std::vector<uint8_t> m;
+    if (!ReadHostMessage(&m)) return -1;
+    return m.size() > kSharedStoryAt && m[kSharedStoryAt] == 1 ? 1 : 0;
+}
+
+int dq9::HostValue(const std::string& key) {
+    if (key == "title.shared_story") return HostSharedStory() == 1 ? 1 : 0;
     int host[kRows];
     if (!HostValues(host)) return 100;
     for (int row = 0; row < kRows; ++row)

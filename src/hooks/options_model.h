@@ -125,10 +125,11 @@ inline bool Steps(const Row& row) {
             row.item.type == NdsTitleMenuRowType::Choice);
 }
 
-// Shown but not changeable: the battle multipliers while visiting another
-// player's world, where the host's values apply (and are shown).
+// Shown but not changeable: the battle multipliers and the shared story while
+// visiting another player's world, where the host's values apply (and are
+// shown).
 inline bool Locked(const NdsTitleMenuRow& row) {
-    return dq9::IsBattleMultiplier(row.key) && dq9::VisitingAnotherWorld();
+    return dq9::IsHostSetting(row.key) && dq9::VisitingAnotherWorld();
 }
 
 // The pages' layout: which category each row goes in, and the order of the
@@ -144,7 +145,8 @@ inline bool Locked(const NdsTitleMenuRow& row) {
 //             and fast-forward),
 //             and the gamepad layout
 //   Quality of life  intros, text speed, quest limit, Zoom, last used
-//             spells, abilities and items first, camera rotation, autosave
+//             spells, abilities and items first, camera rotation, autosave,
+//             shared story
 //   Multipliers  battle damage, EXP, gold and drops
 // Only the category changes: the keys, and so settings.toml, stay as they
 // are. A row not named here (System, or one added later) comes after these
@@ -207,6 +209,7 @@ inline constexpr Placement kLayout[] = {
     {"title.recent_commands", "Quality of life"},
     {"title.unlock_camera_rotation", "Quality of life"},
     {"title.autosave", "Quality of life"},
+    {"title.shared_story", "Quality of life"},
     {"title.mult_damage_dealt", "Multipliers"},
     {"title.mult_damage_taken", "Multipliers"},
     {"title.mult_exp", "Multipliers"},
@@ -270,7 +273,7 @@ inline std::vector<NdsTitleMenuRow> Arranged(std::vector<NdsTitleMenuRow> rows) 
 }
 
 inline int ValueOf(const Model& model, const NdsTitleMenuRow& row) {
-    if (Locked(row)) return dq9::HostMultiplier(row.key);
+    if (Locked(row)) return dq9::HostValue(row.key);
     const auto it = model.pending.find(row.key);
     return it != model.pending.end() ? it->second : row.value;
 }
