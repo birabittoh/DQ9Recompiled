@@ -228,6 +228,8 @@ prompt = "Escribe un mensaje"
 # The confirmation before closing the game (src/hooks/close_guard.cpp).
 [close]
 lost = "Se perderá tu progreso desde el último guardado ({})."
+load = "Cargar"
+load_ask = "¿Cargar la ranura {}? Se perderá el progreso sin guardar."
 keep_playing = "Seguir jugando"
 quit = "Salir"
 quick_save = "Guardado rápido y salir"

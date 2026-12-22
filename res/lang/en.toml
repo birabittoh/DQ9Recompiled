@@ -257,6 +257,8 @@ prompt = "Write a chat message"
 # more), time_ms (a minute or more) or time_s gives it.
 [close]
 lost = "Your progress since the last save ({}) will be lost."
+load = "Load"
+load_ask = "Load slot {}? Unsaved progress will be lost."
 keep_playing = "Keep playing"
 quit = "Quit"
 quick_save = "Quick save and quit"

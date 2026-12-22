@@ -389,6 +389,16 @@ bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
     return true;
 }
 
+// The question before a savestate slot is loaded (its F key).
+bool Dq9LoadPrompt(unsigned slot, NdsClosePrompt* prompt) {
+    const uint32_t language = dq9::TextLanguage();
+    prompt->lines.push_back(
+        Fill(dq9::Tr("close", "load_ask", language), std::to_string(slot)));
+    prompt->confirm = dq9::Tr("close", "load", language);
+    prompt->cancel = dq9::Tr("close", "keep_playing", language);
+    return true;
+}
+
 // The frontend asks for a quick save before closing: the CPU thread sees it and
 // performs it at its own next safe frame.
 void Dq9CloseSave() { g_save_requested.store(true, std::memory_order_release); }
@@ -473,7 +483,8 @@ void Autosave(bool title, bool box_up, uint64_t unsaved) {
 }
 
 const bool kRegistered = (nds_close_prompt_set(&Dq9ClosePrompt),
-                          nds_close_prompt_set_save(&Dq9CloseSave), true);
+                          nds_close_prompt_set_save(&Dq9CloseSave),
+                          nds_close_prompt_set_load(&Dq9LoadPrompt), true);
 
 }  // namespace
 

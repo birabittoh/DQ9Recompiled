@@ -228,6 +228,8 @@ prompt = "Tapez votre message"
 # The confirmation before closing the game (src/hooks/close_guard.cpp).
 [close]
 lost = "Votre progression depuis la dernière sauvegarde ({}) sera perdue."
+load = "Charger"
+load_ask = "Charger l'emplacement {} ? La progression non sauvegardée sera perdue."
 keep_playing = "Continuer à jouer"
 quit = "Quitter"
 quick_save = "Sauvegarde rapide et quitter"

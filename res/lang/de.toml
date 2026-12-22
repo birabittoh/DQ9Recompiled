@@ -228,6 +228,8 @@ prompt = "Chatnachricht schreiben"
 # The confirmation before closing the game (src/hooks/close_guard.cpp).
 [close]
 lost = "Der Fortschritt seit dem letzten Speichern ({}) geht verloren."
+load = "Laden"
+load_ask = "Spielstand {} laden? Nicht gespeicherter Fortschritt geht verloren."
 keep_playing = "Weiterspielen"
 quit = "Beenden"
 quick_save = "Schnellspeichern und beenden"
