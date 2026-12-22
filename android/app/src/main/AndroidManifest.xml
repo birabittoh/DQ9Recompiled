@@ -28,6 +28,9 @@
         android:appCategory="game"
         android:isGame="true">
 
+        <!-- Lets simpleperf profile a release build over adb -->
+        <profileable android:shell="true" tools:targetApi="29" />
+
         <!-- DQ9RecompiledActivity extends SDL3's SDLActivity and names the native
              libraries to load (see getLibraries()). -->
         <activity

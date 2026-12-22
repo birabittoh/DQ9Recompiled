@@ -311,6 +311,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=28 \
+            -DNDS_FLAT_ARM9_TIMING=ON -DNDS_RUNNER_THINLTO=ON -DNDS_LEAN_DIAGNOSTICS=ON \
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_C_COMPILER_LAUNCHER=sccache \
             -DSDL3_DIR="$SDL3_DIR" \
             -DNDS_BOOTSTRAP_FIRMWARE=ON \
