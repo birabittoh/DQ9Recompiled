@@ -25,6 +25,7 @@ __pycache__/
 
 # scripts/gen-lang.py output.
 /src/hooks/lang.generated.h
+/src/hooks/sjis.generated.h
 # scripts/gen-map-names.py output (names from the ROM).
 /src/hooks/map_names.generated.h
 # scripts/build.py output: the Japanese data plan (scripts/ja-convert.py).

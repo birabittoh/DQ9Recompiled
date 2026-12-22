@@ -21,6 +21,7 @@
 #include "dq9_text.h"
 #include "lang.h"
 #include "options_model.h"
+#include "sjis.h"
 
 namespace {
 
@@ -114,7 +115,8 @@ std::string ReadText(uint32_t address) {
     uint8_t bytes[kTextBytes];
     for (uint32_t i = 0; i < kTextBytes; ++i)
         bytes[i] = bus_read_u8(address + i);
-    return dq9::DecodeText(bytes, kTextBytes);
+    return dq9::TextLanguage() == 6u ? dq9::SjisToUtf8(bytes, kTextBytes)
+                                     : dq9::DecodeText(bytes, kTextBytes);
 }
 
 // The line being typed shows in the runner's chat panel, with the recent

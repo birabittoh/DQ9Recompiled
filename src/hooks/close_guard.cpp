@@ -35,6 +35,7 @@
 #include "io.h"
 #include "dq9_scene.h"
 #include "lang.h"
+#include "sjis.h"
 #include "title_hooks.h"
 #include "title_settings.h"
 
@@ -296,14 +297,31 @@ constexpr uint32_t kComm = 0x020FEFECu;
 uint64_t g_saved_at = 0;
 std::atomic<uint64_t> g_unsaved{0};
 
+// The prompt's text, UTF-8 as the runner draws it (Japanese is Shift JIS in
+// the table, its glyphs are ja_font.cpp's).
+std::string Text(const char* text, uint32_t language) {
+    return language == 6u ? dq9::SjisToUtf8(std::string(text)) : std::string(text);
+}
+
+// `value` in decimal, full-width digits in Japanese like the text around it.
+std::string Number(uint64_t value, uint32_t language) {
+    const std::string digits = std::to_string(value);
+    if (language != 6u) return digits;
+    std::string out;
+    for (const char c : digits)
+        out += dq9::CodePointToUtf8(0xFF10u + static_cast<uint32_t>(c - '0'));
+    return out;
+}
+
 // `frames` as the prompt shows it: "1 h 5 min", "3 min 12 s", "40 s".
 std::string Duration(uint64_t frames, uint32_t language) {
     const uint64_t seconds = frames * 10000u / 598261u;
     const uint64_t h = seconds / 3600u, m = seconds / 60u % 60u, s = seconds % 60u;
-    std::string text = dq9::Tr("close", h ? "time_hm" : m ? "time_ms" : "time_s", language);
-    auto put = [&text](const char* field, uint64_t value) {
+    std::string text = Text(
+        dq9::Tr("close", h ? "time_hm" : m ? "time_ms" : "time_s", language), language);
+    auto put = [&text, language](const char* field, uint64_t value) {
         const size_t at = text.find(field);
-        if (at != std::string::npos) text.replace(at, std::strlen(field), std::to_string(value));
+        if (at != std::string::npos) text.replace(at, std::strlen(field), Number(value, language));
     };
     put("{h}", h);
     put("{m}", m);
@@ -311,9 +329,8 @@ std::string Duration(uint64_t frames, uint32_t language) {
     return text;
 }
 
-// `text` with its "{}" replaced by `value`.
-std::string Fill(const char* text, const std::string& value) {
-    std::string out = text;
+// `out` with its "{}" replaced by `value`.
+std::string Fill(std::string out, const std::string& value) {
     const size_t at = out.find("{}");
     if (at != std::string::npos) out.replace(at, 2, value);
     return out;
@@ -364,9 +381,9 @@ bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
     const uint32_t language = dq9::TextLanguage();
     const std::string unsaved =
         Duration(g_unsaved.load(std::memory_order_acquire), language);
-    prompt->confirm = dq9::Tr("close", "quit", language);
-    prompt->cancel = dq9::Tr("close", "keep_playing", language);
-    prompt->saving = dq9::Tr("close", "saving", language);
+    prompt->confirm = Text(dq9::Tr("close", "quit", language), language);
+    prompt->cancel = Text(dq9::Tr("close", "keep_playing", language), language);
+    prompt->saving = Text(dq9::Tr("close", "saving", language), language);
     const Book& b = book();
     if (!b.frames.empty()) {
         prompt->frames = b.frames;
@@ -374,7 +391,7 @@ bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
         prompt->frame_h = b.h;
         prompt->frame_scale = kBookScale;
     }
-    prompt->lines.push_back(Fill(dq9::Tr("close", "lost", language), unsaved));
+    prompt->lines.push_back(Fill(Text(dq9::Tr("close", "lost", language), language), unsaved));
 
     const bool idle = s.idle.load(std::memory_order_acquire);
     if (!idle || !kQuickSaveWired) {
@@ -383,9 +400,9 @@ bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
     }
     // A quick save, so the game can be resumed later.
     prompt->offer_save = true;
-    prompt->save = dq9::Tr("close", "quick_save", language);
-    prompt->again.push_back(Fill(dq9::Tr("close", "sure", language), unsaved));
-    prompt->lines.push_back(dq9::Tr("close", "resume_later", language));
+    prompt->save = Text(dq9::Tr("close", "quick_save", language), language);
+    prompt->again.push_back(Fill(Text(dq9::Tr("close", "sure", language), language), unsaved));
+    prompt->lines.push_back(Text(dq9::Tr("close", "resume_later", language), language));
     return true;
 }
 
@@ -393,9 +410,10 @@ bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
 bool Dq9LoadPrompt(unsigned slot, NdsClosePrompt* prompt) {
     const uint32_t language = dq9::TextLanguage();
     prompt->lines.push_back(
-        Fill(dq9::Tr("close", "load_ask", language), std::to_string(slot)));
-    prompt->confirm = dq9::Tr("close", "load", language);
-    prompt->cancel = dq9::Tr("close", "keep_playing", language);
+        Fill(Text(dq9::Tr("close", "load_ask", language), language),
+             Number(slot, language)));
+    prompt->confirm = Text(dq9::Tr("close", "load", language), language);
+    prompt->cancel = Text(dq9::Tr("close", "keep_playing", language), language);
     return true;
 }
 
