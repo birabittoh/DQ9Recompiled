@@ -16,7 +16,9 @@
 // the same joints in the same order. 269 of the 289 do, give or take the
 // joints named after the model (SameJoint), and 12 more but for some
 // joints' names (kRenamedJoints). 4 have their mesh on two such joints, not
-// one (the sanguinis, z053a): nsbmd::FoldJoints. The others stay as they are, as
+// one (the sanguinis, z053a): nsbmd::FoldJoints. The rockbombs' have the same
+// names but hang their mesh from other joints: they take the battle file's
+// clips too (kOwnClips). The others stay as they are, as
 // do the few whose battle model is drawn at another size (kOtherSize). The bosses'
 // battle and field models are the same.
 //
@@ -92,6 +94,12 @@ constexpr const char* kRenamedJoints[] = {
     "b003b", "z003a", "z011a", "z062c", "z072a", "z073a",
     "z073b", "z073c", "z077c", "z078a", "z078b", "z078c",
 };
+
+// Models with the field model's joint names but not its use of them, whose
+// battle file has all of the field's clips, with the same frames: z006
+// (rockbomb, bomboulder). One of the two halves of the rock hangs from null14,
+// which the field's clips move aside, with nothing on it there.
+constexpr const char* kOwnClips[] = {"z006"};
 
 // Texture page 31 (inn_guests.cpp keeps its guests below it), as melonDS
 // lays a page out: 128 KB of texture, 32 KB of palette, at VRAM 0 here.
@@ -296,6 +304,18 @@ const Built& Build(const std::string& code) {
     for (const char* other : kRenamedJoints) renamed |= code == other;
     for (size_t i = 0; i < fj.size() && !renamed; ++i)
         if (!SameJoint(fj[i], bj[i], code)) return b;
+    for (const char* own : kOwnClips) {
+        if (code.compare(0, std::strlen(own), own)) continue;
+        for (File& f : b.files) {
+            const std::string& n = f.name;
+            if (n.size() <= 6 || n.compare(n.size() - 6, 6, ".nsbca")) continue;
+            const File* clip = nullptr;
+            for (const File& other : battle)
+                if (other.name == n) clip = &other;
+            if (!clip) return b;
+            f.data = clip->data;
+        }
+    }
     b.ok = nsbmd::PageModel(battle[bm].data, kPage, &b.battle);
     return b;
 }
