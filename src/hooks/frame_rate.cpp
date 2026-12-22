@@ -32,8 +32,8 @@
 // between 60 and 30. 60 FPS therefore also runs the emulated ARM9 at twice
 // its hardware clock (nds_title_set_arm9_overclock), which holds 60 in towns
 // too; timers, sound and the ARM7 keep the hardware's timing. Off and Fast
-// put the hardware clock back. With Whole grottoes on, every mode doubles its
-// clock in a grotto (2x, 4x for 60 FPS), as the whole floor is drawn there
+// put the hardware clock back. In a grotto Accurate runs at 4x, and with
+// Whole grottoes on the other modes at 2x, as the whole floor is drawn there
 // (grotto_draw.cpp).
 //
 // While a dialogue box is open the loop also reads the cartridge on every
@@ -41,6 +41,11 @@
 // time went there, and the rate fell to 30). The card is not on the ARM9's
 // clock, so 60 FPS makes its transfers 16 times as fast as well
 // (nds_title_set_card_speedup).
+//
+// Nor does the 3D engine keep the DS's pace: Accurate runs its commands as the
+// game sends them (nds_title_set_instant_geometry). The game otherwise
+// stalls on a full FIFO and polls the engine thousands of times an image, all
+// of it host time.
 //
 // Twice the passes is about twice the host work: a town took 16 ms of the
 // 16.7 ms frame on an i7-13650HX and a dialogue box 17.7, so the host fell
@@ -58,7 +63,7 @@
 // The hooks that only do the guest's work natively (heap lookup, kerning,
 // 4bpp blit, GXFIFO send, geometry command buffer, box-test wait) run in
 // every mode: Off in a town needed 20 ms a frame on a Snapdragon 7s Gen 3
-// without them. The pacing, clocks and the half-rate text window stay
+// without them. The pacing, clocks, instant 3D engine and the half-rate text window stay
 // Accurate-only.
 #include "gpu3d.h"
 #include "io.h"
@@ -119,11 +124,14 @@ NDS_TITLE_HOOK void Dq9FrameRate(uint32_t* r0, uint32_t* r7) {
     const bool draw60 = Draw60();
     // With Whole grottoes a grotto draws its whole floor (grotto_draw.cpp),
     // many times the tiles the game drew round the party: twice the clock
-    // keeps the pass inside the VBlanks it had.
-    const int grotto = Dq9WholeGrottoes() && dq9::InGrotto() ? 2 : 1;
+    // keeps the pass inside the VBlanks it had. Accurate needs it there
+    // either way: at 2x, the detailed models of a grotto's party and
+    // monsters alone took it below 60.
+    const int grotto = (draw60 || Dq9WholeGrottoes()) && dq9::InGrotto() ? 2 : 1;
     nds_title_set_arm9_overclock((draw60 ? 2 : 1) * grotto);
     nds_title_set_card_speedup(draw60 ? 16 : 1);
     nds_title_set_event_windows(true);
+    nds_title_set_instant_geometry(draw60);
     if (draw60) *r7 = 1u - *r0;
 }
 

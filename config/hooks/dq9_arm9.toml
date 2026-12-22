@@ -645,6 +645,45 @@ address = 0x0207EA14      # mov r0, r4 (poll loop head)
 mode = "arm"
 name = "Dq9BoxTestWait"
 
+# Part 10: the SDK routines a 3D scene spends the most time in, run natively.
+# Handlers: src/hooks/model_math.cpp.
+#
+# NNS G3D's NODEMIX (0x020B5768), the weighted joints of skinned models. The
+# hook sits after the geometry buffer's flush and does the rest of the
+# function, up to its epilogue.
+[[hook]]
+address = 0x020B57B4      # mov r0, r5 (r6 = first triple)
+mode = "arm"
+name = "Dq9JointBlend"
+registers = ["r6", "sp"]
+on_true = "jump"
+jump_address = 0x020B5EAC # add sp, sp, #0x104 ; pop {r4-r11, pc}
+
+# The tail of G3_LoadMtx43 / G3_MultMtx43: 12 words to GXFIFO.
+[[hook]]
+address = 0x020C6924      # ldmia r0!, {r2, r3, r12}
+mode = "arm"
+name = "Dq9Gx12Words"
+registers = ["r0", "r1"]
+on_true = "return"
+on_false = "continue"
+
+# MI_CpuFill16(value, dest, bytes): one halfword a pass, four branches each.
+[[hook]]
+address = 0x020CA3A0      # function entry
+mode = "arm"
+name = "Dq9Fill16"
+registers = ["r0", "r1", "r2"]
+action = "return"
+
+# VEC_Normalize(src, dest): polls the hardware divider and square root.
+[[hook]]
+address = 0x020C2F28      # function entry, before push {r3-r9, lr}
+mode = "arm"
+name = "Dq9VecNormalize"
+registers = ["r0", "r1"]
+action = "return"
+
 # Right click = the message box's "next" key, like B (0x403 = A/B/X in the
 # check at 0x020440DC, which sets r5 = 1). The hook runs after the second key
 # test, before `cmp r0, #0` at 0x02044168. Handler: Dq9TextAdvanceRightClick
@@ -1143,6 +1182,81 @@ address = 0x02016C9C      # b 0x02016D30 (right edge's bounds are set)
 mode = "arm"
 name = "Dq9GrottoLavaRightBounds"
 registers = ["r5", "r7", "r9", "sp"]
+
+# Each tile and lava tile is tested against the view natively, before the
+# guest converts its position, sends its matrices (0x020B3824) and draws it
+# (0x0207E88C, whose r1 asks for a box test on the geometry engine).
+[[hook]]
+address = 0x02016A28      # bl 0x02050464 (r8 = the tile's render object)
+mode = "arm"
+name = "Dq9GrottoTileCull"
+registers = ["r8", "sp"]
+on_true = "jump"
+jump_address = 0x02016AC8 # the next column
+
+[[hook]]
+address = 0x02016A70      # bl 0x0207E88C (the tile)
+mode = "arm"
+name = "Dq9GrottoModelDraw"
+registers = ["r0", "r1"]
+on_true = "jump"
+jump_address = 0x02016A74 # past the call
+
+[[hook]]
+address = 0x02016AC4      # bl 0x0207E88C (environment 4's second model)
+mode = "arm"
+name = "Dq9GrottoModelDraw"
+registers = ["r0", "r1"]
+on_true = "jump"
+jump_address = 0x02016AC8 # past the call
+
+[[hook]]
+address = 0x02016BB4      # bl 0x0207E88C (top lava)
+mode = "arm"
+name = "Dq9GrottoModelDraw"
+registers = ["r0", "r1"]
+on_true = "jump"
+jump_address = 0x02016BB8 # past the call
+
+[[hook]]
+address = 0x02016C64      # bl 0x0207E88C (left lava)
+mode = "arm"
+name = "Dq9GrottoModelDraw"
+registers = ["r0", "r1"]
+on_true = "jump"
+jump_address = 0x02016C68 # past the call
+
+[[hook]]
+address = 0x02016D1C      # bl 0x0207E88C (right lava)
+mode = "arm"
+name = "Dq9GrottoModelDraw"
+registers = ["r0", "r1"]
+on_true = "jump"
+jump_address = 0x02016D20 # past the call
+
+[[hook]]
+address = 0x02016B48      # mov r0, r10 (top lava: r10 = column, r8 = row)
+mode = "arm"
+name = "Dq9GrottoLavaCull"
+registers = ["r10", "r8", "r6"]
+on_true = "jump"
+jump_address = 0x02016BB8 # the next column
+
+[[hook]]
+address = 0x02016BF8      # mov r0, r10 (left lava: r10 = column, r8 = row)
+mode = "arm"
+name = "Dq9GrottoLavaCull"
+registers = ["r10", "r8", "r6"]
+on_true = "jump"
+jump_address = 0x02016C68 # the next column
+
+[[hook]]
+address = 0x02016CB4      # mov r0, r10 (right lava: r10 = column, r9 = row)
+mode = "arm"
+name = "Dq9GrottoLavaCull"
+registers = ["r10", "r9", "r6"]
+on_true = "jump"
+jump_address = 0x02016D20 # the next column
 
 # Patty's "Edit a Friend" row: her menu is a layout menu read from
 # bm_lui.gp2. Its items' and windows' files get room for ours, which are
