@@ -245,9 +245,17 @@ NDS_TITLE_HOOK void Dq9InteractPromptTouch(uint32_t* x, uint32_t* y,
 // own anchor point (+12, +40 px), so it stays on its point; End (right after)
 // pops. Both are always sent, so they pair. The harvest spot's sprite is
 // drawn at two sites (ov17 0x021AED10, rising, and 0x021AEDD4, its last
-// frames in place), both hooked so it stays scaled until it is freed.
+// frames in place), both hooked so it stays scaled until it is freed. The
+// icon rising from a searched blue chest is drawn the same way by arm9
+// 0x0201646C; the instruction after that call is also a branch target, so End
+// only pops what Begin pushed.
+namespace {
+bool g_world_icon_pushed = false;
+}  // namespace
+
 NDS_TITLE_HOOK void Dq9WorldIconBegin(uint32_t* sprite) {
     bus_write_u32(kMtxPush, 0);
+    g_world_icon_pushed = true;
     const int32_t k = TextBoxScale();
     if (k >= kOne) return;
     // The stored position is the projected point minus (12, 40) px (its top
@@ -266,6 +274,8 @@ NDS_TITLE_HOOK void Dq9WorldIconBegin(uint32_t* sprite) {
 }
 
 NDS_TITLE_HOOK void Dq9WorldIconEnd() {
+    if (!g_world_icon_pushed) return;
+    g_world_icon_pushed = false;
     bus_write_u32(kMtxPop, 1);
 }
 

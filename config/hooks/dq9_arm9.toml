@@ -260,6 +260,22 @@ address = 0x0205CB5C      # add sp, sp, #0x28 (single exit)
 mode = "arm"
 name = "Dq9TextBoxEnd"
 
+# The icon rising from a searched blue chest: 0x02016128 projects the chest to
+# the screen, stores the sprite's position minus (12, 40 + rise) px at
+# +0x1C / +0x20 and draws it with 0x020473D8, as the field's other world icons
+# (dq9_arm9_ov017.toml). 0x02016470 is also where the draws it skips branch
+# to; Dq9WorldIconEnd pops only after a Begin.
+[[hook]]
+address = 0x0201646C      # bl 0x020473D8 (r0 = sprite)
+mode = "arm"
+name = "Dq9WorldIconBegin"
+registers = ["r0"]
+
+[[hook]]
+address = 0x02016470      # after the draw
+mode = "arm"
+name = "Dq9WorldIconEnd"
+
 # The 2D windows (message manager in 2D mode, camp menu) are engine A text
 # BGs; the presenter shows them at the fixed size
 # (nds_gpu2d_set_fixed_size_layers). Once per 3D frame the handler sets
