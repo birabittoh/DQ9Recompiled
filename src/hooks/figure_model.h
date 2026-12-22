@@ -1,5 +1,6 @@
 // figure_model.h — puts a story character's model on a player character's
-// skeleton (used by outfit_figures.cpp).
+// skeleton (used by outfit_figures.cpp), or an equipment screen part on the
+// field's (detailed_parts.h).
 //
 // Both are the same kind of figure (root, waist, chest, arms, head, legs),
 // but a character's animations address the joints by index, and its models
@@ -29,6 +30,10 @@
 //
 // The donor's joints the figure lacks use their nearest ancestor's matrix, but
 // for the equipment screen's weapon joints, which are computed.
+//
+// The other way round, an equipment screen part is drawn on the field's
+// skeleton at its own size (`whole`), a fifth taller. Its joints the field has
+// no turn for (hands, feet, weapons, skirt) stay still on their parent.
 #pragma once
 
 #include <algorithm>
@@ -50,6 +55,7 @@ struct Joint {
     size_t at = 0;                    // its data, in the file
     int parent = 0;
     double local[3] = {};             // place from its parent
+    double scale = 1.0;               // its own size, even; its parents' too once read
     int slot = 31;                    // its matrix stack slot (31: none)
 };
 
@@ -63,8 +69,8 @@ struct Skeleton {
     }
 };
 
-// Joints, their places from their parents, and the parents. Only unscaled
-// ones, as all the characters have.
+// Joints, their places from their parents, and the parents. A joint may have an
+// even size of its own.
 inline bool ReadSkeleton(const Bytes& d, Skeleton* s) {
     s->base = nsbmd::FirstModel(d);
     if (!s->base) return false;
@@ -80,7 +86,12 @@ inline bool ReadSkeleton(const Bytes& d, Skeleton* s) {
         j.at = info + U32(&d[data[i]]);
         if (j.at + 16 > d.size()) return false;
         const uint32_t flags = U16(&d[j.at]);
-        if (!(flags & 4u)) return false;  // scaled
+        if (!(flags & 4u)) {  // scaled: after the place and the turn
+            const size_t at = j.at + 4 + (flags & 1u ? 0 : 12) + (flags & 8u ? 4 : flags & 2u ? 0 : 16);
+            if (at + 12 > d.size() || U32(&d[at]) != U32(&d[at + 4]) || U32(&d[at]) != U32(&d[at + 8]))
+                return false;
+            j.scale = int32_t(U32(&d[at])) / 4096.0;
+        }
         j.slot = int(flags >> 11);
         if (!(flags & 1u))
             for (int k = 0; k < 3; ++k)
@@ -97,6 +108,14 @@ inline bool ReadSkeleton(const Bytes& d, Skeleton* s) {
         }
         p += 1 + n;
     }
+    // Places and sizes as they end up: two cuirasses have a root and a waist
+    // whose sizes cancel out.
+    for (size_t i = 1; i < s->joints.size(); ++i) {
+        Joint& j = s->joints[i];
+        const double up = s->joints[size_t(j.parent)].scale;
+        for (double& v : j.local) v *= up;
+        j.scale *= up;
+    }
     return true;
 }
 
@@ -110,6 +129,16 @@ inline int DonorJoint(const Skeleton& f, size_t i, const Skeleton& d) {
     const std::string& name = f.joints[i].name;
     if (i == 1 && f.joints[1].parent == 0 && name != "waist")
         return d.joints.size() > 1 && d.joints[1].parent == 0 && d.joints[1].name != "waist" ? 1 : -1;
+    if (f.Find("arm3L") >= 0 && d.Find("arm3L") < 0) {  // the equipment screen's, on the field's
+        static const char* const kBack[][2] = {
+            {"arm1L", "arm0L"}, {"arm2L", "arm1L"}, {"arm1R", "arm0R"}, {"arm2R", "arm1R"},
+            {"leg1L", "leg0L"}, {"leg2L", "leg1L"}, {"leg1R", "leg0R"}, {"leg2R", "leg1R"},
+            {"manto1", "usiro"}, {"root", "root"}, {"waist", "waist"}, {"chest", "chest"}, {"head", "head"},
+        };
+        for (const auto& m : kBack)
+            if (name == m[0]) return d.Find(m[1]);
+        return -1;
+    }
     if (d.Find("arm3L") < 0) return d.Find(name);
     static const char* const kMap[][2] = {
         {"arm0L", "arm1L"}, {"arm1L", "arm2L"}, {"arm0R", "arm1R"}, {"arm1R", "arm2R"},
@@ -131,7 +160,9 @@ struct Fit {
 };
 
 // `fig` (an NSBMD) on `donor`'s skeleton. False if they are not such models.
-inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out) {
+// `whole`: 0, or the size to draw all of it at, from the root down (its joints'
+// matrices too, so what hangs from them follows).
+inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out, double whole = 0.0) {
     Skeleton f, d;
     if (!ReadSkeleton(fig, &f) || !ReadSkeleton(donor, &d)) return false;
     const size_t fb = f.base, db = d.base;
@@ -139,22 +170,27 @@ inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out) {
                    evp = U32(&fig[fb + 16]);
     const uint32_t donor_sbc = U32(&donor[db + 4]);
     const size_t count = f.joints.size(), tex = nsbmd::Section(fig, "TEX0");
-    if (!(sbc < mat && mat < shp && shp < evp) || fb + evp + 84 * count > fig.size() ||
+    if (!(sbc < mat && mat < shp && shp < evp) || fb + evp > fig.size() ||
         donor_sbc < 0x40 || db + donor_sbc > donor.size() || fig[fb + 0x15] != donor[db + 0x15])
         return false;
+
+    // A model that blends nothing has no inverse bind table.
+    const size_t binds = U32(&fig[fb]) > evp ? (U32(&fig[fb]) - evp) / 84 : 0;
+    if (fb + evp + 84 * binds > fig.size()) return false;
 
     std::vector<int> to(count);
     std::vector<bool> parent(count);
     for (size_t i = 1; i < count; ++i) parent[f.joints[i].parent] = true;
     for (size_t i = 0; i < count; ++i) {
         to[i] = DonorJoint(f, i, d);
-        if ((to[i] < 0 && parent[i]) || f.joints[i].slot >= 31) return false;
+        if (i > 1 && to[i] >= 0 && std::fabs(f.joints[i].scale - 1.0) > 2e-3) return false;
+        if ((to[i] < 0 && parent[i] && !whole) || f.joints[i].slot >= 31) return false;
     }
     const int waist = f.Find("waist");
     if (waist < 0 || f.joints[waist].local[1] <= 0.0) return false;
     const double fig_waist = f.joints[waist].local[1], donor_waist = d.joints[to[waist]].local[1];
     if (donor_waist <= 0.0) return false;
-    const double size = std::min(donor_waist / kWaist, donor_waist / fig_waist);
+    const double size = whole ? 1.0 : std::min(donor_waist / kWaist, donor_waist / fig_waist);
     const double height = size * fig_waist / donor_waist;  // of the waist, to the donor's
 
     // The plain matrices' slots, after the figure's own.
@@ -172,7 +208,7 @@ inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out) {
     // to = the fit, then from. Always an entry of its own: the game works each
     // out once a draw (0x020B5768), also when `from` is another matrix.
     const auto mix = [&](int into, const Fit& fit, int from) {
-        const int entry = int(count + fits.size());
+        const int entry = int(binds + fits.size());
         fits.push_back(fit);
         Add(&cmds, {0x09, into, 2, from, entry, 0x80, from, entry, 0x80});
     };
@@ -183,8 +219,9 @@ inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out) {
         const uint8_t op = fig[p];
         if (op == 0x02) {  // visibility
             if (fig[p + 1] >= count) return false;
-            const int j = to[fig[p + 1]];
-            Add(&cmds, {op, j < 0 ? to[f.joints[fig[p + 1]].parent] : j, fig[p + 2]});
+            int j = fig[p + 1];
+            while (to[j] < 0) j = f.joints[j].parent;
+            Add(&cmds, {op, to[j], fig[p + 2]});
         } else if (op == 0x26 || op == 0x66) {  // joint, kept in a slot
             const size_t i = fig[p + 1];
             const size_t up = fig[p + 2];
@@ -192,6 +229,7 @@ inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out) {
             const Joint& j = f.joints[i];
             if (!i) {
                 Add(&cmds, {0x26, to[i], to[up], fig[p + 3], slot});
+                if (whole && std::fabs(whole - 1.0) > 1e-3) mix(slot, {whole, {}}, slot);
                 continue;
             }
             if (to[i] < 0) {  // still, on its parent
@@ -247,7 +285,7 @@ inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out) {
             slots[j] = slots[up];
         }
     }
-    if (next > 31 || count + fits.size() > 64) return false;
+    if (next > 31 || binds + fits.size() > 64) return false;
     cmds.push_back(0x01);
     while (cmds.size() % 4) cmds.push_back(0);
 
@@ -259,7 +297,7 @@ inline bool Refit(const Bytes& fig, const Bytes& donor, Bytes* out) {
     const uint32_t new_sbc = uint32_t(out->size() - fb);
     out->insert(out->end(), cmds.begin(), cmds.end());
     const uint32_t shift = uint32_t(out->size() - fb) - mat;
-    out->insert(out->end(), fig.begin() + fb + mat, fig.begin() + fb + evp + 84 * count);
+    out->insert(out->end(), fig.begin() + fb + mat, fig.begin() + fb + evp + 84 * binds);
     for (const Fit& fit : fits) {
         const auto fx = [&](double v) {
             const uint32_t u = uint32_t(int32_t(std::lround(v * 4096.0)));
@@ -318,8 +356,10 @@ inline Matrix Then(const Matrix& a, const Matrix& b) {
 // the donor (`pose`: each joint's own matrix), in the character's space.
 // Only the turns are the same in both, so weapons that move by clips of
 // their own, made for the donor, need it.
+// `rise`: how much taller than the donor it stands; the donor's place is taken
+// that much further from the root.
 inline bool JointOffset(const Bytes& d, const std::vector<Matrix>& pose, const char* name,
-                        double* out) {
+                        double* out, double rise = 1.0) {
     Skeleton s;
     if (!ReadSkeleton(d, &s) || pose.size() < s.joints.size()) return false;
     const int joint = s.Find(name);
@@ -359,7 +399,7 @@ inline bool JointOffset(const Bytes& d, const std::vector<Matrix>& pose, const c
         p += 1 + n;
     }
     for (int k = 0; k < 3; ++k)
-        out[k] = stack[s.joints[joint].slot].move[k] - donor[joint].move[k];
+        out[k] = stack[s.joints[joint].slot].move[k] - rise * donor[joint].move[k];
     return true;
 }
 

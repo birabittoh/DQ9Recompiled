@@ -87,10 +87,12 @@ int GuestOfCharacter(uint32_t chr) {
 // Texture pages 1..28 (melonDS::kTexPages), guest i on page i + 1; the
 // page in POLYGON_ATTR bits 21-23 and 30-31 (melonDS::TexPageAttrBits).
 // Page 31 is the field monsters' (detailed_models.cpp) and page 30 the outfit
-// figures' (outfit_figures.cpp), never a guest's.
+// figures' (outfit_figures.cpp), never a guest's; page 29 is the party's
+// detailed models' (detailed_characters.cpp).
 constexpr uint32_t kMonsterPage = 31;
 constexpr uint32_t kFigurePage = 30;
-static_assert(kMaxGuests < kFigurePage);
+constexpr uint32_t kPartyPage = 29;
+static_assert(kMaxGuests < kPartyPage);
 uint32_t PageAttrBits(uint32_t page) {
     return ((page & 7u) << 21) | ((page & 0x18u) << 27);
 }
@@ -283,13 +285,13 @@ NDS_TITLE_HOOK void Dq9InnGuestDrawEnd() {
 // 0x020B67C8), just before it packs DIF_AMB, SPE_EMI and POLYGON_ATTR from
 // the material's result (r5 / r4, POLYGON_ATTR at +0xC): while a guest is
 // drawn, its texture page goes into the attribute's unused bits. The field
-// monsters' page comes from their own materials and stays, and so does the
-// outfit figures', also for a guest who is one.
+// monsters' page comes from their own materials and stays, and so do the
+// outfit figures', also for a guest who is one, and the detailed party's.
 NDS_TITLE_HOOK void Dq9InnGuestMaterial(uint32_t* mat) {
     if (!nds_bus_title_ram_contains(kRam)) return;
     const uint32_t page = bus_read_u32(kDrawing);
     const uint32_t attr = bus_read_u32(*mat + 0xC);
-    if (PageOfAttr(attr) == kFigurePage) return;
+    if (PageOfAttr(attr) == kFigurePage || PageOfAttr(attr) == kPartyPage) return;
     if (!page && PageOfAttr(attr) == kMonsterPage) return;
     const uint32_t tagged = (attr & ~kPageAttrMask) | PageAttrBits(page);
     if (tagged != attr) bus_write_u32(*mat + 0xC, tagged);

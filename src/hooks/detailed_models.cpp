@@ -1,7 +1,8 @@
 // Detailed models (Quality of life > Detailed models, [title]
 // detailed_models in settings.toml, off by default): the monsters walking
 // about the field use their battle models, which have about half again as
-// many polygons and twice the texture size, instead of their field ones.
+// many polygons and twice the texture size, instead of their field ones. The
+// party's side of it is in detailed_characters.cpp.
 // See config/hooks/dq9_arm9_ov017.toml for the guest code.
 //
 // Each monster has two files in data/pack_lv5/enemy.gp2: <code>.mon for
@@ -14,8 +15,9 @@
 // the animations address the joints by index, so the two models must have
 // the same joints in the same order. 269 of the 289 do, give or take the
 // joints named after the model (SameJoint), and 12 more but for some
-// joints' names (kRenamedJoints); the others stay as they are, as do the
-// few whose battle model is drawn at another size (kOtherSize). The bosses'
+// joints' names (kRenamedJoints). 4 have their mesh on two such joints, not
+// one (the sanguinis, z053a): nsbmd::FoldJoints. The others stay as they are, as
+// do the few whose battle model is drawn at another size (kOtherSize). The bosses'
 // battle and field models are the same.
 //
 // Memory. The field's loader (ov17 0x021A28A8) reads each of the map's
@@ -46,6 +48,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "detailed_characters.h"
 #include "gpu3d.h"
 #include "io.h"
 #include "l5_archive.h"
@@ -60,7 +63,7 @@ constexpr const char* kChoices[] = {"Off", "On"};
 constexpr NdsTitleSetting kDetailedModels = {
     "detailed_models",
     "Detailed models",
-    "Monsters in the field use their more detailed battle models.",
+    "The party, and monsters in the field, use more detailed models.",
     0, 1, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     0,
@@ -106,7 +109,8 @@ constexpr uint32_t kPalUsed = kRam + 0x31000Cu;
 constexpr uint32_t kArea = kRam + 0x310020u;
 constexpr uint32_t kPageTex = kRam + kRamSize - kPageTexBytes - kPagePalBytes;
 constexpr uint32_t kPagePal = kRam + kRamSize - kPagePalBytes;
-constexpr uint32_t kAreaEnd = kPageTex;
+constexpr uint32_t kAreaEnd = detailed::kPartyArea;  // then the party's models
+static_assert(detailed::kPartyAreaEnd <= kPageTex);
 
 // The stack of 0x021A28A8 at the hook.
 constexpr uint32_t kSpCchr = 0x1C;      // the .cchr, decompressed
@@ -285,7 +289,8 @@ const Built& Build(const std::string& code) {
     std::vector<std::string> fj, bj;
     if (b.model == b.files.size() || bm == battle.size() ||
         !JointNames(b.files[b.model].data, &fj) || !JointNames(battle[bm].data, &bj) ||
-        fj.size() != bj.size())
+        fj.size() > bj.size() ||
+        (fj.size() < bj.size() && !nsbmd::FoldJoints(&battle[bm].data, fj.size())))
         return b;
     bool renamed = false;
     for (const char* other : kRenamedJoints) renamed |= code == other;
@@ -307,12 +312,14 @@ Bytes ReadRam(uint32_t at, uint32_t size) {
 
 }  // namespace
 
+bool detailed::SettingOn() { return nds_title_setting_value(kDetailedModelsId) != 0; }
+
 // 0x021A2A24 in the field's monster loader, before the .cchr found in
 // <code>_f.mon is decompressed into the monster heap; r9 = the monster's
 // index in the map's list. True: [sp+0x1C] / [sp+0x20] hold the rebuilt
 // .cchr in title RAM, and the loader goes on as after a decompression.
 NDS_TITLE_HOOK bool Dq9DetailedMonster(uint32_t* r9, uint32_t* sp) {
-    if (nds_title_setting_value(kDetailedModelsId) == 0) return false;
+    if (!detailed::SettingOn()) return false;
     if (!nds_bus_map_title_ram(kRam, kRamSize)) return false;
     // A new map's list starts again at 0: the last map's models are gone
     // with its heap.
@@ -333,7 +340,11 @@ NDS_TITLE_HOOK bool Dq9DetailedMonster(uint32_t* r9, uint32_t* sp) {
     code.resize(code.size() - 6);
 
     const Built& b = Build(code);
-    if (!b.ok) return false;
+    if (!b.ok) {
+        std::fprintf(stderr, "[dq9-models] %s: other joints or size, field model kept\n",
+                     code.c_str());
+        return false;
+    }
     const Model& m = b.battle;
     const uint32_t tex_at = bus_read_u32(kTexUsed), pal_at = bus_read_u32(kPalUsed);
     const uint32_t tex_end = (tex_at + uint32_t(m.tex.size()) + 15u) & ~15u;

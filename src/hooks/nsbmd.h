@@ -1,5 +1,6 @@
 // nsbmd.h — reading and patching Nitro models (NSBMD) for the hooks that give
-// the game a model of their own (detailed_models.cpp, outfit_figures.cpp).
+// the game a model of their own (detailed_models.cpp, detailed_parts.h,
+// outfit_figures.cpp).
 #pragma once
 
 #include <cstddef>
@@ -153,6 +154,34 @@ inline int CommandArgs(const Bytes& d, size_t at) {
         case 0x09: return at + 2 < d.size() ? 2 + 3 * d[at + 2] : -1;
         default: return -1;
     }
+}
+
+// Leaves a model its first `count` joints. The others must only hold a mesh,
+// unmoved on the root as the last of the first ones is, which then stands for
+// them.
+inline bool FoldJoints(Bytes* d, size_t count) {
+    const size_t base = FirstModel(*d);
+    std::vector<size_t> data;
+    if (!base || !count || !InfoData(*d, base + 0x40, 4, &data) || data.size() < count) return false;
+    for (size_t i = count - 1; i < data.size(); ++i) {
+        const size_t at = base + 0x40 + U32(&(*d)[data[i]]);
+        if (at + 2 > d->size() || (U16(&(*d)[at]) & 7u) != 7u) return false;
+    }
+    std::vector<size_t> joints;  // where the commands name one
+    const size_t end = base + U32(&(*d)[base + 8]);
+    for (size_t p = base + U32(&(*d)[base + 4]); p < end && (*d)[p] != 0x01;) {
+        const int n = CommandArgs(*d, p);
+        if (n < 0 || p + 1 + size_t(n) > end) return false;
+        const uint8_t kind = (*d)[p] & 0x1F;
+        if (kind == 0x02 || (kind >= 0x06 && kind <= 0x08)) joints.push_back(p + 1);
+        if (kind == 0x06 && ((*d)[p + 2] >= count || ((*d)[p + 1] >= count - 1 && (*d)[p + 2])))
+            return false;
+        p += 1 + size_t(n);
+    }
+    for (size_t p : joints)
+        if ((*d)[p] >= count) (*d)[p] = uint8_t(count - 1);
+    (*d)[base + 0x17] = uint8_t(count);
+    return true;
 }
 
 }  // namespace nsbmd

@@ -199,7 +199,8 @@ jump_address = 0x021A2A4C # mov r0, #0xB0 ; mla r0, r9, r0, r8 (decompressed)
 # 0x021B38C8(task) loads the parts of a character (task+8 = its slot) whose
 # worn item is not the one kept in the part's object (+2). At its entry, when
 # the character becomes a figure or stops being one, the body parts' are
-# cleared so that all of them load again.
+# cleared so that all of them load again. The party's detailed models
+# (src/hooks/detailed_characters.cpp) come and go the same way.
 [[hook]]
 address = 0x021B38C8      # push {r3-r11, lr} (r0 = the task)
 mode = "arm"
@@ -208,7 +209,8 @@ registers = ["r0"]
 
 # 0x021B3E14 sets up each part's model from its loaded file, in place
 # (r9 = the part, r10 = the task, r2 = the file, r3 = its size). For a figure
-# the torso's becomes the story character's model, the body's draw nothing.
+# the torso's becomes the story character's model, the body's draw nothing. A
+# detailed character's parts each become their detailed model.
 [[hook]]
 address = 0x021B3F6C      # bl 0x020360E4
 mode = "arm"

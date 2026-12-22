@@ -25,11 +25,15 @@
 // A bow being shot and a whip being cracked are objects of their own, whose
 // clips put them in the hand of a normal body. A figure's hand is elsewhere
 // (Trode's by 4 units), so they are drawn moved by the difference.
+//
+// The same hooks give the party detailed models (detailed_characters.h). An
+// outfit's figure comes first.
 #include <cstdint>
 #include <cstdio>
 #include <string>
 #include <vector>
 
+#include "detailed_characters.h"
 #include "figure_model.h"
 #include "gpu3d.h"
 #include "io.h"
@@ -327,19 +331,35 @@ Bytes ObjectModel(uint32_t object) {
     return size && size <= 0x10000u ? ReadFile(file, size) : Bytes{};
 }
 
+// Whether a character without an outfit gets the detailed models. Only the
+// party: inn guests (slot 5) keep the field's.
+bool GetsDetailed(int id) {
+    return uint32_t(id) < kParty && detailed::SettingOn() && WornOutfit(CharacterRecord(id)) < 0;
+}
+
 }  // namespace
 
 // 0x021B38C8 entry (r0 = the task that loads a character's changed parts;
 // s16 +8 the character's slot): a part is loaded when the item id kept in its
 // object (+2) is not the worn one, so becoming a figure, or no longer being
-// one, makes the body parts' ids stale.
+// one, makes the body parts' ids stale. The same goes for the detailed models,
+// and for all the parts.
 NDS_TITLE_HOOK void Dq9OutfitReload(uint32_t* r0) {
     const int id = static_cast<int16_t>(bus_read_u16(*r0 + 8));
     const uint32_t torso = SlotObject(id);
     if (!torso) return;
     const int worn = WornOutfit(CharacterRecord(id));
     if (worn >= 0 && !nds_bus_map_title_ram(kRam, kRamSize)) return;
-    if (worn == DrawnOutfit(torso)) return;
+    const bool detail = GetsDetailed(id);
+    if (detail != detailed::IsDetailed(torso)) {
+        for (int part : {12 * id + 28, 12 * id + 29}) {  // weapon, shield
+            const uint32_t object = SlotObject(part);
+            if (object) bus_write_u16(object + 2, 0xFFFFu);
+        }
+    } else if (worn == DrawnOutfit(torso)) {
+        if (detail) detailed::MarkHandsAndFeet(id);
+        return;
+    }
     // Torso, legs, face, hair, hair colour, hands, feet, head gear.
     for (int part : {id, 12 * id + 19, 12 * id + 20, 12 * id + 21, 12 * id + 22, 12 * id + 23,
                      12 * id + 25, 12 * id + 27}) {
@@ -351,8 +371,12 @@ NDS_TITLE_HOOK void Dq9OutfitReload(uint32_t* r0) {
 // 0x021B3F6C, a part's file is loaded (r9 = the part, r10 = the task) and
 // its model is about to be set up from it (r2 = the file, r3 = its size).
 NDS_TITLE_HOOK void Dq9OutfitPart(uint32_t* r9, uint32_t* r10, uint32_t* r2, uint32_t* r3) {
-    if (*r9 != kTorso && !Hidden(*r9)) return;
     const int id = static_cast<int16_t>(bus_read_u16(*r10 + 8));
+    if (GetsDetailed(id)) {
+        detailed::SwapPart(id, *r9, r2, r3);
+        return;
+    }
+    if (*r9 != kTorso && !Hidden(*r9)) return;
     if (*r9 == kTorso) {
         const int worn = WornOutfit(CharacterRecord(id));
         if (worn < 0 || !nds_bus_map_title_ram(kRam, kRamSize)) return;
@@ -386,9 +410,10 @@ NDS_TITLE_HOOK void Dq9OutfitScreenPart(uint32_t* r8, uint32_t* r10, uint32_t* r
 }
 
 // 0x0207E3F0 entry, copies a model file (r2, r3 = its size) to the heap r1
-// for the model r0. A figure's is used where it is. True returns.
+// for the model r0. A figure's or a detailed one is used where it is. True
+// returns.
 NDS_TITLE_HOOK bool Dq9OutfitInPlace(uint32_t* r0, uint32_t* r2, uint32_t* r3) {
-    if (!InModels(*r2) || !nds_bus_title_ram_contains(*r2)) return false;
+    if (!(InModels(*r2) || detailed::InArea(*r2)) || !nds_bus_title_ram_contains(*r2)) return false;
     bus_write_u32(*r0 + 92, *r2);
     bus_write_u32(*r0 + 96, *r3);
     return true;
@@ -410,7 +435,10 @@ NDS_TITLE_HOOK void Dq9OutfitWeapon(uint32_t* r5) {
     const int id = static_cast<int16_t>(bus_read_u16(*r5 + 2));
     if (id < 0 || id >= int(kParty)) return;
     const uint32_t torso = SlotObject(id);
-    if (!torso || DrawnOutfit(torso) < 0) return;
+    if (!torso) return;
+    const bool detail = detailed::IsDetailed(torso);
+    if (!detail && DrawnOutfit(torso) < 0) return;
+    const double rise = detail ? detailed::kReach : 1.0;  // the weapon grows with the body
     figure::Skeleton weapon, body;
     if (!figure::ReadSkeleton(ObjectModel(*r5), &weapon)) return;
     const char* hand = weapon.Find("yumi") >= 0 ? "arm1L" : weapon.Find("root_1") >= 0 ? "arm1R" : nullptr;
@@ -419,7 +447,7 @@ NDS_TITLE_HOOK void Dq9OutfitWeapon(uint32_t* r5) {
     std::vector<figure::Matrix> pose;
     double off[3];
     if (!figure::ReadSkeleton(model, &body) || !ReadPose(torso, body.joints.size(), &pose) ||
-        !figure::JointOffset(model, pose, hand, off))
+        !figure::JointOffset(model, pose, hand, off, rise))
         return;
     const auto fx = [](uint32_t at) { return int32_t(bus_read_u32(at)) / 4096.0; };
     for (uint32_t k = 0; k < 3; ++k) off[k] *= fx(kScale + 4 * k);
@@ -428,4 +456,8 @@ NDS_TITLE_HOOK void Dq9OutfitWeapon(uint32_t* r5) {
         for (uint32_t k = 0; k < 3; ++k) v += off[k] * fx(kTurn + 4 * (3 * k + c));
         bus_write_u32(kPlace + 4 * c, uint32_t(int32_t(std::lround(v * 4096.0))));
     }
+    if (detail)
+        for (uint32_t k = 0; k < 3; ++k)
+            bus_write_u32(kScale + 4 * k,
+                          uint32_t(int32_t(std::lround(fx(kScale + 4 * k) * rise * 4096.0))));
 }

@@ -1190,9 +1190,20 @@ on_true = "return"
 
 # 0x02035A3C(object) draws an object. Here its place, turn and scale are in the
 # G3D globals (0x0210A0F0, 0x0210A0CC, 0x0210A0FC) and about to be sent: the bow
-# or whip of an attack is moved to the hand of a character who is a figure.
+# or whip of an attack is moved to the hand of a character who is a figure or
+# has a detailed model.
 [[hook]]
 address = 0x02035B30      # bl 0x020B3824 (r5 = the object)
 mode = "arm"
 name = "Dq9OutfitWeapon"
 registers = ["r5"]
+
+# Detailed models, the party (handler: src/hooks/detailed_characters.cpp; its
+# parts are loaded by the outfits' hooks). The same function's entry: a
+# detailed character's weapon gets the field's or the detailed model, and its
+# place in that body's hand.
+[[hook]]
+address = 0x02035A3C      # push {r3-r7, lr} (r0 = the object)
+mode = "arm"
+name = "Dq9DetailedWeapon"
+registers = ["r0"]
