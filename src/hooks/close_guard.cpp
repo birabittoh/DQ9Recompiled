@@ -10,8 +10,8 @@
 // nothing here changes guest behaviour -- it only answers a question the
 // frontend asked, and quits or saves when it does.
 //
-// * In battle, on the title or in a movie: all of it would be lost, so the
-//   prompt offers nothing but Quit.
+// * In battle, on the title, in a movie or in another player's world: all of
+//   it would be lost, so the prompt offers nothing but Quit.
 // * Anywhere in the overworld: the game's quick save can resume it, so the
 //   prompt offers that too.
 // * Either way it says how much play would be lost: the emulated time since
@@ -290,6 +290,7 @@ constexpr int kCalmFrames = 60;
 // (battle_multipliers.cpp's kComm: nonzero while it is on).
 constexpr uint32_t kMap = 0x020FB3F0u;
 constexpr uint32_t kComm = 0x020FEFECu;
+constexpr uint32_t kJoining = 6u;  // kComm's value from joining a host on
 constexpr uint32_t kPlayerIndex = 0x021015A0u;  // u16, 0 for the host
 
 // The story's place (shared_story.cpp): five lines of 28 bytes, each starting
@@ -399,10 +400,20 @@ bool g_autosave_requested = false;
 
 constexpr bool kQuickSaveWired = true;
 
+// In another player's world, or on the way there: the story in memory is, or is
+// about to be, the host's.
+bool Guest() {
+    const uint32_t session = bus_read_u32(kComm);
+    return session != 0u && (session == kJoining || bus_read_u16(kPlayerIndex) != 0u);
+}
+
 // Anywhere in the overworld: the field itself running, with no title, battle,
 // movie or opening over it. Menus, boxes and the party's own movement do not
-// matter -- the game's quick save is itself offered from the camp menu.
+// matter -- the game's quick save is itself offered from the camp menu. Not for
+// a guest: a quick save has all of the story, and would put the host's in
+// its save.
 bool OverworldIdle() {
+    if (Guest()) return false;
     if (!dq9::GameModeRunning()) return false;
     if (dq9::TitleScreen()) return false;
     if (dq9::InBattle() || dq9::BattleTask() != 0) return false;
@@ -510,10 +521,11 @@ struct Watch {
 };
 Watch g_watch;
 
-// The save asked for cannot be made any more, a battle having started since:
-// the close prompt asks again without it, the autosave waits for its end.
+// The save asked for cannot be made any more, a battle or a visit to another
+// player having started since: the close prompt asks again without it, the
+// autosave waits for its end.
 void SaveRefused() {
-    std::fprintf(stderr, "[%s] no save in a battle\n",
+    std::fprintf(stderr, "[%s] no save in a battle or as a guest\n",
                  g_run_for_close ? "close" : "autosave");
     g_run = SaveRun::Idle;
     g_state_block = 0;
@@ -546,7 +558,7 @@ void Autosave(bool title, bool box_up, uint64_t unsaved) {
         const int map = static_cast<int>(bus_read_u16(kMap));
         if (w.map >= 0 && map != w.map && unsaved >= kAfterMapFrames) w.due = true;
         // A guest's object holds the host's story and quests, not its own.
-        const bool guest = bus_read_u32(kComm) != 0 && bus_read_u16(kPlayerIndex) != 0;
+        const bool guest = Guest();
         const StoryPlace story = ReadStoryPlace();
         if (w.map >= 0 && story != w.story && !guest) w.due = true;
         w.story = story;
