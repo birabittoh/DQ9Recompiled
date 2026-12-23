@@ -294,3 +294,11 @@ joined_ahead = "You're further in the story than the host. Your own story won't 
 caught_up = "The host has caught up. You'll progress through the story together from here."
 left = "Your story has progressed. Don't forget to save!"
 left_unchanged = "Your story hasn't changed. Don't forget to save!"
+
+# The question before Shared story is turned on (src/hooks/shared_story.cpp),
+# in plain UTF-8 like [close]; it must fit a 256 x 192 screen.
+[shared_story_beta]
+warning = "Shared story is still in beta: it may not work correctly and could corrupt your save file."
+backup = "Back up your save first: choose Export save file in the main menu, or use the companion app's cloud save."
+turn_on = "Turn it on"
+keep_off = "Keep it off"

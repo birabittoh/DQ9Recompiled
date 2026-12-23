@@ -567,6 +567,13 @@ inline std::string Signature(const Model& model) {
 
 inline bool SetValue(Model& model, const NdsTitleMenuRow& row, int value) {
     if (value == ValueOf(model, row)) return false;
+    // Turned on by the answer, if at all: the row then follows by itself, once
+    // an "off" asked for before no longer stands for its value.
+    if (row.key == "title.shared_story" && value != 0) {
+        model.pending.erase(row.key);
+        dq9::AskSharedStory();
+        return false;
+    }
     model.pending[row.key] = value;
     nds_title_menu_set(row.key, value);
     return true;

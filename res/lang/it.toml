@@ -262,3 +262,9 @@ joined_ahead = "Sei pi<`u> avanti dell'host nella storia. La tua non avanzer<`a>
 caught_up = "L'host ti ha raggiunto. Da qui avanzerete insieme nella storia."
 left = "La tua storia <`e> avanzata. Non dimenticare di salvare!"
 left_unchanged = "La tua storia non <`e> cambiata. Non dimenticare di salvare!"
+
+[shared_story_beta]
+warning = "La storia condivisa è ancora in beta: potrebbe non funzionare correttamente e corrompere il file di salvataggio."
+backup = "Prima fai una copia: scegli Esporta salvataggio nel menu principale o usa il salvataggio cloud dell'app companion."
+turn_on = "Attiva"
+keep_off = "Lascia disattivata"

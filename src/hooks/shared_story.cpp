@@ -80,12 +80,14 @@
 #include <string>
 
 #include "battle_multipliers.h"
+#include "close_prompt.h"
 #include "io.h"
 #include "lang.h"
 #include "net/netplay_chat.h"
 #include "quest_limit.h"
 #include "sjis.h"
 #include "title_hooks.h"
+#include "title_menu.h"
 #include "title_settings.h"
 
 namespace {
@@ -161,6 +163,7 @@ constexpr uint32_t kRam = 0x08000000u;
 constexpr uint32_t kRamSize = 0x400000u;
 constexpr uint32_t kVisiting = kRam + 0x800u;  // the copy below is valid
 constexpr uint32_t kShared = kRam + 0x804u;    // the host's latest setting
+constexpr uint32_t kLeft = kRam + 0x808u;      // just left, see Dq9StoryLeft
 constexpr uint32_t kJoined = kRam + 0x810u;    // the object when joining
 // The latest scene this machine loaded.
 constexpr uint32_t kLastScene = kRam + 0xB50u;
@@ -215,6 +218,7 @@ constexpr uint32_t kMapLevelWas = kRam + 0xC90u;
 constexpr uint32_t kMapNameWas = kRam + 0xC94u;
 constexpr uint32_t kMapNameSize = 64;
 static_assert(kJoined + kSize <= kLastScene);
+static_assert(kSectionObject <= kFlagBytes);
 static_assert(kOtherQuests + kQuestBytes <= kLevelBattle);
 static_assert(kHostMap + dq9::kMapRecord <= kMapLevelWas);
 static_assert(kMapNameWas + kMapNameSize <= kRam + 0x1000u);
@@ -1138,8 +1142,28 @@ bool dq9::SharedStorySetting() {
     return nds_title_setting_value(kSharedStoryId) != 0;
 }
 
+void dq9::AskSharedStory() {
+    const uint32_t language = dq9::TextLanguage();
+    const auto text = [language](const char* key) {
+        const std::string line = dq9::Tr("shared_story_beta", key, language);
+        return language == 6u ? dq9::SjisToUtf8(line) : line;
+    };
+    NdsClosePrompt prompt;
+    for (const char* key : {"warning", "backup"}) {
+        // The Japanese glyphs are taller: no room for empty lines.
+        if (!prompt.lines.empty() && language != 6u) prompt.lines.emplace_back();
+        prompt.lines.push_back(text(key));
+    }
+    prompt.confirm = text("turn_on");
+    prompt.cancel = text("keep_off");
+    nds_close_prompt_ask(prompt, [] {
+        nds_title_menu_set("title.shared_story", 1);
+    });
+}
+
 void dq9::SharedStoryFrame() {
     if (!nds_bus_title_ram_contains(kRam)) return;
+    if (bus_read_u32(kLeft)) bus_write_u32(kLeft, 0);
     if (!bus_read_u32(kSession)) {
         if (bus_read_u32(kOwnTaken)) bus_write_u32(kOwnTaken, 0);
         return;
@@ -1220,10 +1244,29 @@ NDS_TITLE_HOOK void Dq9StoryGuestSave(uint32_t* r0) {
 }
 
 // Before `bl 0x020A9A60` at 0x020ABDA4, a guest who left loading its story
-// back (r0 = the save's section).
+// back (r0 = the save's section). When the connection fails while leaving, the
+// game does all of it again within the first time (0x0202B204 from 0x021C37A4),
+// and then reads the save once more: what the first kept is given again. It
+// stays where the visit's copies were, until the next frame.
 NDS_TITLE_HOOK void Dq9StoryLeft(uint32_t* r0) {
+    const bool ram = nds_bus_title_ram_contains(kRam);
+    uint8_t place[kSectionObject];
+    Object own;
+    if (ram && !bus_read_u32(kVisiting) && bus_read_u32(kLeft)) {
+        Read(kOtherFlags, place, kSectionObject);
+        Read(kJoined, own.b, kSize);
+        Write(*r0, place, kSectionObject);
+        Write(*r0 + kSectionObject, own.b, kSize);
+        std::fprintf(stderr, "[dq9-story] left again, the same story kept\n");
+        return;
+    }
     if (const char* tell = KeepVisit(*r0, "left the world")) Tell(tell);
-    if (!nds_bus_title_ram_contains(kRam)) return;
+    if (!ram) return;
+    Read(*r0, place, kSectionObject);
+    Read(*r0 + kSectionObject, own.b, kSize);
+    Write(kOtherFlags, place, kSectionObject);
+    Write(kJoined, own.b, kSize);
+    bus_write_u32(kLeft, bus_read_u32(kVisiting));
     bus_write_u32(kVisiting, 0);
     bus_write_u32(kOwnTaken, 0);
 }

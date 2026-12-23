@@ -13,6 +13,10 @@ bool SharedStorySetting();
 // The host's, for a guest: 1 on, 0 off, -1 with no message from it.
 int HostSharedStory();
 
+// Warns that the setting is in beta and asks whether to turn it on, which is
+// done only once the player confirms (options_model.h).
+void AskSharedStory();
+
 // Whether the setting cannot be changed: from opening the portal, or going
 // through one, to the end of the multiplayer.
 bool SharedStoryLocked();

@@ -262,3 +262,9 @@ joined_ahead = "Vas m<'a>s adelantado que el anfitri<'o>n en la historia. La tuy
 caught_up = "El anfitri<'o>n te ha alcanzado. A partir de aqu<'i> avanzar<'e>is juntos en la historia."
 left = "Tu historia ha avanzado. <^!>No olvides guardar!"
 left_unchanged = "Tu historia no ha cambiado. <^!>No olvides guardar!"
+
+[shared_story_beta]
+warning = "La historia compartida aún está en beta: puede no funcionar bien y dañar tu partida guardada."
+backup = "Antes haz una copia: elige Exportar partida guardada en el menú principal o usa la partida en la nube de la app."
+turn_on = "Activar"
+keep_off = "Dejar desactivada"

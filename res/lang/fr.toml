@@ -262,3 +262,9 @@ joined_ahead = "Vous <^e>tes plus loin que l'h<^o>te dans l'histoire. La v<^o>tr
 caught_up = "L'h<^o>te vous a rattrap<'e>. Vous avancerez ensemble dans l'histoire <`a> partir d'ici."
 left = "Votre histoire a avanc<'e>. N'oubliez pas de sauvegarder!"
 left_unchanged = "Votre histoire n'a pas chang<'e>. N'oubliez pas de sauvegarder!"
+
+[shared_story_beta]
+warning = "L'histoire partagée est encore en bêta : elle peut mal fonctionner et corrompre votre sauvegarde."
+backup = "Faites d'abord une copie : choisissez Exporter la sauvegarde dans le menu principal, ou utilisez la sauvegarde cloud de l'app compagnon."
+turn_on = "Activer"
+keep_off = "Laisser désactivé"

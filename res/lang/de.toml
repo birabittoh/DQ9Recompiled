@@ -262,3 +262,9 @@ joined_ahead = "Du bist in der Story weiter als der Gastgeber. Deine eigene Stor
 caught_up = "Der Gastgeber hat dich eingeholt. Ab hier kommt ihr in der Story gemeinsam voran."
 left = "Deine Story ist vorangekommen. Vergiss nicht zu speichern!"
 left_unchanged = "Deine Story hat sich nicht ver<:a>ndert. Vergiss nicht zu speichern!"
+
+[shared_story_beta]
+warning = "Die gemeinsame Geschichte ist noch in der Beta: Sie kann fehlerhaft sein und deinen Spielstand beschädigen."
+backup = "Sichere ihn vorher: Wähle Spielstand exportieren im Hauptmenü oder nutze den Cloud-Spielstand der Begleit-App."
+turn_on = "Einschalten"
+keep_off = "Ausgeschaltet lassen"
