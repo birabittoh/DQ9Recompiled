@@ -232,11 +232,17 @@ registers = ["r9", "r10", "r2", "r3"]
 
 # Shared story and red chests for guests (handler: src/hooks/shared_story.cpp;
 # the rest in dq9_arm9.toml). 0x021CDCCC puts a piece of the host's flag
-# object in a joining guest's; the red chests' flags stay the guest's own.
+# object in a joining guest's; the guest's own chests and quests are kept aside.
 [[hook]]
 address = 0x021CDD10      # bl 0x02001A40 (r0 = destination, r1 = source, r2 = size)
 mode = "arm"
 name = "Dq9StoryJoinPiece"
+
+# 0x021D2278 does the same with the host's quests.
+[[hook]]
+address = 0x021D22CC      # bl 0x02001A40
+mode = "arm"
+name = "Dq9StoryJoinQuests"
 registers = ["r0", "r1", "r2"]
 
 # The end of a join (0x021B0DB8), once the object is the host's world's and
@@ -246,8 +252,54 @@ address = 0x021B0E64      # mov r0, r6 ; bl 0x0206DF24
 mode = "arm"
 name = "Dq9StoryJoined"
 
+# The story's scenes, for every player on the map. 0x021BBFC4 loads a scene
+# (r9 = its task): the header has been read here.
+[[hook]]
+address = 0x021BC23C      # ldr r1, [r9, #0x74]
+mode = "arm"
+name = "Dq9StorySceneLoaded"
+registers = ["r9"]
+
+# Its end: the host tells the others that a shared scene starts.
+[[hook]]
+address = 0x021BC600      # cmp r0, #0 (r0 = solo or host, from 0x0202C518)
+mode = "arm"
+name = "Dq9StorySceneStarting"
+registers = ["r0", "r9"]
+
+[[hook]]
+address = 0x021BC74C      # strb r1, [sp, #8] (0x021BC6E0, building message 0x8E)
+mode = "arm"
+name = "Dq9StorySceneMessage"
+registers = ["r1"]
+
+# Message 0x8E arriving (0x021CD748), for this map.
+[[hook]]
+address = 0x021CD858      # mov r0, r11 ; bl 0x02046B18
+mode = "arm"
+name = "Dq9StorySceneArrived"
+registers = ["r4", "r9", "r11"]
+on_true = "jump"
+jump_address = 0x021CD9DC # add sp, sp, #8 ; pop {r3-r11, pc}
+on_false = "continue"
+
+# The field's frame (0x021941FC), where a guest that was busy asks the host
+# for the scene it missed.
+[[hook]]
+address = 0x02194264      # mov r0, r4 ; bl 0x02046B18
+mode = "arm"
+name = "Dq9StorySceneRetry"
+registers = ["r4", "r6"]
+
+[[hook]]
+address = 0x021942B4      # bl 0x021CD6D8 (r0 = the message)
+mode = "arm"
+name = "Dq9StorySceneRequest"
+registers = ["r0"]
+
 # The chest task 0x021ADCB0, its first state: a guest at a red chest got a
-# message that only the host can open it (r0 = visiting, from 0x0202C550).
+# message that only the host can open it (r0 = visiting, from 0x0202C550); not
+# with the host's shared story on.
 [[hook]]
 address = 0x021ADDEC      # cmp r0, #0
 mode = "arm"
@@ -255,7 +307,7 @@ name = "Dq9ChestAllowGuest"
 registers = ["r0"]
 
 # Its opened flag, 530 + n, goes to every player (message 0x91, kind 1): not
-# sent by a guest, and not taken by anyone (0x021CDB4C).
+# sent by a guest, and taken (0x021CDB4C) only by a guest without its own.
 [[hook]]
 address = 0x021AE564      # bl 0x021CDB00
 mode = "arm"
@@ -268,6 +320,7 @@ on_false = "continue"
 address = 0x021CDBD0      # bl 0x0206DF7C
 mode = "arm"
 name = "Dq9ChestOthersFlag"
+registers = ["r2"]
 on_true = "jump"
 jump_address = 0x021CDBD4 # pop {r4-r6, pc}
 on_false = "continue"
@@ -278,3 +331,14 @@ address = 0x021CFDD8      # bl 0x02015AA8 (r0 = the chest)
 mode = "arm"
 name = "Dq9ChestOthersOpening"
 registers = ["r0"]
+
+# A battle's experience arriving (message 106, 0x021CD608), or a player's answer
+# to a legacy boss (the hooks in dq9_arm9_ov023.toml).
+[[hook]]
+address = 0x021CD638      # mov r0, r5 (r4 = the body)
+mode = "arm"
+name = "Dq9LevelMessageArrived"
+registers = ["r4"]
+on_true = "jump"
+jump_address = 0x021CD6D0 # the end
+on_false = "continue"

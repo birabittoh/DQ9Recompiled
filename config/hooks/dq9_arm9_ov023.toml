@@ -178,3 +178,154 @@ address = 0x021E5554      # cmp r0, #0 (r0 = the part's TEX0)
 mode = "arm"
 name = "Dq9OutfitScreenColours"
 registers = ["r0"]
+
+# Treasure maps for guests (handler: src/hooks/shared_story.cpp). After the
+# message of a battle won, the grotto's boss beaten (setup +0x24) marks the map
+# as cleared for the host.
+[[hook]]
+address = 0x021EF5F8      # cmp r0, #0 (r0 = 0x0202C518, r5 = the battle)
+mode = "arm"
+name = "Dq9MapGrottoCleared"
+registers = ["r0", "r5"]
+
+[[hook]]
+address = 0x021EF658      # bl 0x020117DC (r1 = the map)
+mode = "arm"
+name = "Dq9MapKeepGrotto"
+registers = ["r1"]
+on_true = "jump"
+jump_address = 0x021EF664 # past 0x02011754
+on_false = "continue"
+
+# A legacy boss beaten (setup +0x25). 0x021EDF54 works out the experience on the
+# machine that started the battle, which sends it from 0x021F00FC, once it has
+# answered whether to give it to the boss (0x021EF6F4). The others wait for it
+# at 0x021EE4AC, and then answer too.
+[[hook]]
+address = 0x021EE330      # cmp r0, #0 (r0 = legacy, r1 = the setup)
+mode = "arm"
+name = "Dq9LevelBattleWon"
+registers = ["r0", "r1"]
+
+[[hook]]
+address = 0x021EE4E8      # cmp r0, #0 (r0 = all here, r7 = the battle)
+mode = "arm"
+name = "Dq9LevelHello"
+registers = ["r0", "r1", "r7"]
+on_true = "jump"
+jump_address = 0x021EE338 # message 106
+on_false = "continue"
+
+[[hook]]
+address = 0x021EE34C      # bl 0x021CD590 (r2 = the flag)
+mode = "arm"
+name = "Dq9LevelMessage"
+registers = ["r2"]
+
+[[hook]]
+address = 0x021EE350      # ldr r0, [r7, #0x2A0]
+mode = "arm"
+name = "Dq9LevelMessageSent"
+registers = []
+on_true = "jump"
+jump_address = 0x021EE4F4 # what follows the wait
+on_false = "continue"
+
+[[hook]]
+address = 0x021EF76C      # cmp r1, r0 (r1 = who started, r10 = the battle)
+mode = "arm"
+name = "Dq9LevelAsk"
+registers = ["r0", "r1", "r10"]
+
+[[hook]]
+address = 0x021EF774      # mov r0, r10 (r7 = the map)
+mode = "arm"
+name = "Dq9LevelFirst"
+registers = ["r0", "r7", "r10"]
+on_true = "jump"
+jump_address = 0x021EF780 # str r0, [r5], the next step
+on_false = "continue"
+
+[[hook]]
+address = 0x021EFDBC      # bl 0x020465D0 (r2 = the experience)
+mode = "arm"
+name = "Dq9LevelAskHowMuch"
+registers = ["r2", "r10"]
+
+[[hook]]
+address = 0x021EFF08      # bl 0x020A4110 (r1 = 1, the answer yes)
+mode = "arm"
+name = "Dq9LevelAnswer"
+registers = ["r1", "r10"]
+
+[[hook]]
+address = 0x021EFF6C      # bl 0x020A4110 (r1 = 0, no)
+mode = "arm"
+name = "Dq9LevelAnswer"
+registers = ["r1", "r10"]
+
+[[hook]]
+address = 0x021EFF14      # bl 0x020117DC (r1 = the map)
+mode = "arm"
+name = "Dq9MapKeepLegacy"
+registers = ["r1", "r10"]
+on_true = "jump"
+jump_address = 0x021EFF20 # past 0x02011754
+on_false = "continue"
+
+[[hook]]
+address = 0x021EFF78      # bl 0x020117DC
+mode = "arm"
+name = "Dq9MapKeepLegacy"
+registers = ["r1", "r10"]
+on_true = "jump"
+jump_address = 0x021EFF84 # past 0x02011754
+on_false = "continue"
+
+[[hook]]
+address = 0x021F014C      # add r0, sp, #8 (r8 = the battle)
+mode = "arm"
+name = "Dq9LevelSendOnce"
+registers = ["r8"]
+on_true = "jump"
+jump_address = 0x021F02D0 # past the messages
+on_false = "continue"
+
+[[hook]]
+address = 0x021F0160      # cmp r0, #0 (r0 = given)
+mode = "arm"
+name = "Dq9LevelHostGave"
+registers = ["r0", "r8"]
+
+[[hook]]
+address = 0x021F022C      # bl 0x021CD590 (r2 = the flag)
+mode = "arm"
+name = "Dq9LevelMessage"
+registers = ["r2"]
+
+[[hook]]
+address = 0x021F0230      # ldr r0, [r8, #0x2A0]
+mode = "arm"
+name = "Dq9LevelMessageSent"
+registers = []
+on_true = "jump"
+jump_address = 0x021F02D0 # past the messages
+on_false = "continue"
+
+[[hook]]
+address = 0x021F02D0      # add r0, r8, #0x5000
+mode = "arm"
+name = "Dq9LevelSendAnswer"
+registers = ["r8"]
+on_true = "jump"
+jump_address = 0x021F0210 # message 106
+on_false = "continue"
+
+[[hook]]
+address = 0x021F02D4      # ldrb r0, [r0, #0x76C]
+mode = "arm"
+name = "Dq9LevelWait"
+registers = ["r0", "r8"]
+on_true = "jump"
+jump_address = 0x021F0354 # add sp, sp, #0xC (r0 = the state)
+on_false = "continue"

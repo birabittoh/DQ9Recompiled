@@ -15,6 +15,7 @@
 
 #include "battle_multipliers.h"
 #include "lang.h"
+#include "shared_story.h"
 #include "title_hooks.h"
 #include "title_menu.h"
 
@@ -128,8 +129,14 @@ inline bool Steps(const Row& row) {
 // Shown but not changeable: the battle multipliers and the shared story while
 // visiting another player's world, where the host's values apply (and are
 // shown).
-inline bool Locked(const NdsTitleMenuRow& row) {
+inline bool LockedByHost(const NdsTitleMenuRow& row) {
     return dq9::IsHostSetting(row.key) && dq9::VisitingAnotherWorld();
+}
+
+// The shared story also for the host, as long as the portal is open.
+inline bool Locked(const NdsTitleMenuRow& row) {
+    return LockedByHost(row) || (row.key == "title.shared_story" &&
+                                 dq9::SharedStoryLocked());
 }
 
 // The pages' layout: which category each row goes in, and the order of the
@@ -274,7 +281,7 @@ inline std::vector<NdsTitleMenuRow> Arranged(std::vector<NdsTitleMenuRow> rows) 
 }
 
 inline int ValueOf(const Model& model, const NdsTitleMenuRow& row) {
-    if (Locked(row)) return dq9::HostValue(row.key);
+    if (LockedByHost(row)) return dq9::HostValue(row.key);
     const auto it = model.pending.find(row.key);
     return it != model.pending.end() ? it->second : row.value;
 }
@@ -397,7 +404,11 @@ inline std::string DescriptionText(const Model& model, const Row& row) {
     case Row::Kind::Category:
         return Text("d_cat_" + Slug(row.section), "");
     case Row::Kind::Item:
-        if (Locked(row.item)) return Text("d_locked_by_host", "Set by the host.");
+        if (LockedByHost(row.item))
+            return Text("d_locked_by_host", "Set by the host.");
+        if (Locked(row.item))
+            return Text("d_locked_by_portal",
+                        "It can't be changed while the portal is open.");
         if (IsNetplayToggle(row.item)) {  // its description is the server's state
             // Local never contacts the server: no status to show.
             if (ValueOf(model, row.item) == 0)

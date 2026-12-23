@@ -1356,6 +1356,75 @@ mode = "arm"
 name = "Dq9StoryLeft"
 registers = ["r0"]
 
+# 0x0206E568 takes the host's changes to the story: not of a guest's own chests
+# and quests.
+[[hook]]
+address = 0x0206E56C      # mov r8, r0
+mode = "arm"
+name = "Dq9StoryTakeChanges"
+
+# A guest's own quests in another world, with the host's shared story on.
+# 0x020644A0 looks for the first record of triggers whose conditions hold.
+[[hook]]
+address = 0x020644EC      # ldr r9, [r8, #8] (r8 = the record)
+mode = "arm"
+name = "Dq9QuestRecord"
+registers = ["r8"]
+on_true = "jump"
+jump_address = 0x0206452C # ldr r8, [r8, #0x10] (the next one)
+on_false = "continue"
+
+# Its condition 23, who the player is.
+[[hook]]
+address = 0x02060050      # cmp r1, #3 (r1 = 0 not in multiplayer, 1 in it, 2 host, 3 guest)
+mode = "arm"
+name = "Dq9QuestAsHost"
+registers = ["r1"]
+
+# 0x0206E32C: whether a quest is there (not one below 174 for a guest).
+[[hook]]
+address = 0x0206E33C      # cmp r0, #0 (r0 = a guest, r4 = the quest)
+mode = "arm"
+name = "Dq9QuestThere"
+registers = ["r0", "r4"]
+
+# The quests a person offers (0x02095934) and all that can be offered now
+# (0x02095B40).
+[[hook]]
+address = 0x020959BC      # cmp r0, #0 (r0 = the player's index, r9 = the quest)
+mode = "arm"
+name = "Dq9QuestOffered"
+registers = ["r0", "r9"]
+
+[[hook]]
+address = 0x02095BBC      # cmp r0, #0 (r0 = the player's index, r9 = the quest)
+mode = "arm"
+name = "Dq9QuestOffered"
+registers = ["r0", "r9"]
+
+# Accepting one (0x020961C0).
+[[hook]]
+address = 0x02096290      # cmp r0, #0 (r0 = the player's index, r5 = the quest)
+mode = "arm"
+name = "Dq9QuestAccepted"
+registers = ["r0", "r5"]
+
+# Script commands 144, the quest's next step, and 131, a mark taken away.
+[[hook]]
+address = 0x02062C80      # cmp r0, #0 (r0 = a guest, r4 = the action)
+mode = "arm"
+name = "Dq9QuestStep"
+registers = ["r0", "r4"]
+
+[[hook]]
+address = 0x020625B8      # cmp r0, #0 (r0 = the player's index, r4 = the action)
+mode = "arm"
+name = "Dq9QuestUnmark"
+registers = ["r4"]
+on_true = "jump"
+jump_address = 0x020625F8 # ldrh r1, [r4, #4] ; clears it here
+on_false = "continue"
+
 # Monster list entries the game does not have (res/monsters), and the
 # title's data after the save's own bytes. Handler:
 # src/hooks/extra_monsters.cpp.

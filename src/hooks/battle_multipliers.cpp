@@ -10,7 +10,8 @@
 // sends them to its guests with the runner's title message (wifi_net.h
 // nds_netplay_title_message): "DQ9M", version 1, then the five values as
 // u16 (dealt, taken, EXP, gold, drops), then a u8, the shared story setting
-// (shared_story.cpp), missing from older builds. A guest without one (none received,
+// (shared_story.cpp), missing from older builds, then with it on and a treasure
+// map in use, the map's record (dq9::kMapRecord bytes). A guest without one (none received,
 // an older build, another version) plays at 1x, never at its own values.
 // In multiplayer the values are taken once per battle, at the battle's
 // init (ov000 0x0215CE80), so a message arriving mid-battle cannot make two
@@ -118,6 +119,8 @@ constexpr uint8_t kVersion = 1;
 constexpr size_t kMessageBytes = 5 + 2 * kRows;
 constexpr size_t kSharedStoryAt = kMessageBytes;  // u8, 0 or 1; optional
 
+constexpr size_t kMapAt = kSharedStoryAt + 1;  // optional
+
 int Row(int id) {
     for (int row = 0; row < kRows; ++row)
         if (*kIds[row] == id) return row;
@@ -176,6 +179,8 @@ size_t HostMessage(uint8_t* out, size_t capacity) {
         out[6 + 2 * row] = static_cast<uint8_t>(v >> 8);
     }
     out[kSharedStoryAt] = dq9::SharedStorySetting() ? 1 : 0;
+    if (capacity >= kMapAt + dq9::kMapRecord && dq9::MapInUse(out + kMapAt))
+        return kMapAt + dq9::kMapRecord;
     return kSharedStoryAt + 1;
 }
 
@@ -204,6 +209,13 @@ int dq9::HostSharedStory() {
     std::vector<uint8_t> m;
     if (!ReadHostMessage(&m)) return -1;
     return m.size() > kSharedStoryAt && m[kSharedStoryAt] == 1 ? 1 : 0;
+}
+
+bool dq9::HostMap(uint8_t* out) {
+    std::vector<uint8_t> m;
+    if (!ReadHostMessage(&m) || m.size() < kMapAt + kMapRecord) return false;
+    std::memcpy(out, m.data() + kMapAt, kMapRecord);
+    return true;
 }
 
 int dq9::HostValue(const std::string& key) {
