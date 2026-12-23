@@ -58,6 +58,15 @@ mode = "arm"
 name = "Dq9ExtraMonsterHaunts"
 registers = ["r1"]
 
+# 0x02184C08 places the page's model from the monster's mons_info2 record
+# (r4: +16 x, y, z, +28 the turn, +32 the scale, floats). The cartridge set
+# no place for a monster its list does not have.
+[[hook]]
+address = 0x02184C34      # ldr r1, [r4, #0x10] (the record was found)
+mode = "arm"
+name = "Dq9ExtraMonsterPlace"
+registers = ["r4", "r5"]
+
 [[hook]]
 address = 0x02185518      # ldrsh r1, [r4, #0x8a] (the description was read)
 mode = "arm"

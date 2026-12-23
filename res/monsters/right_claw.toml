@@ -3,6 +3,7 @@ number = 309
 ids = [510, 778, 779]
 beside = 303
 base = true
+place = [-2.15, -1.35, 0]
 haunts = 303
 
 [page1]

@@ -3,6 +3,7 @@ number = 308
 ids = [509, 776, 777]
 beside = 303
 base = true
+place = [-1.85, -1.35, 0]  # floats; -2, -0.35, 0 puts it at the top of the page
 haunts = 303
 
 [page1]

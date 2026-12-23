@@ -79,6 +79,8 @@ def main():
         "    bool base;            // one of the original game's: the companion has it",
         "    int family;           // -1: the cartridge's list has it",
         "    const char* model;    // or null",
+        "    bool placed;          // has a place of its own on the page",
+        "    float place[3];       // x, y, z",
         "    // en fr de it es ja, null for none.",
         "    const char* name[6];",
         "    const char* page[2][6];",
@@ -91,6 +93,8 @@ def main():
         ids = ", ".join(map(str, m["ids"]))
         model = f'"{m["model"]}"' if m.get("model") else "nullptr"
         lines.append(f'    {{"{m["key"]}", {m["number"]}, {{{ids}}}, {m.get("haunts", 0)}, {m.get("beside", 0)}, {str(m.get("base", False)).lower()}, {m.get("family", -1)}, {model},')
+        place = ", ".join(f"{float(v)!r}f" for v in m.get("place", [0, 0, 0]))
+        lines.append(f'     {str("place" in m).lower()}, {{{place}}},')
         lines.append(f'     {texts(m, "name")},')
         lines.append(f'     {{{texts(m, "page1")},')
         lines.append(f'      {texts(m, "page2")}}},')

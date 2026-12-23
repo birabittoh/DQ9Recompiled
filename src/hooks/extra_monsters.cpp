@@ -42,6 +42,7 @@ constexpr uint32_t kListModel = 4, kListName = 8, kListId = 12, kListRank = 14,
                    kListFamily = 18, kListNumber = 26, kListSize = 32;
 constexpr uint32_t kPageRecord = 72, kPageText = 104, kPageIndex = 128;
 constexpr uint32_t kPageTextSize = 256;
+constexpr uint32_t kInfoPlace = 16;  // mons_info2
 
 // Title RAM, in what inn_guests.cpp leaves (mapped with the same base and
 // size): per entry the word the list's page points at, then its model code
@@ -258,6 +259,20 @@ NDS_TITLE_HOOK bool Dq9ExtraMonsterWord(uint32_t* r0, uint32_t* r1) {
 NDS_TITLE_HOOK void Dq9ExtraMonsterHaunts(uint32_t* r1) {
     const ExtraMonster* m = ByNumber(S16(*r1));
     if (m && m->haunts) *r1 = m->haunts;
+}
+
+// 0x02184C34, r4 = the page's own copy of the monster's mons_info2 record,
+// r5 = the list screen: the model is about to be placed from it.
+NDS_TITLE_HOOK void Dq9ExtraMonsterPlace(uint32_t* r4, uint32_t* r5) {
+    const uint32_t record = bus_read_u32(*r5 + kPageRecord);
+    if (!record) return;
+    const ExtraMonster* m = ByNumber(S16(bus_read_u16(record + kListNumber)));
+    if (!m || !m->placed) return;
+    for (uint32_t i = 0; i < 3u; ++i) {
+        uint32_t bits;
+        std::memcpy(&bits, &m->place[i], sizeof bits);
+        bus_write_u32(*r4 + kInfoPlace + 4u * i, bits);
+    }
 }
 
 // 0x02185518, r4 = the list screen: the page's description was looked up in

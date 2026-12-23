@@ -24,6 +24,7 @@ save under the file's name: do not rename a file once it is released.
 | `beside` | Optional: the list number of the boss it fights beside (companion) |
 | `family` | 0 to 13, as in the game's list. Needed when the game's list has no record of the first id |
 | `model` | The battle model's code, like `b108b`. Needed in the same case. The companion shows the original game's models only |
+| `place` | Optional: where the page puts the model, `[x, y, z]`, for one the cartridge gives no good place. `[-2, -0.35, 0]` is the usual, for a monster that stands on the ground; one that floats goes lower. The camera is at z 10 |
 | `[name]` | By language. Needed in the same case; otherwise the game's own name shows |
 | `[page1]` | The description, by language |
 | `[page2]` | Optional: the one Eye for Trouble adds, by language |

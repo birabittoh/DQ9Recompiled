@@ -9,7 +9,7 @@ import tomllib
 FOLDER = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "res", "monsters"))
 LANGS = ("en", "fr", "de", "it", "es", "ja")
 GAME_NUMBERS = 307
-KEYS = {"number", "base", "ids", "haunts", "beside", "family", "model", "name", "page1", "page2"}
+KEYS = {"number", "base", "ids", "haunts", "beside", "family", "model", "place", "name", "page1", "page2"}
 
 
 def text(monster, table, lang):
@@ -44,6 +44,9 @@ def load(folder=FOLDER):
         need(isinstance(m.get("base", False), bool), "base is to be true or false")
         need("family" not in m or 0 <= m["family"] <= 13, "family is to be 0 to 13")
         need(len(m.get("model", "")) < 8, "model is a code of up to 7 letters")
+        place = m.get("place", [0, 0, 0])
+        need(isinstance(place, list) and len(place) == 3 and all(type(v) in (int, float) and abs(v) < 100 for v in place),
+             "place is to be three numbers")
         for table in ("name", "page1", "page2"):
             need(not set(m.get(table, {})) - set(LANGS), f"[{table}] has a language that is none of {LANGS}")
         out.append({"key": key, **m})
