@@ -116,6 +116,17 @@ constexpr LiveSection kLive[] = {
     {27840u, kCtx + 24172u, 272u},
 };
 
+// Where the ship is moored, {slot offset, offset in the map manager, bytes}:
+// area, landing spot, 1 while the party is aboard. The builder takes them from
+// kOwnShip further on in someone else's world (0x0202C550: the comm object's
+// first word is set and this machine's player index is not 0), whose ship the
+// first ones are. Its place at sea is left out: it changes as it sails.
+constexpr LiveSection kShip[] = {
+    {11492u, 10118u, 2u}, {11494u, 10116u, 2u}, {11516u, 10120u, 1u}};
+constexpr uint32_t kOwnShip = 36u;
+constexpr uint32_t kComm = 0x020FEFECu;
+constexpr uint32_t kPlayerIndex = 0x021015A0u;  // u16
+
 bool InMainRam(uint32_t address, uint32_t size) {
     return address >= 0x02000000u && address + size <= 0x02400000u;
 }
@@ -233,6 +244,11 @@ bool LiveBlob(std::vector<uint8_t>* out) {
     for (const LiveSection& l : kLive)
         for (uint32_t i = 0; i < l.size; ++i)
             (*out)[l.at + i] = bus_read_u8(l.from + i);
+    const bool guest = bus_read_u32(kComm) && bus_read_u16(kPlayerIndex);
+    for (const LiveSection& l : kShip)
+        for (uint32_t i = 0; i < l.size; ++i)
+            (*out)[l.at + i] = bus_read_u8(
+                kMapManager + (guest ? kOwnShip : 0u) + l.from + i);
     const uint32_t crc = dq9::save::Crc32(out->data() + 136, 28508);
     for (int i = 0; i < 4; ++i)
         (*out)[132 + i] = static_cast<uint8_t>(crc >> (8 * i));
