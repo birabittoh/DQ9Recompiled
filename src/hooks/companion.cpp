@@ -21,7 +21,7 @@
 //   saved, as do the quests and the treasure maps.
 // * Blob "mac": the console's MAC (firmware +0x36), the one the WFC login
 //   sends, for the app's DQVC calendar.
-// * Blob "battle", twice a second while a battle runs (dq9::InBattle), then
+// * Blob "battle", twice a second while a battle runs (dq9::BattleSetUp), then
 //   cleared: every fighter on the field, from the fighter pointers at ctx + 8
 //   (ids 0-3 the party, 192 + n the monsters; 0x0200FE78's flag 0x80 at +0).
 //   A monster's species is its mon_btldata record's id (the record at
@@ -290,7 +290,7 @@ void Put32(std::vector<uint8_t>* out, uint32_t v) {
 
 // The fighters now, or false when there is no battle (or no monster yet).
 bool BattleBlob(std::vector<uint8_t>* out) {
-    if (!dq9::InBattle() || bus_read_u8(kCtx + 4u) == 6u) return false;
+    if (!dq9::BattleSetUp() || bus_read_u8(kCtx + 4u) == 6u) return false;
     out->assign({kBattleVersion, 0, 0, 0});
     int monsters = 0;
     for (uint32_t id = 0; id < kEntities; ++id) {

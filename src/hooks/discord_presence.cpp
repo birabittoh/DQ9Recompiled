@@ -111,7 +111,7 @@ bool Read(NdsTitlePresence* out) {
     out->player = name;
     out->details =
         name + ", Lv. " + std::to_string(level) + " " + vocation;
-    const bool battle = dq9::InBattle();
+    const bool battle = dq9::Fighting();
     out->state = battle ? "Fighting" : "Exploring";
     if (const char* place = MapName(bus_read_u16(kMapId)))
         out->state += std::string(battle ? " in " : " ") + place;

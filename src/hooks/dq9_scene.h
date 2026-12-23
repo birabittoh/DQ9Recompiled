@@ -138,6 +138,50 @@ inline bool FieldCutscene() {
     return type == 4 || type == 0x2D;
 }
 
+// A battle is queued, starting, running or ending: its task (type 10,
+// 0x021B790C) is in the field's queue at field+14076 (+4 the next task) from
+// the touch of a monster to the return to the field. InBattle only follows
+// about a second later, once the battle has loaded and taken the top LCD.
+// The task's address, or 0. CPU thread only, as FieldLoaded.
+inline uint32_t BattleTask() {
+    if (!FieldLoaded()) return 0;
+    const uint32_t field = FieldObject();
+    if (!field) return 0;
+    const auto in_ram = [](uint32_t p) {
+        return p >= 0x02000000u && p + 8u <= 0x02400000u;
+    };
+    const uint32_t queue = bus_read_u32(field + 14076);
+    if (!in_ram(queue)) return 0;
+    uint32_t task = bus_read_u32(queue);
+    for (int i = 0; i < 64 && in_ram(task); ++i) {
+        if (bus_read_u8(task) == 10) return task;
+        task = bus_read_u32(task + 4);
+    }
+    return 0;
+}
+
+// The battle task for the other threads, sampled every frame on the CPU
+// thread (close_guard.cpp): queued or running, and set up (bit 0x100 of its
+// halfword +1718, from the end of 0x021B7284 to the battle's end), so the
+// fighters are this battle's.
+inline std::atomic<bool> g_battle_task{false};
+inline std::atomic<bool> g_battle_set_up{false};
+inline void SampleBattle() {
+    const uint32_t task = BattleTask();
+    g_battle_task.store(task != 0, std::memory_order_relaxed);
+    g_battle_set_up.store(task != 0 && task + 1720u <= 0x02400000u &&
+                              (bus_read_u16(task + 1718u) & 0x100u) != 0,
+                          std::memory_order_relaxed);
+}
+// Any thread: a battle from the touch of a monster on, and one with its
+// fighters in place.
+inline bool Fighting() {
+    return g_battle_task.load(std::memory_order_relaxed) || InBattle();
+}
+inline bool BattleSetUp() {
+    return g_battle_set_up.load(std::memory_order_relaxed) || InBattle();
+}
+
 // A new game's opening: the main loop's mode 2 (see GameModeRunning), from
 // character creation through the 2D prologue (its lines shown one at a
 // time through the 2D message window) to the Observatory.

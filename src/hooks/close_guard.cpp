@@ -365,7 +365,7 @@ constexpr bool kQuickSaveWired = true;
 bool OverworldIdle() {
     if (!dq9::GameModeRunning()) return false;
     if (dq9::TitleScreen()) return false;
-    if (dq9::InBattle()) return false;
+    if (dq9::InBattle() || dq9::BattleTask() != 0) return false;
     if (dq9::MoviePlaying()) return false;
     if (dq9::NewGameOpening()) return false;
     return dq9::FieldLoaded();
@@ -428,8 +428,10 @@ void Dq9CloseSave() { g_save_requested.store(true, std::memory_order_release); }
 // game reads and writes the backup asynchronously and the steps only poll
 // it; here those transfers are done at once (Dq9BackupRead/Write), so the
 // save is over in a few field passes. Until then the save pauses one of the
-// field's event queues (flag 0x10 of the field object), which holds back the
-// camp menu, battles and doors.
+// field's event queues (flag 0x10 of the field object), but not the one
+// battles start from: a save made in a battle resumes on the battle's map with
+// no battle and no way out, so none starts in one (Dq9CloseSavePlan), and its
+// image is built in the pass it starts in.
 enum class SaveRun { Idle, Allocating, Stepping, StepQueued };
 SaveRun g_run = SaveRun::Idle;
 bool g_run_for_close = false;
@@ -465,6 +467,21 @@ struct Watch {
     int calm = 0;         // frames in a row the field has been calm
 };
 Watch g_watch;
+
+// The save asked for cannot be made any more, a battle having started since:
+// the close prompt asks again without it, the autosave waits for its end.
+void SaveRefused() {
+    std::fprintf(stderr, "[%s] no save in a battle\n",
+                 g_run_for_close ? "close" : "autosave");
+    g_run = SaveRun::Idle;
+    g_state_block = 0;
+    if (g_run_for_close) {
+        nds_close_prompt_save_refused();
+    } else {
+        nds_save_badge_hide();
+        g_watch.due = true;
+    }
+}
 
 // Due after a battle or a change of map, and asked for once the field has
 // been calm for a while: the overworld idle (OverworldIdle), with no event
@@ -511,6 +528,7 @@ void Dq9FieldCallsDrop();  // language.cpp
 // Every frame's guest state (the pad update's hook, mouse_menus.cpp, with
 // whether a message box is up), for the prompter above and the autosave.
 void Dq9CloseGuard(bool box_up) {
+    dq9::SampleBattle();
     const bool running = dq9::GameModeRunning();
     const bool title = !running || dq9::TitleScreen();
     const uint64_t now = nds_event_counts().vblank9;
@@ -520,7 +538,10 @@ void Dq9CloseGuard(bool box_up) {
     const uint64_t unsaved = now - g_saved_at;
     g_unsaved.store(unsaved, std::memory_order_release);
     sample().running.store(running, std::memory_order_release);
-    sample().idle.store(OverworldIdle(), std::memory_order_release);
+    const bool idle = OverworldIdle();
+    const bool was_idle = sample().idle.exchange(idle, std::memory_order_acq_rel);
+    // A battle started behind the prompt: its save is no longer offered.
+    if (was_idle && !idle) nds_close_prompt_withdraw_save();
 
     // Back on the title with a save half done (quit to title): its calls are
     // dropped, so none runs on in the next game.
@@ -611,6 +632,25 @@ bool BackupDoneButLocked() {
            (bus_read_u32(kCardCommon + 69u * 4u) & 4u) == 0u;
 }
 
+// Queues a step of the save. The one after the first, which builds the image,
+// follows in the same pass: nothing of the field runs between the check for a
+// battle and the image.
+void QueueSaveStep() {
+    const uint8_t before = bus_read_u8(g_state_block);
+    g_run = SaveRun::StepQueued;
+    Dq9FieldCall(kSaveStep, {g_state_block, kSaveBuffer, 0u, 1u},
+                 [before](uint32_t finished) {
+                     if (finished == 1u) {
+                         Dq9FieldCall(kHeapFree, {kHeap, g_state_block},
+                                      [](uint32_t) { SaveDone(); });
+                         return;
+                     }
+                     g_run = SaveRun::Stepping;
+                     if (BackupDoneButLocked()) Dq9FieldCall(kBackupRelease, {}, nullptr);
+                     if (before == 0u && bus_read_u8(g_state_block) == 1u) QueueSaveStep();
+                 });
+}
+
 // Once per field pass, on the CPU thread (language.cpp's driver): the quick
 // save asked for, by the prompt or the autosave, a step of the game's own code
 // at a time.
@@ -621,6 +661,10 @@ void Dq9CloseSavePlan() {
             if (!close && !g_autosave_requested) return;
             g_autosave_requested = false;
             g_run_for_close = close;
+            if (!OverworldIdle()) {
+                SaveRefused();
+                return;
+            }
             if (!close) nds_save_badge_show(BadgeLook());
             g_run = SaveRun::Allocating;
             Dq9FieldCall(kHeapAlloc, {kHeap, 8u}, [](uint32_t block) {
@@ -636,20 +680,18 @@ void Dq9CloseSavePlan() {
             break;
         }
         case SaveRun::Stepping:
-            // The first step only once no file is loading (kFileManager).
-            if (bus_read_u8(g_state_block) == 0u && FileLoadsPending()) return;
-            g_run = SaveRun::StepQueued;
-            Dq9FieldCall(kSaveStep, {g_state_block, kSaveBuffer, 0u, 1u},
-                         [](uint32_t finished) {
-                             if (finished != 1u) {
-                                 g_run = SaveRun::Stepping;
-                                 if (BackupDoneButLocked())
-                                     Dq9FieldCall(kBackupRelease, {}, nullptr);
-                                 return;
-                             }
-                             Dq9FieldCall(kHeapFree, {kHeap, g_state_block},
-                                          [](uint32_t) { SaveDone(); });
-                         });
+            // The first step only out of battle, and once no file is loading
+            // (kFileManager).
+            if (bus_read_u8(g_state_block) == 0u) {
+                if (!OverworldIdle()) {
+                    g_run = SaveRun::Allocating;  // until the block is freed
+                    Dq9FieldCall(kHeapFree, {kHeap, g_state_block},
+                                 [](uint32_t) { SaveRefused(); });
+                    return;
+                }
+                if (FileLoadsPending()) return;
+            }
+            QueueSaveStep();
             break;
         default:
             break;
