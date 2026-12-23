@@ -37,7 +37,7 @@
             android:name="com.birabittoh.dq9recompiled.DQ9RecompiledActivity"
             android:label="DQ9Recompiled"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode"
-            android:screenOrientation="fullSensor"
+            android:screenOrientation="fullUser"
             android:exported="true"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
 
