@@ -151,7 +151,7 @@ inline bool Locked(const NdsTitleMenuRow& row) {
 //             keyboard (the keys, in two parts: buttons, then the D-pad
 //             and fast-forward),
 //             and the gamepad layout
-//   Quality of life  intros, text speed, quest limit, Zoom, last used
+//   Quality of life  intros, text speed, battle speed, quest limit, Zoom, last used
 //             spells, abilities and items first, camera rotation, autosave,
 //             shared story
 //   Multipliers  battle damage, EXP, gold and drops
@@ -209,6 +209,7 @@ inline constexpr Placement kLayout[] = {
     {"title.ff_speed", "Controls"},
     {"title.skip_intros", "Quality of life"},
     {"title.skip_text", "Quality of life"},
+    {"title.battle_speed", "Quality of life"},
     {"title.unlimited_quests", "Quality of life"},
     {"title.zoom_indoors", "Quality of life"},
     {"title.whole_grottoes", "Quality of life"},

@@ -70,6 +70,7 @@
 #include "title_hooks.h"
 #include "title_settings.h"
 
+#include "battle_speed.h"
 #include "dq9_scene.h"
 #include "grotto_draw.h"
 
@@ -153,12 +154,15 @@ constexpr uint32_t kPassMs = 0x3B8u;
 // an integer (0x02010160). At 30 images a second that is (int)(33 * 0.05) =
 // 1, so 20 ms; at 60 it is (int)(16 * 0.05) = 0, the slow motion never runs
 // out and the battle stays frozen. At 60 FPS the hook gives the real
-// milliseconds of the pass (ctx+0x3B8) instead.
+// milliseconds of the pass (ctx+0x3B8) instead, times the battle speed, which
+// the scaled ones already include (battle_speed.cpp).
 //
 // Before `add r2, r7, #0x6E00` at 0x02160A10, right after the float to int
 // call: r0 = the milliseconds counted, r4 = ctx.
 NDS_TITLE_HOOK void Dq9BattleSlowMotionElapsed(uint32_t* r0, uint32_t* r4) {
-    if (Draw60()) *r0 = bus_read_u32(*r4 + kPassMs);
+    if (Draw60())
+        *r0 = bus_read_u32(*r4 + kPassMs) * dq9::BattleSpeedHalves() /
+              dq9::kNormalBattleSpeed;
 }
 
 // Before `beq 0x02043E94` at 0x020439DC: r2 != 0 while the 2D message window

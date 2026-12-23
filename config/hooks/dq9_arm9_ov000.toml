@@ -85,3 +85,58 @@ address = 0x0217BA68      # ldrsb r0, [r10, #0x18] (r10 = panel)
 mode = "arm"
 name = "Dq9RecentItemChosen"
 registers = ["r10"]
+
+# Battle speed in the battle menu's Misc. list (handler
+# src/hooks/battle_speed.cpp). The top menu 0x0217C908 (r6 / r9 = its object)
+# keeps a stack of states: 1 is Fight / Examine / Flee / Misc., 2 the Misc.
+# list, step 0x0217CE24. 0x0217C638(menu, a, b) sets the list's cursor up for
+# the state on top, 0x02177454 opens the window (size, then 0x0217C638's cursor
+# and the text) and 0x021775A4 builds its text: 3 entries, string ids at
+# 0x021834C8, and a 4th (Call to Arms) for a multiplayer host.
+[[hook]]
+address = 0x0217CCFC      # mov r0, #0 (Misc. chosen in state 1)
+mode = "arm"
+name = "Dq9BattleMiscOpen"
+registers = []
+
+[[hook]]
+address = 0x02177500      # mov r0, #2 (r4 = the window manager, size set)
+mode = "arm"
+name = "Dq9BattleMiscSize"
+registers = ["r4"]
+
+[[hook]]
+address = 0x0217C72C      # add r0, r5, #0x1D00 (r7 = entries, for the cursor)
+mode = "arm"
+name = "Dq9BattleMiscCount"
+registers = ["r7"]
+
+[[hook]]
+address = 0x0217761C      # mov r8, #0 (r7 = entries, for the text)
+mode = "arm"
+name = "Dq9BattleMiscCount"
+registers = ["r7"]
+
+[[hook]]
+address = 0x02177640      # mov r2, r0 (r0 = entry r8's text, r9 = the buffer)
+mode = "arm"
+name = "Dq9BattleMiscLabel"
+registers = ["r0", "r8", "r9"]
+
+[[hook]]
+address = 0x0217CF54      # cmp r1, #3 (r1 = the entry chosen, r9 = the menu)
+mode = "arm"
+name = "Dq9BattleMiscChoose"
+registers = ["r0", "r1", "r2", "r7", "r8", "r9"]
+on_true = "jump"
+jump_address = 0x0217D314 # bl 0x0217C638, then the step's end
+on_false = "continue"
+
+[[hook]]
+address = 0x0217D2C8      # cmp r0, #0 (r0 != 0: B closes the list)
+mode = "arm"
+name = "Dq9BattleMiscBack"
+registers = ["r0", "r1", "r2", "r7", "r8", "r9"]
+on_true = "jump"
+jump_address = 0x0217D314
+on_false = "continue"

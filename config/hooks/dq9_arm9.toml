@@ -1484,3 +1484,11 @@ name = "Dq9SaveBlocksLoad"
 address = 0x0200F9B8      # add r0, r10, #0x3ac0 (after the words' memset)
 mode = "arm"
 name = "Dq9SaveBlocksClear"
+
+# Battle speed (handler src/hooks/battle_speed.cpp): 0x02010160 works out how
+# long the main loop's last pass took, which timers and animations step by.
+[[hook]]
+address = 0x02010208      # pop {r3, r4, r5, pc} (r4 = the context, times set)
+mode = "arm"
+name = "Dq9BattleSpeedTime"
+registers = ["r4"]

@@ -16,6 +16,14 @@ downloading = "Downloading {version} {percent}"
 # The last row: closes the game (src/hooks/options_row.cpp).
 quit = "Quit game"
 
+# The battle menu's Misc. list and its speeds (src/hooks/battle_speed.cpp).
+[battle_menu]
+speed = "Battle Speed"
+normal = "Normal"
+fast = "Fast"
+faster = "Faster"
+fastest = "Fastest"
+
 # The Misc. list's Options row (src/hooks/camp_options.cpp).
 [camp_menu]
 options_description = "Change the general, display and control settings."
@@ -77,6 +85,7 @@ discord_activity = "Discord activity"
 input_gamepad_layout = "Gamepad layout"
 title_skip_intros = "Skip intros"
 title_skip_text = "Skip text"
+title_battle_speed = "Battle speed"
 title_unlimited_quests = "Unlimited quests"
 title_zoom_indoors = "Zoom indoors"
 title_whole_grottoes = "Whole grottoes"
@@ -103,7 +112,10 @@ v_integer_pixel_perfect = "Integer"
 v_bilinear = "Bilinear"
 v_nearest_neighbor = "Nearest neighbor"
 v_off_fixed = "Off"
+v_normal = "Normal"
 v_fast = "Fast"
+v_faster = "Faster"
+v_fastest = "Fastest"
 v_accurate = "Accurate"
 v_hold = "Hold"
 v_toggle = "Toggle"
@@ -173,6 +185,7 @@ d_discord_activity = "Shows your hero, level and whereabouts on your Discord pro
 d_input_gamepad_layout = "By label, pad A is DS A. By position, the pad's right button is DS A."
 d_title_skip_intros = "Skips the logos and the opening movie when the game starts."
 d_title_skip_text = "Pressing B, the right mouse button or two fingers shows the rest of a message at once."
+d_title_battle_speed = "How fast a battle's animations and timers run. Also under Misc. in battle."
 d_title_unlimited_quests = "Lifts the limit of 8 quests accepted at once."
 d_title_zoom_indoors = "Lets Zoom and the chimaera wing work under a roof too."
 d_title_whole_grottoes = "Draws a whole grotto floor at once, not just the part round the party. Needs more CPU."
