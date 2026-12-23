@@ -65,7 +65,8 @@ pairing.
   that day's reward; it shows on the timeline. Your other goals are read from the save
   on the server, which asks for a screenshot of each in the same way.
 * Screenshots of the game as the window shows it, at its size there: Print
-  Screen takes one, and the app can ask for one. The world goes up as a JPEG
+  Screen, a press of the left stick or the touch button takes one (and saves it on the device
+  as PNGs, paired or not), and the app can ask for one. The world goes up as a JPEG
   and everything drawn over it as a separate transparent PNG: menus and text
   (the 2D in front of the 3D, and the message windows, battle text and HUD
   the game draws with the 3D engine in screen space, told apart by their

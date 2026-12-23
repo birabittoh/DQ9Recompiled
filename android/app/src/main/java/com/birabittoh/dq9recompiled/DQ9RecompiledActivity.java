@@ -2,14 +2,24 @@ package com.birabittoh.dq9recompiled;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Log;
 import android.view.Surface;
 
 import androidx.browser.customtabs.CustomTabsIntent;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 
 import org.libsdl.app.SDLActivity;
 
@@ -121,6 +131,54 @@ public class DQ9RecompiledActivity extends SDLActivity {
             }
         });
         return true;
+    }
+
+    /**
+     * Writes a screenshot to Pictures/DQ9Recompiled through the media store:
+     * it shows in the gallery and in file managers, and an app needs no
+     * permission for pictures of its own. Android 9 has no such thing
+     * without the storage permission: there it goes to the app's folder,
+     * which file managers can still open. The runner
+     * (ndsrecomp/runner/src/screenshot.cpp) calls this over JNI from a worker
+     * thread. Returns the folder, null when it could not.
+     */
+    public String saveScreenshot(String name, byte[] png) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            final File folder = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+            if (folder == null) return null;
+            try (OutputStream out = new FileOutputStream(new File(folder, name))) {
+                out.write(png);
+            } catch (IOException e) {
+                Log.w("DQ9Recompiled", "screenshot not saved", e);
+                return null;
+            }
+            return "Android/data/" + getPackageName();
+        }
+        final String folder = Environment.DIRECTORY_PICTURES + "/DQ9Recompiled";
+        final ContentResolver resolver = getContentResolver();
+        final ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri uri = null;
+        try {
+            uri = resolver.insert(MediaStore.Images.Media.getContentUri(
+                MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+            if (uri == null) return null;
+            try (OutputStream out = resolver.openOutputStream(uri)) {
+                if (out == null) throw new IOException("no output stream");
+                out.write(png);
+            }
+            values.clear();
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            resolver.update(uri, values, null, null);
+            return folder;
+        } catch (IOException | RuntimeException e) {
+            Log.w("DQ9Recompiled", "screenshot not saved", e);
+            if (uri != null) resolver.delete(uri, null, null);
+            return null;
+        }
     }
 
     /**

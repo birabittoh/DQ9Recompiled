@@ -35,6 +35,10 @@ Feel free to visit DQ9Recompiled's [official Discord server](https://discord.gg/
 * **Skip text**: press B, the right mouse button or double tap to print instantly.
 * **Remappable keyboard**: every keyboard button can be remapped.
 * **Touch buttons**: additional touch buttons with adjustable opacity.
+* **Screenshots**: Print Screen, a press of the left stick or a touch button saves
+  a lossless PNG in `screenshots` in the data folder, or in
+  `Pictures/DQ9Recompiled` on Android. With a UI on screen, two more hold the
+  game alone and the UI alone (transparent).
 * **Virtual stylus**: use the touch screen from a controller.
 * **Local DLC**: Sellma's shop and DLC quests work without any external service.
 * **Options**: every option is displayed natively in-game.
