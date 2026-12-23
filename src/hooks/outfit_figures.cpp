@@ -1,5 +1,6 @@
 // Outfits that turn the character who wears them into a story character: with
-// all of a set's items on (kOutfits), the character is drawn with that
+// Quality of life > Special Costumes on ([title] special_costumes, off by
+// default) and all of a set's items on (kOutfits), the character is drawn with that
 // character's model (data/chara_sub/<code>.chr) in the field, in battle and on
 // the equipment screen. See config/hooks/dq9_arm9_ov017.toml and
 // dq9_arm9_ov023.toml for the guest code.
@@ -40,9 +41,24 @@
 #include "l5_archive.h"
 #include "nsbca.h"
 #include "nsbmd.h"
+#include "outfit_figures.h"
 #include "title_hooks.h"
+#include "title_settings.h"
 
 namespace {
+
+constexpr const char* kChoices[] = {"Off", "On"};
+
+constexpr NdsTitleSetting kSpecialCostumes = {
+    "special_costumes",
+    "Special Costumes",
+    "Wearing a special guest's entire equipment set changes you into that guest.",
+    0, 1, 1,
+    kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
+    0,
+};
+
+const int kSpecialCostumesId = nds_title_setting_register(&kSpecialCostumes);
 
 using l5::Bytes;
 
@@ -162,7 +178,7 @@ bool SetPage() {
 // The outfit a character record wears, or -1. Its items (s16): torso, legs,
 // face, hair, arms, feet, head, weapon, shield, accessory.
 int WornOutfit(uint32_t record) {
-    if (!record) return -1;
+    if (!record || !nds_title_setting_value(kSpecialCostumesId)) return -1;
     for (size_t i = 0; i < kOutfits.size(); ++i) {
         bool all = true;
         for (int item : kOutfits[i].items) {
@@ -339,17 +355,17 @@ bool GetsDetailed(int id) {
 
 }  // namespace
 
-// 0x021B38C8 entry (r0 = the task that loads a character's changed parts;
-// s16 +8 the character's slot): a part is loaded when the item id kept in its
-// object (+2) is not the worn one, so becoming a figure, or no longer being
-// one, makes the body parts' ids stale. The same goes for the detailed models,
-// and for all the parts.
-NDS_TITLE_HOOK void Dq9OutfitReload(uint32_t* r0) {
-    const int id = static_cast<int16_t>(bus_read_u16(*r0 + 8));
+namespace {
+
+// A part is loaded when the item id kept in its object (+2) is not the worn
+// one, so becoming a figure, or no longer being one, makes the body parts' ids
+// stale. The same goes for the detailed models, and for all the parts. False:
+// the character is drawn as it should be.
+bool MarkStale(int id) {
     const uint32_t torso = SlotObject(id);
-    if (!torso) return;
+    if (!torso) return false;
     const int worn = WornOutfit(CharacterRecord(id));
-    if (worn >= 0 && !nds_bus_map_title_ram(kRam, kRamSize)) return;
+    if (worn >= 0 && !nds_bus_map_title_ram(kRam, kRamSize)) return false;
     const bool detail = GetsDetailed(id);
     if (detail != detailed::IsDetailed(torso)) {
         for (int part : {12 * id + 28, 12 * id + 29}) {  // weapon, shield
@@ -357,8 +373,7 @@ NDS_TITLE_HOOK void Dq9OutfitReload(uint32_t* r0) {
             if (object) bus_write_u16(object + 2, 0xFFFFu);
         }
     } else if (worn == DrawnOutfit(torso)) {
-        if (detail) detailed::MarkHandsAndFeet(id);
-        return;
+        return false;
     }
     // Torso, legs, face, hair, hair colour, hands, feet, head gear.
     for (int part : {id, 12 * id + 19, 12 * id + 20, 12 * id + 21, 12 * id + 22, 12 * id + 23,
@@ -366,6 +381,54 @@ NDS_TITLE_HOOK void Dq9OutfitReload(uint32_t* r0) {
         const uint32_t object = SlotObject(part);
         if (object) bus_write_u16(object + 2, 0xFFFFu);
     }
+    return true;
+}
+
+// The task that loads a party member's changed parts, queued as the game does
+// after an equipment change (0x0218F5A4): one of the field's 12 nodes of 72
+// bytes, set up as by 0x021B2F64 and appended to the queue +14080 points at (0x020469C4).
+void QueueLoad(uint32_t field, int id) {
+    constexpr uint32_t kQueue = 14080u, kNodes = 14140u, kNodeBytes = 72u;
+    uint32_t node = 0;
+    for (uint32_t i = 0; i < 12; ++i) {
+        const uint32_t at = field + kNodes + i * kNodeBytes;
+        if (!bus_read_u8(at + 2)) {
+            if (!node) node = at;
+        } else if (!bus_read_u8(at + 3) && static_cast<int16_t>(bus_read_u16(at + 8)) == id) {
+            return;  // already queued
+        }
+    }
+    if (!node) return;
+    for (uint32_t o = 0; o < kNodeBytes; o += 4) bus_write_u32(node + o, o < 16 ? 0u : ~0u);
+    bus_write_u8(node, 19);  // the task's kind
+    bus_write_u16(node + 8, uint16_t(id));
+    if (bus_read_u32(SlotObject(id) + 396) & 0x40u) bus_write_u8(node + 11, 4);
+    const uint32_t queue = bus_read_u32(field + kQueue);
+    const uint32_t tail = bus_read_u32(queue) ? bus_read_u32(queue + 4) : 0;
+    bus_write_u32(tail ? tail + 4 : queue, node);
+    bus_write_u32(queue + 4, node);
+    bus_write_u8(node + 2, 1);
+}
+
+}  // namespace
+
+// Once a field step (mouse_menus.cpp's Dq9TopScreenClick). The game reloads a
+// character only after an equipment change, so a change of Special Costumes or
+// Detailed models is applied from here.
+void outfit::ApplySettings(uint32_t field) {
+    static int applied = -1;
+    const int now = nds_title_setting_value(kSpecialCostumesId) * 2 + detailed::SettingOn();
+    if (now == applied) return;
+    applied = now;
+    for (int id = 0; id < int(kParty); ++id)
+        if (MarkStale(id)) QueueLoad(field, id);
+}
+
+// 0x021B38C8 entry (r0 = the task that loads a character's changed parts;
+// s16 +8 the character's slot).
+NDS_TITLE_HOOK void Dq9OutfitReload(uint32_t* r0) {
+    const int id = static_cast<int16_t>(bus_read_u16(*r0 + 8));
+    if (!MarkStale(id) && GetsDetailed(id)) detailed::MarkHandsAndFeet(id);
 }
 
 // 0x021B3F6C, a part's file is loaded (r9 = the part, r10 = the task) and

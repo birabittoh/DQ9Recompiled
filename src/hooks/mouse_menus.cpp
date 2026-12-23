@@ -18,6 +18,7 @@
 
 #include "battle_multipliers.h"
 #include "dq9_scene.h"
+#include "outfit_figures.h"
 #include "shared_story.h"
 #include "title_hooks.h"
 #include "title_settings.h"
@@ -798,6 +799,7 @@ void HoverTabs(unsigned busy, const int ids[4], int count) {
 // party, not the guests; a guest, whose party stays home, only its own tab.
 NDS_TITLE_HOOK bool Dq9TopScreenClick(uint32_t* field, uint32_t* kind,
                                       uint32_t* slot) {
+    outfit::ApplySettings(*field);
     const unsigned busy = FieldBusy(*field);
     int ids[4] = {-1, -1, -1, -1};
     const int count = TabRow(*field, ids);
