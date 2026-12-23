@@ -10,4 +10,9 @@ namespace dq9 {
 constexpr uint32_t kNormalBattleSpeed = 2;
 uint32_t BattleSpeedHalves();
 
+// This machine's own setting, 0 (Normal) to 3, which its guests follow, and
+// the one in use: the host's while visiting another player's world.
+uint32_t BattleSpeedSetting();
+uint32_t BattleSpeedInUse();
+
 }  // namespace dq9

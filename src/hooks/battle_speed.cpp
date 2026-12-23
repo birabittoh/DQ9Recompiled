@@ -22,9 +22,10 @@
 // screen on show (its overlay can stay loaded into the next battles, so that
 // alone does not tell).
 //
-// In multiplayer each machine plays at its own speed: a turn's result does
-// not depend on the time it takes to show, and the machines wait for each
-// other at every turn as they always do.
+// In multiplayer the host's setting applies to everyone in its world
+// (battle_multipliers.h): its guests see the Options row locked and have no
+// entry in the Misc. list. A change reaches them within about a second, during
+// a battle too: a turn's result does not depend on the time it takes to show.
 //
 // The Misc. list is state 2 of the battle's top menu (ov000 0x0217CE24, see
 // config/hooks/dq9_arm9_ov000.toml): Tactics, Equipment, Line-Up, and Call to
@@ -34,6 +35,7 @@
 #include <cstdint>
 #include <cstring>
 
+#include "battle_multipliers.h"
 #include "battle_speed.h"
 #include "dq9_scene.h"
 #include "lang.h"
@@ -59,8 +61,7 @@ constexpr NdsTitleSetting kBattleSpeed = {
 
 const int kBattleSpeedId = nds_title_setting_register(&kBattleSpeed);
 
-uint32_t Speed() {
-    const int value = nds_title_setting_value(kBattleSpeedId);
+uint32_t Valid(int value) {
     return value > 0 && value < static_cast<int>(kSpeeds)
                ? static_cast<uint32_t>(value) : 0u;
 }
@@ -158,7 +159,11 @@ struct Misc {
 
 Misc g_misc;
 
-uint32_t Entries() { return g_misc.page ? kSpeeds : g_misc.game_entries + 1u; }
+// A guest cannot change the host's speed: the list stays the game's.
+uint32_t Entries() {
+    if (dq9::VisitingAnotherWorld()) return g_misc.game_entries;
+    return g_misc.page ? kSpeeds : g_misc.game_entries + 1u;
+}
 
 const char* EntryText(uint32_t index) {
     const uint32_t language = dq9::TextLanguage();
@@ -194,8 +199,25 @@ void Show(uint32_t menu, bool page, uint32_t cursor) {
 
 }  // namespace
 
+uint32_t dq9::BattleSpeedSetting() {
+    return Valid(nds_title_setting_value(kBattleSpeedId));
+}
+
+uint32_t dq9::BattleSpeedInUse() {
+    // The host's last word, kept while its messages do not get through.
+    static uint32_t host = 0;
+    if (!VisitingAnotherWorld()) {
+        host = 0;
+        return BattleSpeedSetting();
+    }
+    const int value = HostBattleSpeed();
+    if (value >= 0) host = Valid(value);
+    return host;
+}
+
 uint32_t dq9::BattleSpeedHalves() {
-    return InBattle() ? kHalves[Speed()] : kNormalBattleSpeed;
+    const uint32_t speed = BattleSpeedInUse();
+    return InBattle() ? kHalves[speed] : kNormalBattleSpeed;
 }
 
 // At 0x02010208, the end of 0x02010160: r4 = the context, its times set.
@@ -223,6 +245,7 @@ NDS_TITLE_HOOK void Dq9BattleMiscOpen() { g_misc.page = false; }
 NDS_TITLE_HOOK void Dq9BattleMiscSize(uint32_t* r4) {
     // The host's list is the one the game spaced for 4.
     g_misc.game_entries = bus_read_u16(*r4 + kFirstY) == 4u ? 4u : 3u;
+    if (dq9::VisitingAnotherWorld()) return;
     bus_write_u16(*r4 + kFirstY, 4u);
     bus_write_u16(*r4 + kSpacing, 11u);
     if (g_misc.game_entries == 4u) bus_write_u16(*r4 + kHeight, 9u);
@@ -255,12 +278,13 @@ NDS_TITLE_HOOK void Dq9BattleMiscLabel(uint32_t* r0, uint32_t* r8, uint32_t* r9)
 // cursor up again; the window is drawn again at the end of the menu's step.
 NDS_TITLE_HOOK bool Dq9BattleMiscChoose(uint32_t* r0, uint32_t* r1, uint32_t* r2,
                                         uint32_t* r7, uint32_t* r8, uint32_t* r9) {
+    if (dq9::VisitingAnotherWorld()) return false;
     if (g_misc.page) {
         if (*r1 < kSpeeds)
             nds_title_menu_set("title.battle_speed", static_cast<int>(*r1));
         Show(*r9, false, g_misc.game_entries);
     } else if (*r1 == g_misc.game_entries) {
-        Show(*r9, true, Speed());
+        Show(*r9, true, dq9::BattleSpeedSetting());
     } else {
         return false;
     }
