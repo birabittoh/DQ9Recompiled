@@ -194,6 +194,19 @@ registers = ["r9", "sp"]
 on_true = "jump"
 jump_address = 0x021A2A4C # mov r0, #0xB0 ; mla r0, r9, r0, r8 (decompressed)
 
+# Widescreen: every field monster on screen. 0x021A1D98(field, area) draws the
+# area's up to 12 monsters, but only the 7 - n nearest the player, n being the
+# characters in the area (3 with a full party). That suits a 4:3 view; a wide
+# one shows more of them, which would come and go at its sides. The box test of
+# each (0x0207E98C) still skips those out of view.
+# Handler: src/hooks/screen_layouts.cpp.
+[[hook]]
+address = 0x021A1E24      # rsb r9, r4, #7 (r9 = how many to draw)
+mode = "arm"
+name = "Dq9WideMonsterCount"
+registers = ["r9"]
+when = "after"
+
 # Outfits that turn the character into a story character (handler:
 # src/hooks/outfit_figures.cpp; also in dq9_arm9.toml and dq9_arm9_ov023.toml).
 # 0x021B38C8(task) loads the parts of a character (task+8 = its slot) whose

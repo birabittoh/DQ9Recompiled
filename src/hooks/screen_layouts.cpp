@@ -852,6 +852,16 @@ const bool kRegistered = (nds_title_set_stacked_layout_query(Wanted),
 
 }  // namespace
 
+// After 0x021A1E24, in the draw of the field's monsters (ov017 0x021A1D98):
+// r9 is how many of the area's 12 it draws, nearest first, 7 less the
+// characters there. All of them in a view larger than the DS's; the box test
+// still skips those out of it.
+NDS_TITLE_HOOK void Dq9WideMonsterCount(uint32_t* r9) {
+    constexpr uint32_t kAreaMonsters = 12;
+    if (nds_title_wide_width() > 256 || nds_title_wide_height() > 192)
+        *r9 = kAreaMonsters;
+}
+
 namespace dq9 {
 
 void SampleScreenLayout() {
