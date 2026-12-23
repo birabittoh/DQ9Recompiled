@@ -18,10 +18,11 @@
 //   the last save (any of them: the church's, a quick save, an autosave), or
 //   since the game was started from the title.
 //
-// The autosave makes a quick save after a battle and on entering another area
-// (see Autosave), while the game plays on: the book and quill turns in the
-// bottom-right corner until it is written.
+// The autosave makes a quick save after a battle, when the story or a quest
+// moves on and on entering another area (see Autosave), while the game plays
+// on: the book and quill turns in the bottom-right corner until it is written.
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstring>
@@ -264,8 +265,8 @@ constexpr const char* kAutosaveChoices[] = {"Off", "On"};
 constexpr NdsTitleSetting kAutosave = {
     "autosave",
     "Autosave",
-    "Makes a quick save in the background after a battle and on entering "
-    "another area.",
+    "Makes a quick save in the background after a battle, when the story "
+    "or a quest moves on and on entering another area.",
     0, 1, 1,
     kAutosaveChoices, sizeof(kAutosaveChoices) / sizeof(kAutosaveChoices[0]),
     nullptr,
@@ -277,7 +278,8 @@ const int kAutosaveId = nds_title_setting_register(&kAutosave);
 // When one is due, in emulated frames (59.8261 a second) since the last save:
 // back in the field after a battle (any battle takes longer than this), or on
 // a map of its own after a change of map, but not every time a house is
-// walked in and out of.
+// walked in and out of. A step of the story or of a quest is due however recent
+// the save.
 constexpr uint64_t kAfterBattleFrames = 10u * 60u;
 constexpr uint64_t kAfterMapFrames = 60u * 60u;
 // And only once the field has been calm (see Autosave) for this long, so a
@@ -288,6 +290,44 @@ constexpr int kCalmFrames = 60;
 // (battle_multipliers.cpp's kComm: nonzero while it is on).
 constexpr uint32_t kMap = 0x020FB3F0u;
 constexpr uint32_t kComm = 0x020FEFECu;
+constexpr uint32_t kPlayerIndex = 0x021015A0u;  // u16, 0 for the host
+
+// The story's place (shared_story.cpp): five lines of 28 bytes, each starting
+// with its chapter, step and sub-step, a byte each.
+constexpr uint32_t kStoryLines = 0x02108844u;
+constexpr uint32_t kStoryLineBytes = 28u;
+using StoryPlace = std::array<uint8_t, 5 * 3>;
+
+StoryPlace ReadStoryPlace() {
+    StoryPlace place;
+    for (uint32_t i = 0; i < place.size(); ++i)
+        place[i] = bus_read_u8(kStoryLines + i / 3u * kStoryLineBytes + i % 3u);
+    return place;
+}
+
+// The quests' states, 4 bits each from the low half of the first byte on: bits
+// 0-1 are 2 for one accepted and 3 for one completed (the others, heard of and
+// downloaded, do not count).
+constexpr uint32_t kQuestStates = kStoryLines + 716u;
+constexpr uint32_t kQuestCount = 204u;
+using QuestStates = std::array<uint8_t, kQuestCount / 2u>;
+
+QuestStates ReadQuestStates() {
+    QuestStates states;
+    for (uint32_t i = 0; i < states.size(); ++i) states[i] = bus_read_u8(kQuestStates + i);
+    return states;
+}
+
+// Whether a quest was accepted or completed between the two.
+bool QuestMovedOn(const QuestStates& before, const QuestStates& now) {
+    if (before == now) return false;
+    for (uint32_t n = 0; n < kQuestCount; ++n) {
+        const uint32_t shift = n % 2u * 4u;
+        const uint32_t was = before[n / 2u] >> shift & 3u, is = now[n / 2u] >> shift & 3u;
+        if (is != was && is >= 2u) return true;
+    }
+    return false;
+}
 
 // ---- Time since the last save ------------------------------------------------
 
@@ -463,6 +503,8 @@ NdsSaveBadge BadgeLook() {
 struct Watch {
     bool battle = false;  // in one the last frame
     int map = -1;         // the map of the last field frame
+    StoryPlace story{};   // the story's place in it
+    QuestStates quests{}; // and the quests' states
     bool due = false;
     int calm = 0;         // frames in a row the field has been calm
 };
@@ -483,10 +525,10 @@ void SaveRefused() {
     }
 }
 
-// Due after a battle or a change of map, and asked for once the field has
-// been calm for a while: the overworld idle (OverworldIdle), with no event
-// running and no message box up, no multiplayer, and no save or close prompt
-// already going.
+// Due after a battle, a step of the story or of a quest or a change of map, and
+// asked for once the field has been calm for a while: the overworld idle
+// (OverworldIdle), with no event running and no message box up, no
+// multiplayer, and no save or close prompt already going.
 void Autosave(bool title, bool box_up, uint64_t unsaved) {
     Watch& w = g_watch;
     if (title || nds_title_setting_value(kAutosaveId) == 0) {
@@ -503,6 +545,14 @@ void Autosave(bool title, bool box_up, uint64_t unsaved) {
     if (!battle && dq9::FieldLoaded()) {
         const int map = static_cast<int>(bus_read_u16(kMap));
         if (w.map >= 0 && map != w.map && unsaved >= kAfterMapFrames) w.due = true;
+        // A guest's object holds the host's story and quests, not its own.
+        const bool guest = bus_read_u32(kComm) != 0 && bus_read_u16(kPlayerIndex) != 0;
+        const StoryPlace story = ReadStoryPlace();
+        if (w.map >= 0 && story != w.story && !guest) w.due = true;
+        w.story = story;
+        const QuestStates quests = ReadQuestStates();
+        if (w.map >= 0 && !guest && QuestMovedOn(w.quests, quests)) w.due = true;
+        w.quests = quests;
         w.map = map;
     }
     const bool calm = !battle && OverworldIdle() && !dq9::FieldCutscene() &&
