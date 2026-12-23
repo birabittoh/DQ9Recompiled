@@ -2,7 +2,8 @@
 """Checks res/lang/*.toml: key parity with English, empty values, keys the
 hooks use (Tr("section", "key", ...)) that English lacks, and keys nothing
 uses ([options] aside: its keys are built at run time from the runtime
-menu's rows)."""
+menu's rows). A file that picks the section or key at run time (Tr("patty",
+key, ...)) uses every key whose section and name are both strings in it."""
 import re
 import sys
 import tomllib
@@ -40,13 +41,18 @@ for code, table in langs.items():
             report(f"{code}: [{key[0]}] {key[1]} is empty")
 
 used = set()
+picked = set()  # by the files that pick the section or key at run time
 pattern = re.compile(r'\bTr\(\s*"(\w+)"\s*,\s*"(\w+)"')
 for path in (root / "src").rglob("*"):
     if path.suffix in (".cpp", ".h") and not path.name.endswith(".generated.h"):
-        used.update(pattern.findall(path.read_text(encoding="utf8", errors="replace")))
+        text = path.read_text(encoding="utf8", errors="replace")
+        used.update(pattern.findall(text))
+        if len(re.findall(r"\bTr\(", text)) > len(pattern.findall(text)):
+            strings = set(re.findall(r'"(\w+)"', text))
+            picked.update(k for k in en_flat if strings.issuperset(k))
 for key in sorted(used - en_flat.keys()):
     report(f"en: used but missing [{key[0]}] {key[1]}")
-for key in sorted(en_flat.keys() - used):
+for key in sorted(en_flat.keys() - used - picked):
     if key[0] != "options":
         report(f"unused [{key[0]}] {key[1]}")
 
