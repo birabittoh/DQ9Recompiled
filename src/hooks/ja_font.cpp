@@ -618,6 +618,13 @@ NDS_TITLE_HOOK bool Dq9GlyphEntry(uint32_t* r0, uint32_t* r1) {
     return true;
 }
 
+// In the 2D string drawer 0x0205B244, after its glyph search (0x0205B2E0,
+// r0 = the index or -1, r5 = its low byte, 0xFF for none): r5 = the whole
+// index. The Europe fonts have none past 255; the Japanese glyphs are.
+NDS_TITLE_HOOK void Dq9DrawWideGlyph(uint32_t* r0, uint32_t* r5) {
+    if (static_cast<int32_t>(*r0) > 0xFF) *r5 = *r0;
+}
+
 // In the message window's layout pass (0x02067CE4, r0 = the glyph's cell or
 // -1, r10 = the manager): true (leave the pass, to resume there later) when
 // the glyph needs a new cell and 0x020459C8 has no cell (use count 0 at

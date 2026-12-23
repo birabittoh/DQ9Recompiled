@@ -1028,6 +1028,19 @@ on_true = "jump"
 jump_address = 0x0206BEEC # ldr r0, [sp+0x2C] (record the break point)
 on_false = "continue"
 
+# The 2D string drawer 0x0205B244 (menu messages such as the quick save
+# prompt, status tabs) keeps a glyph's index in a byte:
+#   0x0205B2D8  bl  0x020424F4          ; the index, or -1
+#   0x0205B2DC  and r5, r0, #0xFF       ; 0xFF = no glyph
+# so a Japanese glyph past 255 (kanji, the full-width space) was drawn as
+# another one. The hook puts the whole index in r5.
+# Handler: Dq9DrawWideGlyph, src/hooks/ja_font.cpp.
+[[hook]]
+address = 0x0205B2E0      # ldr r0, [sp, #0xC] (r0 = index or -1, r5 = its low byte)
+mode = "arm"
+name = "Dq9DrawWideGlyph"
+registers = ["r0", "r5"]
+
 # Grotto names in Japanese: prefix, suffix, noun (the two name builders
 # order the words by the firmware language, English or noun first).
 # Handler: Dq9GrottoNameOrder, src/hooks/ja_font.cpp.
