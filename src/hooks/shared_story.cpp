@@ -48,6 +48,8 @@
 // (kWorldQuests) stay the host's and are kept as the story is. The game takes
 // a guest's quests below 174 for not there, and the triggers of many run for
 // the host alone: those of a quest of its own run for a guest as for a host.
+// Most who have a quest first have a line for guests, which sends them away: it
+// is left out.
 //
 // The story's items go to the host alone (fyggs, keys, a few rewards). A guest
 // that keeps the story gets what its new place and flags say it would have.
@@ -85,8 +87,8 @@ constexpr const char* kChoices[] = {"Off", "On"};
 constexpr NdsTitleSetting kSharedStory = {
     "shared_story",
     "Shared story",
-    "When hosting, guests at your point of the story keep the progress. Red "
-    "chests and quests are individual.",
+    "As host: guests at your point of the story keep it. Own red chests and "
+    "quests, and a copy of cleared maps.",
     0, 1, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     0,
@@ -104,6 +106,8 @@ constexpr uint32_t kFirstHostQuest = 174;
 constexpr uint32_t kQuestCount = 204;
 constexpr uint8_t kAccepted = 2, kCompleted = 3;
 constexpr uint32_t kCurrentLine = 818;
+// The local flag, of a line in this chapter, of the first treasure map given.
+constexpr uint8_t kMapGivenChapter = 19, kMapGiven = 1u << 7;
 
 // The host's changes not taken yet.
 constexpr uint32_t kPendingLines = 820;
@@ -222,7 +226,8 @@ constexpr uint32_t kFirstQuestScene = 50000;
 // What the game tells a guest alone, at places only the host may use.
 constexpr uint16_t kGuestScenes[] = {4052,  11340, 14125, 14905, 14906,
                                      14907, 14908, 14909, 14910};
-constexpr uint8_t kSceneEndRecord = 11;  // triggers after a scene
+constexpr uint8_t kTalkRecord = 0;       // triggers on talking to somebody
+constexpr uint8_t kSceneEndRecord = 11;  // and after a scene
 constexpr uint32_t kFieldRequest = 17580;  // u16, the scene to ask the host for
 
 constexpr uint32_t kSession = 0x020FEFECu;  // 0x0202B7E8
@@ -414,8 +419,12 @@ bool Reached(const uint8_t* own, const uint8_t* joined, const uint8_t* now) {
 }
 
 void MergeLine(uint8_t* own, const uint8_t* joined, const uint8_t* now) {
+    // The host alone got its first map: a guest can still ask for one at home.
+    const uint8_t had = own[0] == kMapGivenChapter ? own[3] & kMapGiven : 0;
     if (Place(now) > Place(own)) {
         std::memcpy(own, now, kLineSize);
+        if (own[0] == kMapGivenChapter)
+            own[3] = static_cast<uint8_t>((own[3] & ~kMapGiven) | had);
         return;
     }
     for (const uint32_t set : {0u, 13u}) {
@@ -424,6 +433,8 @@ void MergeLine(uint8_t* own, const uint8_t* joined, const uint8_t* now) {
             own[i] = static_cast<uint8_t>((own[i] & ~changed) | (now[i] & changed));
         }
     }
+    if (own[0] == kMapGivenChapter)
+        own[3] = static_cast<uint8_t>((own[3] & ~kMapGiven) | had);
     for (const uint32_t set : {8u, 20u}) {
         for (uint32_t i = set; i < set + 8; i += 2)
             if (std::memcmp(joined + i, now + i, 2) != 0)
@@ -753,6 +764,44 @@ bool OwnRecord(uint32_t record) {
         a = bus_read_u32(a + 20);
     }
     return own;
+}
+
+// Whether a condition is on the person talked to, and who.
+bool Person(uint32_t condition, uint32_t* who) {
+    const uint32_t type = bus_read_u16(condition);
+    *who = bus_read_u16(condition + 2);
+    return type == 6 || (type >= 53 && type <= 61);
+}
+
+// A record with what somebody tells guests alone, when a later one of the same
+// type is that person's for a quest of one's own.
+bool SendsGuestAway(uint32_t record) {
+    bool guests = false, person = false;
+    uint32_t who = 0, other = 0;
+    int left = 64;
+    for (uint32_t c = bus_read_u32(record + 8); c && left; --left) {
+        if (bus_read_u16(c) == 23 && bus_read_u16(c + 2) == 3) guests = true;
+        if (Person(c, &other)) {
+            person = true;
+            who = other;
+        }
+        c = bus_read_u32(c + 12);
+    }
+    if (!guests || !person || bus_read_u8(record + 6) != kTalkRecord)
+        return false;
+    left = 4096;
+    for (uint32_t r = bus_read_u32(record + 16); r && left;
+         r = bus_read_u32(r + 16), --left) {
+        int most = 64;
+        for (uint32_t c = bus_read_u32(r + 8); c && most; --most) {
+            if (Person(c, &other) && other == who) {
+                if (OwnRecord(r)) return true;
+                break;
+            }
+            c = bus_read_u32(c + 12);
+        }
+    }
+    return false;
 }
 
 using MapRecord = uint8_t[dq9::kMapRecord];
@@ -1256,13 +1305,13 @@ NDS_TITLE_HOOK void Dq9ChestOthersOpening(uint32_t* r0) {
 
 // Before `ldr r9, [r8, #8]` at 0x020644EC, a record of triggers being looked
 // at (r8). At the end of a scene somebody else started, a quest's or a gift's
-// is not for this player: true skips it.
+// is not for this player, nor is the line that sends guests away: true skips it.
 NDS_TITLE_HOOK bool Dq9QuestRecord(uint32_t* r8) {
     if (!OwnQuests()) return false;
     const bool own = OwnRecord(*r8);
     bus_write_u32(kOwnRecord, own);
-    return own && bus_read_u8(*r8 + 6) == kSceneEndRecord &&
-           !bus_read_u32(kOwnScene);
+    if (!own) return SendsGuestAway(*r8);
+    return bus_read_u8(*r8 + 6) == kSceneEndRecord && !bus_read_u32(kOwnScene);
 }
 
 // Before `cmp r1, #3` at 0x02060050, a condition on who this player is (r1 = 2

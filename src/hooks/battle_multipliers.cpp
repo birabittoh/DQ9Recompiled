@@ -21,7 +21,8 @@
 // - EXP: ov023 0x021EE4F4, where every machine goes once the battle's EXP
 //   per party slot is in ctrl+22360 (computed by the leader, received by the
 //   others), before the results snapshot (exp after the battle, for the
-//   level-up display) and 0x021F5150 (adds it to each member) read it.
+//   level-up display) and 0x021F5150 (adds it to each member) read it. A
+//   legacy boss's leader sends it only later, scaled: not scaled again.
 // - Gold: ov023 0x021F51EC, the result of 0x021F44D0 (this machine's gold
 //   share) before 0x021F5150 stores it (ctrl+22376, the shown amount) and
 //   adds it to the party's gold.
@@ -80,6 +81,10 @@ const int kExpId = nds_title_setting_register(&kExp);
 const int kGoldId = nds_title_setting_register(&kGold);
 const int kDropsId = nds_title_setting_register(&kDrops);
 
+constexpr uint32_t kSetup = 0x2A0u;        // ctrl+: pointer to its setup
+constexpr uint32_t kLegacyBoss = 0x25u;    // setup+: u8, one was beaten
+constexpr uint32_t kStarter = 0x2Au;       // setup+: s8, who started it
+constexpr uint32_t kOwnIndex = 0x020F33D8u + 940u;  // this player's
 constexpr uint32_t kExpPerSlot = 22360u;   // ctrl+: u32[4], party slots
 constexpr uint32_t kMaxExp = 0xFFFFFFu;    // message 106 sends 24 bits
 constexpr uint32_t kMaxGold = 0x98967Fu;   // the game's gold cap
@@ -244,6 +249,10 @@ NDS_TITLE_HOOK void Dq9BattleMultiplierSnapshot(uint32_t*) {
 NDS_TITLE_HOOK void Dq9BattleExpScale(uint32_t* ctrl) {
     const int percent = Multiplier(kExpId);
     if (percent == 100) return;
+    const uint32_t setup = bus_read_u32(*ctrl + kSetup);
+    if (MultiplayerOn() && bus_read_u8(setup + kLegacyBoss) &&
+        bus_read_u8(setup + kStarter) != bus_read_u8(kOwnIndex))
+        return;
     for (uint32_t slot = 0; slot < 4u; ++slot) {
         const uint32_t addr = *ctrl + kExpPerSlot + slot * 4u;
         bus_write_u32(addr, Scale(bus_read_u32(addr), percent, kMaxExp));
