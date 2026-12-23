@@ -13,6 +13,10 @@
 //   context 0x020F33D8, with fx32 x, y, z at +0x44, +0x48, +0x4C and the
 //   facing at +0x54 (fx12 radians: 0x02024528 turns it into degrees with
 //   180 / pi). x and z go out in world units (fx32 / 4096), the atlas'.
+//   In the sky (area 10100) the leader rides hidden at the Starflight
+//   Express's place and turns with the stick at once: the facing sent there
+//   is the train's own (entity 202, 0x0200FFE0), which 0x020ADABC turns a
+//   little each frame.
 //
 // * Between saves, the save blob is kept up to date from RAM, once a second:
 //   the sections the save builder (0x020A9EC8) copies as they are (kLive),
@@ -83,6 +87,8 @@ constexpr uint32_t kEntities = 233u;              // 0x0200FD80's bound
 constexpr uint16_t kEntityLive = 0x0800u;
 constexpr uint32_t kEntityX = 0x44u, kEntityZ = 0x4Cu, kEntityAngle = 0x54u;
 constexpr uint32_t kMapId = 0x020FB3F0u;
+constexpr uint16_t kSkyMap = 10100u;
+constexpr uint32_t kTrain = 202u;  // the Starflight Express's entity index
 constexpr auto kSamplePeriod = std::chrono::milliseconds(100);
 constexpr auto kLivePeriod = std::chrono::seconds(1);
 constexpr uint32_t kInventory = kCtx + 10756u;  // 0x02010838
@@ -227,8 +233,13 @@ bool Read(Sample* out) {
     if (!out->map) return false;
     out->x = static_cast<int32_t>(bus_read_u32(entity + kEntityX)) / 4096.0;
     out->z = static_cast<int32_t>(bus_read_u32(entity + kEntityZ)) / 4096.0;
+    uint32_t facing = entity;
+    if (out->map == kSkyMap) {
+        const uint32_t train = bus_read_u32(kCtxEntities + 4u * kTrain);
+        if (InMainRam(train, 0x60u)) facing = train;
+    }
     out->heading =
-        static_cast<int32_t>(bus_read_u32(entity + kEntityAngle)) / 4096.0;
+        static_cast<int32_t>(bus_read_u32(facing + kEntityAngle)) / 4096.0;
     return std::isfinite(out->x) && std::isfinite(out->z) &&
            std::isfinite(out->heading);
 }
