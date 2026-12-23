@@ -95,7 +95,7 @@ constexpr const char* kChoices[] = {"Off", "On"};
 constexpr NdsTitleSetting kSharedStory = {
     "shared_story",
     "Shared story",
-    "Guests at the same point of the story as you progress along with you.",
+    "Guests at your story point progress too.",
     0, 1, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     0,

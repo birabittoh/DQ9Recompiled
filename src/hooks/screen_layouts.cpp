@@ -40,6 +40,10 @@
 // window) the commands screen is drawn whole instead, as on the DS, at the
 // bottom in the middle.
 //
+// While the party uses one of the abilities the quests' scrolls give (the
+// last of each skill line: Gigagash, Big Banga...), all of that fades out and
+// comes back when the animation is over (ScrollAbilityPlaying).
+//
 // The panels come from the battle's panel manager, ctrl+14176 (ov000
 // 0x02160F08), ctrl being *(*(*(0x020F33D8) + 0x3718) + 1708) (as ov000
 // 0x021700DC finds it):
@@ -52,6 +56,7 @@
 //   +172 / +174 x / y, s16 tiles, +197 bit 0 open.
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <mutex>
@@ -398,17 +403,104 @@ bool InMainRam(uint32_t addr, uint32_t size) {
     return addr >= 0x02000000u && addr + size <= 0x02400000u;
 }
 
+// The battle's ctrl (see the top), or 0 when its first `size` bytes are not
+// in main RAM.
+uint32_t BattleCtrl(uint32_t size) {
+    constexpr uint32_t kGame = 0x020F33D8;
+    const uint32_t game = bus_read_u32(kGame);
+    if (!InMainRam(game, 0x3720)) return 0;
+    const uint32_t battle = bus_read_u32(game + 0x3718);
+    if (!InMainRam(battle, 1712)) return 0;
+    const uint32_t ctrl = bus_read_u32(battle + 1708);
+    return InMainRam(ctrl, size) ? ctrl : 0;
+}
+
+// The action ids of the abilities given by the scrolls (the 0-point entry of
+// each skill line; the other lines' are passive).
+bool ScrollAbility(uint32_t action) {
+    switch (action) {
+        case 68:   // Gigagash
+        case 74:   // Lightning Storm
+        case 80:   // Persecutter
+        case 84:   // Zing Stick
+        case 91:   // Serpent's Bite
+        case 96:   // Counter Wait
+        case 102:  // Hand of God
+        case 108:  // Hustle Dance
+        case 114:  // Whopper Chop
+        case 120:  // Big Banga
+        case 127:  // Gigathrow
+        case 133:  // Shining Shot
+        case 145:  // Miracle Moon
+        case 154:  // Wave of Relief
+        case 159:  // Weakening Wave
+        case 187:  // Solar Flair
+        case 196:  // Gritty Ditty
+        case 479:  // Gold Rush
+        case 533:  // Twocus Pocus
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Whether a party member's scroll ability is being played. Overlay 25 plays
+// the round's actions one by one (0x021DB090), ctrl+3756 being the step: 1
+// between actions, 4 loading the action's script, 2 and 6 getting ready, 3
+// running it until everyone is still again (0x021DC590), 5 without a script.
+// The action's record is the one at ctrl+30476, or else number ctrl+21976 of
+// the 40-byte ones at *(ctrl+668)+33308 (0x02160F20): u16 the action id, +16
+// who acts, whose u16 +32 is the actor id (0..3 the party).
+bool ScrollAbilityPlaying() {
+    constexpr uint32_t kActionSlot = 3;
+    constexpr int kActionOverlay = 25;
+    constexpr uint32_t kStep = 3756, kFirstStep = 2, kLastStep = 6;
+    constexpr uint32_t kRecord = 30476, kIndex = 21976;
+    constexpr uint32_t kRound = 668, kRecords = 33308, kRecordSize = 40;
+    constexpr uint32_t kMaxRecords = 64;  // a sanity bound
+    if (dq9::LoadedOverlay(kActionSlot) != kActionOverlay) return false;
+    const uint32_t ctrl = BattleCtrl(kRecord + 4);
+    if (!ctrl) return false;
+    const uint32_t step = bus_read_u32(ctrl + kStep);
+    if (step < kFirstStep || step > kLastStep) return false;
+    uint32_t record = bus_read_u32(ctrl + kRecord);
+    if (!record) {
+        const uint32_t round = bus_read_u32(ctrl + kRound);
+        const uint32_t index = bus_read_u32(ctrl + kIndex);
+        if (!round || index >= kMaxRecords) return false;
+        record = round + kRecords + index * kRecordSize;
+    }
+    if (!InMainRam(record, kRecordSize)) return false;
+    if (!ScrollAbility(bus_read_u16(record))) return false;
+    const uint32_t source = bus_read_u32(record + 16);
+    return InMainRam(source, 34) && bus_read_u16(source + 32) <= 3;
+}
+
+std::atomic<bool> g_hide_hud_at_swap{false};
+
+// How much of the battle's panels to show, 0..255: fades out while a scroll
+// ability plays and back in after it. Once per presented frame, on the
+// frontend thread.
+uint32_t HudShown() {
+    using Clock = std::chrono::steady_clock;
+    constexpr float kFadeSeconds = 0.2f;
+    static float shown = 1.0f;
+    static Clock::time_point last = Clock::now();
+    const Clock::time_point now = Clock::now();
+    const float step =
+        std::chrono::duration<float>(now - last).count() / kFadeSeconds;
+    last = now;
+    shown = g_hide_hud_at_swap.load(std::memory_order_relaxed)
+        ? std::max(shown - step, 0.0f) : std::min(shown + step, 1.0f);
+    return uint32_t(std::lround(shown * 255));
+}
+
 BattleHud ReadBattleHud() {
     BattleHud hud;
-    constexpr uint32_t kGame = 0x020F33D8;
     constexpr uint32_t kPanelManager = 14176;
     constexpr uint32_t kRecordSize = 1096;
-    const uint32_t game = bus_read_u32(kGame);
-    if (!InMainRam(game, 0x3720)) return hud;
-    const uint32_t battle = bus_read_u32(game + 0x3718);
-    if (!InMainRam(battle, 1712)) return hud;
-    const uint32_t ctrl = bus_read_u32(battle + 1708);
-    if (!InMainRam(ctrl, kPanelManager + 2392 + 4 * kRecordSize)) return hud;
+    const uint32_t ctrl = BattleCtrl(kPanelManager + 2392 + 4 * kRecordSize);
+    if (!ctrl) return hud;
     const uint32_t m = ctrl + kPanelManager;
     for (uint32_t i = 0; i < 4; ++i) {
         const int index = static_cast<int8_t>(bus_read_u8(m + 108 + i));
@@ -820,6 +912,10 @@ int InsetOverlay(int screen, const uint32_t* pixels, int width,
     SeeThrough(pixels, width, out,
                results_only ? kResultsFill : Fill(kBattleOpacityId));
     OutsideFrames(pixels, width, out);
+    const uint32_t shown = HudShown();
+    if (shown < 255)
+        for (size_t i = 0; i < size_t(width) * 192; ++i)
+            out[i] = (out[i] >> 24) * shown / 255 << 24 | (out[i] & 0xFFFFFFu);
     // Until the panels are up, the whole screen (sized by the setting in
     // portrait only, as the pieces are).
     if (!hud.valid)
@@ -897,6 +993,8 @@ void SampleScreenLayout() {
         g_wide_at_swap.store(wide, std::memory_order_relaxed);
     }
     const BattleHud hud = battle ? ReadBattleHud() : BattleHud{};
+    g_hide_hud_at_swap.store(battle && !hud.tall && ScrollAbilityPlaying(),
+                             std::memory_order_relaxed);
     std::lock_guard<std::mutex> lock(g_hud_mutex);
     g_hud = hud;
 }
