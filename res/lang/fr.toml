@@ -160,7 +160,7 @@ d_title_camera_mode = "Auto suit la fen<^e>tre. Manuel utilise la distance r<'e>
 d_title_camera_distance = "Distance de la cam<'e>ra en zoom manuel. Au-dessus de 100% recule."
 d_title_unlock_camera_rotation = "L et R font tourner la cam<'e>ra tout autour. L+R la replace."
 d_title_autosave = "Sauvegarde rapide en arri<`e>re-plan apr<`e>s un combat et en entrant dans une autre zone."
-d_title_shared_story = "Si vous <^e>tes l'h<^o>te, les invit<'e>s au m<^e>me point gardent l'histoire. Coffres, qu<^e>tes et cartes <`a> chacun."
+d_title_shared_story = "Les invit<'e>s au m<^e>me point de l'histoire que vous avancent avec vous."
 d_title_camera_buttons = "Boutons <`a> l'<'e>cran pour jouer sans manette. Non les masque."
 d_title_language = "Langue des textes du jeu."
 d_title_ui_size = "Garde les bo<^i>tes de texte et menus <`a> taille fixe : une grande fen<^e>tre montre plus."
@@ -242,3 +242,11 @@ sure = "Quitter sans sauvegarder ? Votre progression depuis la dernière sauvega
 time_hm = "{h} h {m} min"
 time_ms = "{m} min {s} s"
 time_s = "{s} s"
+
+[shared_story]
+joined = "Vous avancerez ensemble dans l'histoire."
+joined_behind = "L'h<^o>te est plus loin que vous dans l'histoire. La v<^o>tre n'avancera pas ici."
+joined_ahead = "Vous <^e>tes plus loin que l'h<^o>te dans l'histoire. La v<^o>tre n'avancera pas tant qu'il ne vous aura pas rattrap<'e>."
+caught_up = "L'h<^o>te vous a rattrap<'e>. Vous avancerez ensemble dans l'histoire <`a> partir d'ici."
+left = "Votre histoire a avanc<'e>. N'oubliez pas de sauvegarder!"
+left_unchanged = "Votre histoire n'a pas chang<'e>. N'oubliez pas de sauvegarder!"

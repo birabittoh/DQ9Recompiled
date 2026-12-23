@@ -68,15 +68,23 @@
 // the experience (106, with kMark in its flag), and nobody adds any before all
 // have answered. A player who will answer says so on getting the experience:
 // one who does not, with an older build, is not waited for.
+//
+// A guest is told in the chat's lines, on its screen alone, whether the visit
+// moves its own story forward: on joining, once a host behind it catches up, and
+// on leaving.
 #include "shared_story.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 #include "battle_multipliers.h"
 #include "io.h"
+#include "lang.h"
+#include "net/netplay_chat.h"
 #include "quest_limit.h"
+#include "sjis.h"
 #include "title_hooks.h"
 #include "title_settings.h"
 
@@ -87,8 +95,7 @@ constexpr const char* kChoices[] = {"Off", "On"};
 constexpr NdsTitleSetting kSharedStory = {
     "shared_story",
     "Shared story",
-    "As host: guests at your point of the story keep it. Own red chests and "
-    "quests, and a copy of cleared maps.",
+    "Guests at the same point of the story as you progress along with you.",
     0, 1, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     0,
@@ -175,6 +182,8 @@ constexpr uint32_t kOwnPlace = kRam + 0xB70u;
 // latest scene loaded is one nobody sent.
 constexpr uint32_t kOwnRecord = kRam + 0xB74u;
 constexpr uint32_t kOwnScene = kRam + 0xB78u;
+// The guest was told that the host's story is behind its own.
+constexpr uint32_t kHostBehind = kRam + 0xB7Cu;
 // The flags and quests that are not in the object now: the guest's own while
 // the setting is off, the host's while it is on. Only the bits of kChests,
 // kQuestFlags and every quest but kWorldQuests count.
@@ -995,6 +1004,40 @@ bool AheadOfHost() {
     return false;
 }
 
+// Tells this player, and nobody else, a text of [shared_story].
+void Tell(const char* key) {
+    const uint32_t language = dq9::TextLanguage();
+    const std::string text = dq9::Tr("shared_story", key, language);
+    NdsChatLine line;
+    line.source = NdsChatSource::System;
+    line.text = language == 6u
+                    ? dq9::SjisToUtf8(text)
+                    : dq9::DecodeText(
+                          reinterpret_cast<const uint8_t*>(text.data()),
+                          text.size());
+    nds_netplay_chat_push(line);
+}
+
+// On joining: whether the story will be kept, by the step the guest's own is
+// at against the host's then (Reached).
+void TellJoined() {
+    uint8_t line[3];
+    Read(kJoined, line, 3);
+    const uint32_t own = bus_read_u32(kOwnPlace) >> 8, host = Place(line) >> 8;
+    bus_write_u32(kHostBehind, own > host);
+    Tell(own < host ? "joined_behind" : own > host ? "joined_ahead" : "joined");
+}
+
+// Tells a guest ahead of the host when the world comes to its own place.
+void TellCaughtUp() {
+    if (!HasOwn() || !bus_read_u32(kHostBehind)) return;
+    uint8_t line[3];
+    Read(kObject, line, 3);
+    if (Place(line) < bus_read_u32(kOwnPlace)) return;
+    bus_write_u32(kHostBehind, 0);
+    Tell("caught_up");
+}
+
 // The host's setting during a visit, with the chests' and quests' states it
 // calls for.
 void SetShared(bool shared) {
@@ -1012,6 +1055,7 @@ void SetShared(bool shared) {
         swap(kObject + kQuests + i, kOtherQuests + i, OwnQuestMask(i));
     std::fprintf(stderr, "[dq9-story] the host shares the story: %s\n",
                  shared ? "yes" : "no");
+    if (shared) TellJoined();
 }
 
 // Puts aside what is this player's own, before the host's world replaces it.
@@ -1034,8 +1078,8 @@ bool TakeOwn() {
 }
 
 // Gives the guest's own story, in the save section at `section`, what it keeps
-// of the visit.
-void KeepVisit(uint32_t section, const char* when) {
+// of the visit. The text to tell the player after it, or null.
+const char* KeepVisit(uint32_t section, const char* when) {
     Object own;
     Read(section + kSectionObject, own.b, kSize);
     const Object now = Now();
@@ -1061,6 +1105,7 @@ void KeepVisit(uint32_t section, const char* when) {
     }
 
     const char* story = "off";
+    const char* tell = nullptr;
     if (HasOwn()) {
         const Object was = own;
         Object joined;
@@ -1077,12 +1122,14 @@ void KeepVisit(uint32_t section, const char* when) {
         if (kept && line < kLines)
             for (uint32_t i = 0; i < 3; ++i)
                 bus_write_u32(section + i * 4, own.Line(line)[i]);
-        if (kept && std::memcmp(was.b, own.b, kSize) != 0)
-            KeepStoryItems(section, was, own);
+        const bool changed = kept && std::memcmp(was.b, own.b, kSize) != 0;
+        if (changed) KeepStoryItems(section, was, own);
+        tell = !kept ? "left_unchanged" : changed ? "left" : nullptr;
     }
     Write(section + kSectionObject, own.b, kSize);
     std::fprintf(stderr, "[dq9-story] %s: shared story %s, %d new red chests\n",
                  when, story, chests);
+    return tell;
 }
 
 }  // namespace
@@ -1100,6 +1147,7 @@ void dq9::SharedStoryFrame() {
     if (!bus_read_u32(kVisiting) || !dq9::VisitingAnotherWorld()) return;
     const int shared = dq9::HostSharedStory();
     if (shared >= 0) SetShared(shared != 0);
+    TellCaughtUp();
     uint8_t map[kMapRecord];
     if (HasOwn() && dq9::HostMap(map)) Write(kHostMap, map, kMapRecord);
 }
@@ -1174,7 +1222,7 @@ NDS_TITLE_HOOK void Dq9StoryGuestSave(uint32_t* r0) {
 // Before `bl 0x020A9A60` at 0x020ABDA4, a guest who left loading its story
 // back (r0 = the save's section).
 NDS_TITLE_HOOK void Dq9StoryLeft(uint32_t* r0) {
-    KeepVisit(*r0, "left the world");
+    if (const char* tell = KeepVisit(*r0, "left the world")) Tell(tell);
     if (!nds_bus_title_ram_contains(kRam)) return;
     bus_write_u32(kVisiting, 0);
     bus_write_u32(kOwnTaken, 0);

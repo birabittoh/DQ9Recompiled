@@ -183,7 +183,7 @@ d_title_camera_mode = "Auto follows the window size. Manual uses the distance se
 d_title_camera_distance = "How far the camera sits in Manual zoom. Above 100% zooms out."
 d_title_unlock_camera_rotation = "Lets L and R turn the field camera all the way round. L+R resets it."
 d_title_autosave = "Quick saves in the background after a battle and on entering another area."
-d_title_shared_story = "As host: guests at your point of the story keep it. Own red chests and quests, and a copy of cleared maps."
+d_title_shared_story = "Guests at the same point of the story as you progress along with you."
 d_title_camera_buttons = "On-screen buttons for play without a pad. Off hides them."
 d_title_language = "The game's text language."
 d_title_ui_size = "Keeps text boxes and menus at a fixed size, so a big window shows more of the scene."
@@ -271,3 +271,13 @@ sure = "Quit without saving? Your progress since the last save ({}) will be lost
 time_hm = "{h} h {m} min"
 time_ms = "{m} min {s} s"
 time_s = "{s} s"
+
+# Shared story, what a guest is told of its own story, in the chat's
+# lines (src/hooks/shared_story.cpp): at most 240 bytes of UTF-8.
+[shared_story]
+joined = "You'll progress through the story together."
+joined_behind = "The host is further in the story than you. Your own story won't progress here."
+joined_ahead = "You're further in the story than the host. Your own story won't progress until they catch up."
+caught_up = "The host has caught up. You'll progress through the story together from here."
+left = "Your story has progressed. Don't forget to save!"
+left_unchanged = "Your story hasn't changed. Don't forget to save!"
