@@ -192,3 +192,20 @@
 0x08 = '自分の世界に帰る'
 0x09 = '外の世界の仲間をぼしゅうする'
 0x0A = '仲間のぼしゅうをやめる'
+
+# A church's status window: YDQP's code writes "Lv. " (strstd 0x3F3) before the
+# level, YDQJ's line has its own Lv icon there.
+["data/scenario/str_ch0.gp2::str_ch0.nat"]
+0x0C = '<val_1>'
+["data/scenario/str_ch1.gp2::str_ch1.nat"]
+0x0C = '<val_1>'
+["data/scenario/str_ch2.gp2::str_ch2.nat"]
+0x0C = '<val_1>'
+["data/scenario/str_ch3.gp2::str_ch3.nat"]
+0x0C = '<val_1>'
+["data/scenario/str_ch4.gp2::str_ch4.nat"]
+0x0C = '<val_1>'
+["data/scenario/str_ch5.gp2::str_ch5.nat"]
+0x0C = '<val_1>'
+["data/scenario/str_ch6.gp2::str_ch6.nat"]
+0x0C = '<val_1>'
