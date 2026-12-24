@@ -37,6 +37,18 @@ NAMES = {
     "○自主○○": b"<ADDRESSEE>",
     "○ホスト○": b"<HOST>",
 }
+# JP draws some icons using otherwise unrelated Shift-JIS glyphs.
+# Only translate them when PAL identifies the icon in the same line.
+ICONS = {
+    "㌔".encode("cp932"): (b"<tri-R>",),
+    "㌢".encode("cp932"): (b"<tri-L>",),
+    "㍉".encode("cp932"): (b"<E>", b"<tri-L>"),
+    "鵯".encode("cp932"): (b"<r_arrow>",),
+    "×".encode("cp932"): (b"<x>",),
+    "▼".encode("cp932"): (b"<invblktriangle>",),
+    "※".encode("cp932"): (b"<snow>",),
+}
+
 ARROWS = {
     b"N_EAST": b"ar-ur",
     b"N_WEST": b"ar-ul",
@@ -392,6 +404,12 @@ def convert_spans(jp, pal=None, forced=None):
     i = 0
     while i < len(cs):
         c = cs[i]
+        if pal and c in ICONS:
+            icon = next((tag for tag in ICONS[c] if tag in pal), None)
+            if icon:
+                new(icon)
+                i += 1
+                continue
         # (A name right after a speaker's goes: YDQJ has "リッカ「リッカ「".)
         tabbed = i == speaker_end
         if speakers and (i == 0 or cs[i - 1] == b">" or tabbed):
@@ -426,6 +444,8 @@ def convert_spans(jp, pal=None, forced=None):
                 if part == 2 and open_conditions:
                     open_conditions.pop()
                 new(b"<" + CONDITIONS[cond][part] + b">")
+            elif name == b"SELECT_ITEM" and pal:
+                new(b"<SGL_I_NAME>" if b"I_NAME" in pal else "その材料".encode("cp932"))
             elif name in ARROWS:
                 new(b"<" + ARROWS[name] + (b">" if j < len(cs) else b""))
             elif re.fullmatch(rb"(str|val)_\d+", name) and bound(b"<" + name + b">"):
