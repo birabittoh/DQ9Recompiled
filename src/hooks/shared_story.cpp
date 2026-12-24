@@ -255,6 +255,14 @@ constexpr uint32_t kOwnIndex = kGame + 940u;
 constexpr uint16_t kActorAlly = 0x1000;  // of an actor's u16 at +0: no player
 constexpr uint32_t kPartySlots = 4;
 
+// The story so far: the number of the summary the menu and the title show.
+// Nothing in the game sets 94, Aquila's ambush on the Starflight Express: it
+// is set here between the fall and Wormwood Creek (the scene after which the
+// game goes from 93 to 95).
+constexpr uint32_t kSummary = kGame + 23740u;  // 0x0201082C
+constexpr uint32_t kAllFyggsSummary = 93, kAmbushSummary = 94;
+constexpr uint32_t kWakingScene = 13310;
+
 // The treasure maps: how many (u8), then a record each.
 constexpr uint32_t kMaps = kGame + 25844u;
 constexpr uint32_t kMapRecords = kMaps + 2u;
@@ -1331,8 +1339,13 @@ NDS_TITLE_HOOK void Dq9StoryLeft(uint32_t* r0) {
 // Before `ldr r1, [r9, #0x74]` at 0x021BC23C, a scene's header just read (r9 =
 // the scene task).
 NDS_TITLE_HOOK void Dq9StorySceneLoaded(uint32_t* r9) {
-    if (!WorldShares() || !nds_bus_map_title_ram(kRam, kRamSize)) return;
     const uint32_t id = bus_read_u16(*r9 + kSceneId);
+    if (id == kWakingScene && !dq9::VisitingAnotherWorld() &&
+        bus_read_u32(kSummary) == kAllFyggsSummary) {
+        bus_write_u32(kSummary, kAmbushSummary);
+        std::fprintf(stderr, "[dq9-story] summary %u\n", kAmbushSummary);
+    }
+    if (!WorldShares() || !nds_bus_map_title_ram(kRam, kRamSize)) return;
     bus_write_u32(kLastScene, id);
     if (!bus_read_u8(*r9 + kSceneNextPart))
         bus_write_u32(kOwnScene, bus_read_u8(*r9 + kSceneSender) == 0xFF);

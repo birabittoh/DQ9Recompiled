@@ -111,6 +111,7 @@ constexpr LiveSection kLive[] = {
     {kFirst + 11316u, kInventory + 3944u, 4u},    // bank
     {kFirst + 11320u, kInventory + 3952u, 4u},
     {kFirst + 11324u, kInventory + 3956u, 4u},
+    {11580u, kCtx + 23740u, 4u},   // number of the story's summary
     {11584u, kStory, 819u},  // story flags (0x020A99E0's copy) and more
     {13380u, kCtx + 23770u, 1u},
     {13384u, kCtx + 23772u, 400u},   // gathering spots
