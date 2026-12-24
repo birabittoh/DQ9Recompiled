@@ -43,11 +43,12 @@
 // are kept, and the object has the one that applies.
 //
 // Quests are the same: with the host's setting on, a guest has its own quests'
-// states and flags there, and is offered, starts and finishes them as it would
-// alone. Only the six quests that carry the story after the ending
-// (kWorldQuests) stay the host's and are kept as the story is. The game takes
-// a guest's quests below 174 for not there, and the triggers of many run for
-// the host alone: those of a quest of its own run for a guest as for a host.
+// states and flags there, and is offered, starts and finishes them as the host
+// would, also those its own story has not come to. Only the six quests that
+// carry the story after the ending (kWorldQuests) stay the host's and are kept
+// as the story is. The game takes a guest's quests below 174 for not there, and
+// the triggers of many run for the host alone: those of a quest of its own run
+// for a guest as for a host.
 // Most who have a quest first have a line for guests, which sends them away: it
 // is left out.
 //
@@ -711,26 +712,18 @@ bool WorldShares() {
 // A guest that does its own quests in the host's world.
 bool OwnQuests() { return dq9::VisitingAnotherWorld() && WorldShares(); }
 
-// Whether this guest's own story has come to a quest's chapter and step, the
-// visit's part of it included.
-bool OwnStoryAt(uint32_t place) {
-    uint8_t joined[3], now[3];
-    Read(kJoined, joined, 3);
-    Read(kObject, now, 3);
-    uint32_t own = bus_read_u32(kOwnPlace);
-    if (own >> 8 >= Place(joined) >> 8 && own <= Place(now)) own = Place(now);
-    return own >> 8 >= place >> 8;
-}
-
-// A quest's entry in the game's list of them (r9 of 0x02095934 and 0x02095B40):
-// whether this guest is offered it as a quest of its own.
+// A quest's entry in the game's list of them (r9 of 0x02095934 and 0x02095B40),
+// which has those of the host's place in the story: whether this guest is
+// offered it as a quest of its own, however far its own story is.
 bool OfferedAsOwn(uint32_t entry) {
     const uint32_t row = bus_read_u16(entry + 2) & 0x1FFu;
-    if (!OwnQuests()) return false;
-    const uint32_t from = bus_read_u32(entry + 4);
-    const bool own = !WorldQuest(row) &&
-                     OwnStoryAt(At((from >> 8) & 0x3F, (from >> 14) & 0x1F));
-    bus_write_u32(kOwnRecord, own);
+    const bool shares = OwnQuests();
+    const bool own = shares && !WorldQuest(row);
+    if (shares) bus_write_u32(kOwnRecord, own);
+    std::fprintf(stderr,
+                 "[dq9-story] quest row %u, state %u, for this guest: %s\n", row,
+                 bus_read_u8(kObject + kQuests + row / 2) >> (row % 2 * 4) & 3u,
+                 own ? "its own" : shares ? "the host's" : "story not shared");
     return own;
 }
 
@@ -1487,6 +1480,12 @@ NDS_TITLE_HOOK void Dq9QuestThere(uint32_t* r0, uint32_t* r4) {
 // r9 = the quest): a guest is offered only the ones that can be done again.
 NDS_TITLE_HOOK void Dq9QuestOffered(uint32_t* r0, uint32_t* r9) {
     if (*r0 && OfferedAsOwn(*r9)) *r0 = 0;
+}
+
+// Before `cmp r0, #0` at 0x021A49C8 (r0 = the host or alone), the icon over a
+// person who gives quests: a plain one for a guest.
+NDS_TITLE_HOOK void Dq9QuestPrompt(uint32_t* r0) {
+    if (!*r0 && OwnQuests()) *r0 = 1;
 }
 
 // Before `cmp r0, #0` at 0x02096290 (r0 = the player's index, r5 = the quest),

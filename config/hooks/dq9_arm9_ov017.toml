@@ -297,6 +297,14 @@ mode = "arm"
 name = "Dq9StorySceneRequest"
 registers = ["r0"]
 
+# The icon over the person in reach (0x021A476C): one who gives quests (kind 3)
+# has the quest one (15) for the host or alone, and a plain one (2) for a guest.
+[[hook]]
+address = 0x021A49C8      # cmp r0, #0 (r0 = the host or alone, from 0x0202C518)
+mode = "arm"
+name = "Dq9QuestPrompt"
+registers = ["r0"]
+
 # The chest task 0x021ADCB0, its first state: a guest at a red chest got a
 # message that only the host can open it (r0 = visiting, from 0x0202C550); not
 # with the host's shared story on.
