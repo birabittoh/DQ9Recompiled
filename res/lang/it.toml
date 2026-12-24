@@ -264,6 +264,12 @@ left = "La tua storia <`e> avanzata. Non dimenticare di salvare!"
 left_unchanged = "La tua storia non <`e> cambiata. Non dimenticare di salvare!"
 guest_joined = "<`E> arrivato un ospite. Se <`e> al tuo stesso punto della storia, avanzerete insieme."
 
+[zoom_message]
+zoom = "{name} usa Teletrasporto: {place}."
+wing = "{name} usa un'ala di chimera: {place}."
+evac = "{name} usa Uscita istantanea."
+bell = "{name} usa una campana dell'esodo."
+
 [shared_story_beta]
 warning = "La storia condivisa è ancora in beta: potrebbe non funzionare correttamente e corrompere il file di salvataggio."
 backup = "Prima fai una copia: scegli Esporta salvataggio nel menu principale o usa il salvataggio cloud dell'app companion."

@@ -264,6 +264,12 @@ left = "Deine Story ist vorangekommen. Vergiss nicht zu speichern!"
 left_unchanged = "Deine Story hat sich nicht ver<:a>ndert. Vergiss nicht zu speichern!"
 guest_joined = "Ein Gast ist da. Wenn er in der Story genauso weit ist wie du, kommt ihr gemeinsam voran."
 
+[zoom_message]
+zoom = "{name} benutzt Teleportation: {place}."
+wing = "{name} benutzt einen Chim<:a>renfl<:u>gel: {place}."
+evac = "{name} benutzt Hintert<:u>r."
+bell = "{name} benutzt eine Bammel-Bimmel."
+
 [shared_story_beta]
 warning = "Die gemeinsame Geschichte ist noch in der Beta: Sie kann fehlerhaft sein und deinen Spielstand beschädigen."
 backup = "Sichere ihn vorher: Wähle Spielstand exportieren im Hauptmenü oder nutze den Cloud-Spielstand der Begleit-App."

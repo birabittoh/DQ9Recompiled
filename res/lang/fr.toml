@@ -264,6 +264,12 @@ left = "Votre histoire a avanc<'e>. N'oubliez pas de sauvegarder!"
 left_unchanged = "Votre histoire n'a pas chang<'e>. N'oubliez pas de sauvegarder!"
 guest_joined = "Un invit<'e> est arriv<'e>. S'il en est au m<^e>me point de l'histoire que vous, vous avancerez ensemble."
 
+[zoom_message]
+zoom = "{name} utilise T<'e>l<'e>portation : {place}."
+wing = "{name} utilise une aile de chim<`e>re : {place}."
+evac = "{name} utilise <'E>vac<1>."
+bell = "{name} utilise une <'e>vacuo-cloche."
+
 [shared_story_beta]
 warning = "L'histoire partagée est encore en bêta : elle peut mal fonctionner et corrompre votre sauvegarde."
 backup = "Faites d'abord une copie : choisissez Exporter la sauvegarde dans le menu principal, ou utilisez la sauvegarde cloud de l'app compagnon."

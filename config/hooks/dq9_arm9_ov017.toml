@@ -342,3 +342,19 @@ registers = ["r4"]
 on_true = "jump"
 jump_address = 0x021CD6D0 # the end
 on_false = "continue"
+
+# Zoom and the chimaera wing in multiplayer (handler:
+# src/hooks/zoom_message.cpp; also in dq9_arm9_ov002.toml). The flight sends
+# message 17 with kind 3, which nobody uses, through 0x021CE014: it takes the
+# destination along. 0x021CE054 receives message 17.
+[[hook]]
+address = 0x021CE048      # bl 0x0205E340 (r1 = the message, 20 bytes)
+mode = "arm"
+name = "Dq9ZoomSent"
+registers = ["r1"]
+
+[[hook]]
+address = 0x021CE054      # push {r4-r8, lr} (r0 = sender, r1 = the message)
+mode = "arm"
+name = "Dq9ZoomArrived"
+registers = ["r1"]

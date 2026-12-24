@@ -264,6 +264,12 @@ left = "Tu historia ha avanzado. <^!>No olvides guardar!"
 left_unchanged = "Tu historia no ha cambiado. <^!>No olvides guardar!"
 guest_joined = "Ha llegado un invitado. Si va por el mismo punto de la historia que t<'u>, avanzar<'e>is juntos."
 
+[zoom_message]
+zoom = "{name} usa Telerregreso: {place}."
+wing = "{name} usa un ala de quimera: {place}."
+evac = "{name} usa Telehuida."
+bell = "{name} usa una Campanilla Evacuadora."
+
 [shared_story_beta]
 warning = "La historia compartida aún está en beta: puede no funcionar bien y dañar tu partida guardada."
 backup = "Antes haz una copia: elige Exportar partida guardada en el menú principal o usa la partida en la nube de la app."

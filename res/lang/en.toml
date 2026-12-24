@@ -297,6 +297,14 @@ left = "Your story has progressed. Don't forget to save!"
 left_unchanged = "Your story hasn't changed. Don't forget to save!"
 guest_joined = "A guest has joined. If they're at the same point in the story as you, you'll progress together."
 
+# In multiplayer, when another player leaves with Zoom, a chimaera wing, Evac or
+# an Evac-u-bell, in the chat's lines (src/hooks/zoom_message.cpp).
+[zoom_message]
+zoom = "{name} zoomed to {place}."
+wing = "{name} used a chimaera wing to fly to {place}."
+evac = "{name} used Evac to get out."
+bell = "{name} used an Evac-u-bell to get out."
+
 # The question before Shared story is turned on (src/hooks/shared_story.cpp),
 # in plain UTF-8 like [close]; it must fit a 256 x 192 screen.
 [shared_story_beta]

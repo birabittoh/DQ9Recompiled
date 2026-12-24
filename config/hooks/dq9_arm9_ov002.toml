@@ -137,3 +137,26 @@ address = 0x02165CDC      # cmp r7, #2 ; bne 0x02165F58  (r7 = Zoom kind)
 mode = "arm"
 name = "Dq9ZoomIndoors"
 registers = ["r7"]
+
+# The same step with the destination found (r7 = its entry in the list, r9 =
+# the camp menu), for the line the other players get. Handler:
+# src/hooks/zoom_message.cpp; also in dq9_arm9_ov017.toml.
+[[hook]]
+address = 0x02165D00      # bl 0x0202AE28
+mode = "arm"
+name = "Dq9ZoomChosen"
+registers = ["r7", "r9"]
+
+# Evac and the Evac-u-bell for the same: 0x021AB860 has just returned, 3 when the
+# party leaves.
+[[hook]]
+address = 0x02157F58      # cmp r0, #0
+mode = "arm"
+name = "Dq9EvacCast"
+registers = ["r0"]
+
+[[hook]]
+address = 0x02157900      # cmp r0, #1
+mode = "arm"
+name = "Dq9EvacBell"
+registers = ["r0"]
