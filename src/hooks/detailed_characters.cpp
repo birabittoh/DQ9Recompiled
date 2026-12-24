@@ -6,7 +6,10 @@
 //
 // The models are bigger than the parts' heaps and go to title RAM, a fixed
 // place for each part of each of the four, where the game uses them as they
-// are. Their textures are on texture page 29, laid out the same way and kept in
+// are. Which of the four is a character's is read from the models it has now,
+// not its slot: joining another player's world or leaving it moves characters
+// to other slots with the models they have (0x021C32B0).
+// Their textures are on texture page 29, laid out the same way and kept in
 // title RAM too: the page is always set whole.
 //
 // Weapons keep their field model in battle, a fifth bigger as the hands are.
@@ -91,8 +94,38 @@ struct Place {
     Room room;
 };
 
+uint32_t SlotObject(int id) { return bus_read_u32(kSlotTable + 8 + 4 * uint32_t(id)); }
+
+// Which of the four places the character in a slot has models in, or -1.
+int PlaceInUse(int id) {
+    for (int object : {id, 12 * id + 19, 12 * id + 20, 12 * id + 21, 12 * id + 27, 12 * id + 28,
+                       12 * id + 29}) {
+        const uint32_t at = SlotObject(object);
+        if (!IsDetailed(at)) continue;
+        const uint32_t place = (bus_read_u32(bus_read_u32(at + 8) + 92) - kPartyArea) / kFiles;
+        if (place < kParty) return int(place);
+    }
+    return -1;
+}
+
+// The place of the character in a slot: the one it has, else its slot's, or
+// another when someone who came from that slot still has it.
+uint32_t PlaceIndex(int id) {
+    const int own = PlaceInUse(id);
+    if (own >= 0) return uint32_t(own);
+    uint32_t taken = 0;
+    for (int other = 0; other < int(kParty); ++other) {
+        const int place = other == id ? -1 : PlaceInUse(other);
+        if (place >= 0) taken |= 1u << place;
+    }
+    uint32_t place = uint32_t(id);
+    for (uint32_t i = 0; i < kParty && (taken >> place & 1u); ++i) place = i;
+    return place;
+}
+
 bool PlaceOf(int id, int part, Place* out) {
-    *out = {kPartyArea + uint32_t(id) * kFiles, uint32_t(id) * kTex, uint32_t(id) * kPal, {}};
+    const uint32_t place = PlaceIndex(id);
+    *out = {kPartyArea + place * kFiles, place * kTex, place * kPal, {}};
     for (const Room& r : kRooms) {
         out->room = r;
         if (r.part == part) return true;
@@ -107,8 +140,6 @@ const Files& Rom() {
     static const Files files(nds_io_cartridge_file);
     return files;
 }
-
-uint32_t SlotObject(int id) { return bus_read_u32(kSlotTable + 8 + 4 * uint32_t(id)); }
 
 int S16(uint32_t at) { return static_cast<int16_t>(bus_read_u16(at)); }
 

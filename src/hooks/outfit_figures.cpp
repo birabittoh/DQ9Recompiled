@@ -219,6 +219,23 @@ Bytes ReadFile(uint32_t at, uint32_t size) {
 
 uint32_t PlaceAt(uint32_t place) { return kModels + place * kStride; }
 
+// The place for the torso of a party member in a slot: the slot's, or another
+// when a figure that came from that slot still has it (joining or leaving
+// another player's world moves characters to other slots with their models,
+// 0x021C32B0).
+uint32_t PartyPlace(int id) {
+    uint32_t taken = 0;
+    for (int other = 0; other < int(kParty); ++other) {
+        const uint32_t torso = other == id ? 0 : SlotObject(other);
+        if (!torso || DrawnOutfit(torso) < 0) continue;
+        const uint32_t place = (bus_read_u32(bus_read_u32(torso + 8) + 92) - kModels) / kStride;
+        if (place < kParty) taken |= 1u << place;
+    }
+    uint32_t place = uint32_t(id);
+    for (uint32_t i = 0; i < kParty && (taken >> place & 1u); ++i) place = i;
+    return place;
+}
+
 // The equipment screen's place for a figure object: the one it had, else
 // each in turn.
 uint32_t ScreenPlace(uint32_t object) {
@@ -459,7 +476,7 @@ NDS_TITLE_HOOK void Dq9OutfitPart(uint32_t* r9, uint32_t* r10, uint32_t* r2, uin
         if (!FitTorso(worn, *r2, *r3, &made)) return;
         // Inn guests share slot 5.
         const uint32_t hash = Hash(made);
-        SwapTorso(worn, made, uint32_t(id) < kParty ? uint32_t(id) : GuestPlace(worn, hash), hash,
+        SwapTorso(worn, made, uint32_t(id) < kParty ? PartyPlace(id) : GuestPlace(worn, hash), hash,
                   r2, r3);
     } else if (IsFigure(static_cast<int32_t>(bus_read_u32(*r10 + 16)) >= 0, SlotObject(id),
                         CharacterRecord(id))) {
