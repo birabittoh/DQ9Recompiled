@@ -2,8 +2,9 @@
 // (Attack, a spell...), a click on a monster in the 3D scene chooses that
 // monster, as picking it with the keypad and pressing A would. With
 // Mouse-friendly menus on, the mouse passing over a monster moves the cursor
-// to it first. The touchscreen's group list is left as it is (a tap there
-// still picks a monster of the group at random).
+// to it first, until it goes over the touchscreen, whose list then has the
+// cursor. The touchscreen's group list is left as it is (a tap there still
+// picks a monster of the group at random).
 //
 // The target step is ov000 0x0217B380, the command's state 14 (see
 // config/hooks/dq9_arm9_ov000.toml). Each frame it takes the list widget's
@@ -136,7 +137,8 @@ Clock::time_point g_last_step;
 unsigned g_clicks_seen = 0;
 int g_pointer_x = -1, g_pointer_y = -1;
 // The slot the mouse moved the cursor to, while the widget stays on the
-// entry it had then (g_hover_entry); a keypad move takes over.
+// entry it had then (g_hover_entry); a keypad move takes over, and so does
+// the mouse over the touchscreen, even on that same entry.
 int g_hover_slot = -1;
 uint32_t g_hover_entry = 0;
 // A click chose a slot this frame: the step takes it as an A.
@@ -189,7 +191,8 @@ NDS_TITLE_HOOK void Dq9BattleTargetSlot(uint32_t* entry) {
         }
     }
     if (g_hover_slot < 0) return;
-    if (*entry != g_hover_entry) {
+    int bx = 0, by = 0;
+    if (*entry != g_hover_entry || nds_title_pointer_hover(&bx, &by)) {
         g_hover_slot = -1;
         return;
     }
