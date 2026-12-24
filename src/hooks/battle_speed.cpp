@@ -217,7 +217,9 @@ uint32_t dq9::BattleSpeedInUse() {
 
 uint32_t dq9::BattleSpeedHalves() {
     const uint32_t speed = BattleSpeedInUse();
-    return InBattle() ? kHalves[speed] : kNormalBattleSpeed;
+    // InBattle alone is also true on the other screens with the 3D on the top
+    // LCD: the character editor, the Defeated Monster List.
+    return InBattle() && BattleTask() ? kHalves[speed] : kNormalBattleSpeed;
 }
 
 // At 0x02010208, the end of 0x02010160: r4 = the context, its times set.
