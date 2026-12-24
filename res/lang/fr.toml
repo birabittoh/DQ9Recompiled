@@ -262,6 +262,7 @@ joined_ahead = "Vous <^e>tes plus loin que l'h<^o>te dans l'histoire. La v<^o>tr
 caught_up = "L'h<^o>te vous a rattrap<'e>. Vous avancerez ensemble dans l'histoire <`a> partir d'ici."
 left = "Votre histoire a avanc<'e>. N'oubliez pas de sauvegarder!"
 left_unchanged = "Votre histoire n'a pas chang<'e>. N'oubliez pas de sauvegarder!"
+guest_joined = "Un invit<'e> est arriv<'e>. S'il en est au m<^e>me point de l'histoire que vous, vous avancerez ensemble."
 
 [shared_story_beta]
 warning = "L'histoire partagée est encore en bêta : elle peut mal fonctionner et corrompre votre sauvegarde."

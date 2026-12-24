@@ -71,16 +71,19 @@
 //
 // A guest is told in the chat's lines, on its screen alone, whether the visit
 // moves its own story forward: on joining, once a host behind it catches up, and
-// on leaving.
+// on leaving. The host is told when a guest arrives. A line waits for the field to
+// be on screen: joining and leaving end while it is still black.
 #include "shared_story.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "battle_multipliers.h"
 #include "close_prompt.h"
+#include "dq9_scene.h"
 #include "io.h"
 #include "lang.h"
 #include "net/netplay_chat.h"
@@ -1008,18 +1011,77 @@ bool AheadOfHost() {
     return false;
 }
 
+// Whether the field is on screen, neither black nor fading, on both engines. Its
+// object starts with the screen fader (0x0203AEF0): engine A at +0x0C, B at
+// +0x18, each the brightness (f32), its target (s32) and the frames left (s32).
+bool FieldShows() {
+    const uint32_t field = dq9::FieldLoaded() ? dq9::FieldObject() : 0;
+    if (!field || dq9::FieldCutscene()) return false;
+    for (const uint32_t at : {field + 0x0Cu, field + 0x18u})
+        if (bus_read_u32(at + 4) != 0 ||
+            static_cast<int32_t>(bus_read_u32(at + 8)) > 0)
+            return false;
+    return true;
+}
+
+// Lines wait for the field to have shown for kSettled frames, or kLongest
+// frames in all, and then stay for kShowMs.
+constexpr int kSettled = 30, kLongest = 900;
+constexpr int64_t kShowMs = 20000;
+std::vector<const char*> g_to_tell;
+int g_shown_frames = 0, g_waited_frames = 0;
+
 // Tells this player, and nobody else, a text of [shared_story].
-void Tell(const char* key) {
+void Tell(const char* key) { g_to_tell.push_back(key); }
+
+void Say(const char* key) {
     const uint32_t language = dq9::TextLanguage();
     const std::string text = dq9::Tr("shared_story", key, language);
     NdsChatLine line;
     line.source = NdsChatSource::System;
+    line.show_ms = kShowMs;
     line.text = language == 6u
                     ? dq9::SjisToUtf8(text)
                     : dq9::DecodeText(
                           reinterpret_cast<const uint8_t*>(text.data()),
                           text.size());
+    std::fprintf(stderr, "[dq9-story] told: %s\n", key);
     nds_netplay_chat_push(line);
+}
+
+// Every frame: the lines waiting.
+void SayWaiting() {
+    if (g_to_tell.empty()) {
+        g_shown_frames = g_waited_frames = 0;
+        return;
+    }
+    g_shown_frames = FieldShows() ? g_shown_frames + 1 : 0;
+    if (g_shown_frames < kSettled && ++g_waited_frames < kLongest) return;
+    for (const char* key : g_to_tell) Say(key);
+    g_to_tell.clear();
+}
+
+// Every frame: tells a host that shares the story when a guest has arrived, one
+// that has been in the party for kSettled frames.
+void WatchGuests() {
+    static uint32_t known = 0;
+    static int frames = 0;
+    uint32_t guests = 0;
+    if (bus_read_u32(kSession) && !dq9::VisitingAnotherWorld()) {
+        for (uint32_t i = 1; i < kPartySlots; ++i) {
+            const uint32_t actor = bus_read_u32(kActors + 4 * i);
+            if (actor && !(bus_read_u16(actor) & kActorAlly)) guests |= 1u << i;
+        }
+    }
+    known &= guests;
+    if (guests == known) {
+        frames = 0;
+        return;
+    }
+    if (++frames < kSettled) return;
+    known = guests;
+    frames = 0;
+    if (dq9::SharedStorySetting()) Tell("guest_joined");
 }
 
 // On joining: whether the story will be kept, by the step the guest's own is
@@ -1162,6 +1224,8 @@ void dq9::AskSharedStory() {
 }
 
 void dq9::SharedStoryFrame() {
+    WatchGuests();
+    SayWaiting();
     if (!nds_bus_title_ram_contains(kRam)) return;
     if (bus_read_u32(kLeft)) bus_write_u32(kLeft, 0);
     if (!bus_read_u32(kSession)) {

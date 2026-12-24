@@ -262,6 +262,7 @@ joined_ahead = "Sei pi<`u> avanti dell'host nella storia. La tua non avanzer<`a>
 caught_up = "L'host ti ha raggiunto. Da qui avanzerete insieme nella storia."
 left = "La tua storia <`e> avanzata. Non dimenticare di salvare!"
 left_unchanged = "La tua storia non <`e> cambiata. Non dimenticare di salvare!"
+guest_joined = "<`E> arrivato un ospite. Se <`e> al tuo stesso punto della storia, avanzerete insieme."
 
 [shared_story_beta]
 warning = "La storia condivisa è ancora in beta: potrebbe non funzionare correttamente e corrompere il file di salvataggio."

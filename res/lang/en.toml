@@ -285,7 +285,8 @@ time_hm = "{h} h {m} min"
 time_ms = "{m} min {s} s"
 time_s = "{s} s"
 
-# Shared story, what a guest is told of its own story, in the chat's
+# Shared story, what a guest is told of its own story, and the host when
+# one arrives (guest_joined), in the chat's
 # lines (src/hooks/shared_story.cpp): at most 240 bytes of UTF-8.
 [shared_story]
 joined = "You'll progress through the story together."
@@ -294,6 +295,7 @@ joined_ahead = "You're further in the story than the host. Your own story won't 
 caught_up = "The host has caught up. You'll progress through the story together from here."
 left = "Your story has progressed. Don't forget to save!"
 left_unchanged = "Your story hasn't changed. Don't forget to save!"
+guest_joined = "A guest has joined. If they're at the same point in the story as you, you'll progress together."
 
 # The question before Shared story is turned on (src/hooks/shared_story.cpp),
 # in plain UTF-8 like [close]; it must fit a 256 x 192 screen.
