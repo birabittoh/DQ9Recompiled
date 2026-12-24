@@ -424,6 +424,18 @@ void outfit::ApplySettings(uint32_t field) {
         if (MarkStale(id)) QueueLoad(field, id);
 }
 
+void outfit::LooksChanged(uint32_t character) {
+    for (int id = 0; id < int(kParty); ++id) {
+        if (!character || CharacterRecord(id) != character) continue;
+        // As MarkStale, and the weapon and shield, which undo the body's size.
+        for (int part : {id, 12 * id + 19, 12 * id + 20, 12 * id + 21, 12 * id + 22, 12 * id + 23,
+                         12 * id + 25, 12 * id + 27, 12 * id + 28, 12 * id + 29}) {
+            const uint32_t object = SlotObject(part);
+            if (object) bus_write_u16(object + 2, 0xFFFFu);
+        }
+    }
+}
+
 // 0x021B38C8 entry (r0 = the task that loads a character's changed parts;
 // s16 +8 the character's slot).
 NDS_TITLE_HOOK void Dq9OutfitReload(uint32_t* r0) {

@@ -64,6 +64,7 @@
 #include <vector>
 
 #include "lang.h"
+#include "outfit_figures.h"
 #include "title_hooks.h"
 #include "vram.h"
 
@@ -161,6 +162,7 @@ bool g_editing = false;  // the editor task runs for it
 bool g_pop = false;      // its overlay pop is due, at the handler's return
 bool g_stats_pending = false;  // Yes sent the editor through its stat update
 uint32_t g_stats_r6 = 0;       // r6 before that
+uint32_t g_changed = 0;        // the party character Yes changed, to be drawn again
 // What the editor runs on for Patty's "Edit a Friend" row.
 enum class Friend { kNone, kCharacter, kRecord };
 struct FriendTarget {
@@ -1220,8 +1222,12 @@ NDS_TITLE_HOOK void Dq9AppearanceFadedOut(uint32_t* r7) {
 }
 
 // 0x0217EDE4, step 6: the editor gone, before the field's display comes
-// back: the field's texture memory and the managers' state are put back.
+// back: the field's texture memory and the managers' state are put back. The
+// field then loads the party's changed parts (0x0218F758): all of the edited
+// character's.
 NDS_TITLE_HOOK void Dq9AppearanceRestoreVram() {
+    outfit::LooksChanged(g_changed);
+    g_changed = 0;
     if (!g_vram.saved) return;
     g_vram.saved = false;
     for (uint32_t i = 0; i < kTexRegionCount; ++i) {
@@ -1369,6 +1375,7 @@ NDS_TITLE_HOOK bool Dq9AppearanceApply(uint32_t* r10, uint32_t* r6) {
         bus_write_u16(to + kLooksWidth, bus_read_u16(from + kLooksWidth));
         bus_write_u16(to + kLooksHeight, bus_read_u16(from + kLooksHeight));
         if (character) {
+            g_changed = character;
             const uint32_t flags = bus_read_u32(character + kCharacterFlags);
             bus_write_u32(character + kCharacterFlags,
                           (bits & 1u) ? flags | kFlagsFemale : flags & ~kFlagsFemale);
