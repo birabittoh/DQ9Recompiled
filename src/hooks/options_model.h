@@ -334,7 +334,7 @@ inline std::string CompanionText(const std::string& label) {
         {"Cloud save: checking", "cloud_checking"},
         {"Cloud save: up to date", "cloud_synced"},
         {"Cloud save: waiting to upload", "cloud_uploading"},
-        {"Load the newer save ({})", "cloud_newer"},
+        {"Load the cloud save ({})", "cloud_newer"},
         {"Press again: unsaved play is lost", "cloud_confirm"},
         {"Cloud save: playing on {}", "cloud_elsewhere"},
         {"Cloud save: off, the game is open twice", "cloud_locked"},

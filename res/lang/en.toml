@@ -233,7 +233,7 @@ cloud_off = "Cloud save: after pairing"
 cloud_checking = "Cloud save: checking"
 cloud_synced = "Cloud save: up to date"
 cloud_uploading = "Cloud save: waiting to upload"
-cloud_newer = "Load the newer save ({})"
+cloud_newer = "Load the cloud save ({})"
 cloud_confirm = "Press again: unsaved play is lost"
 cloud_elsewhere = "Cloud save: playing on {}"
 cloud_locked = "Cloud save: off, the game is open twice"
@@ -302,3 +302,17 @@ warning = "Shared story is still in beta: it may not work correctly and could co
 backup = "Back up your save first: choose Export save file in the main menu, or use the companion app's cloud save."
 turn_on = "Turn it on"
 keep_off = "Keep it off"
+
+# Which save to play, when the companion server has another one than this device
+# (src/hooks/companion.cpp), in plain UTF-8 like [close]; it must fit a
+# 256 x 192 screen. {} is a date and time.
+[cloud_save]
+newer = "There is a newer save in the cloud. Do you want to load it?"
+older = "The save in the cloud is older than the one on this device. Do you want to load it anyway?"
+found = "There is a save in the cloud. Do you want to load it?"
+cloud = "Cloud: {}"
+here = "Here: {}"
+restart = "Loading it restarts the game."
+load = "Load the cloud save"
+keep = "Keep this save"
+not_now = "Not now"

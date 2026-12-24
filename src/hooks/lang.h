@@ -17,6 +17,10 @@ constexpr uint32_t kGameTextLanguage = 0x020F33D8u + 5u;
 // Shift JIS text) once the Japanese fonts are loaded (ja_font.cpp).
 uint32_t TextLanguage();
 
+// Whether TextLanguage() is settled: the game has a language and its fonts are
+// loaded, which happens early in the boot.
+bool TextLanguageReady();
+
 // The title screen is still loading its menu text in a newly chosen
 // language (language.cpp): the main menu would show the old one.
 bool TitleTextPending();

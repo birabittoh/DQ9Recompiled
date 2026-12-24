@@ -38,9 +38,10 @@
 //   every player and only knows the original game's; what a game adds, the app
 //   has from that game, and the server never stores it. None: it is told so.
 // * Cloud save (the runner's nds_companion_save_*): the save goes into play
-//   when the leader reaches the field from the title (as for "played"), and a
-//   newer save from the server is installed (with a reset) only while the
-//   game is at the boot screens or the title, where nothing is lost.
+//   when the leader reaches the field from the title (as for "played"). When
+//   the server has another save the player is asked which one to play, only
+//   while the game is at the boot screens or the title, where the reset that
+//   follows loses nothing.
 // * Goal "played" (a per_day milestone of the pack): a save loaded, that is
 //   the leader on a field map for 3 s after the title, reported with the
 //   local day number. The server keeps one event a day and asks for a
@@ -64,9 +65,12 @@
 #include <string>
 #include <vector>
 
+#include "close_prompt.h"
 #include "companion.h"
 #include "dq9_scene.h"
 #include "io.h"
+#include "lang.h"
+#include "sjis.h"
 #include "title_hooks.h"
 #include "title_save.h"
 
@@ -469,11 +473,48 @@ void Tick() {
 }
 
 // Boot screens and title: no save in play, a reset loses nothing.
-bool AtTitle() { return bus_read_u8(kCtx + 4u) == 6u; }
+// Not before the question's language is known.
+bool AtTitle() { return bus_read_u8(kCtx + 4u) == 6u && dq9::TextLanguageReady(); }
+
+// "2026-12-24 15:04", local time.
+std::string SaveTime(int64_t at) {
+    const std::time_t time = static_cast<std::time_t>(at);
+    const std::tm* tm = std::localtime(&time);
+    char text[32] = "";
+    if (tm) std::strftime(text, sizeof text, "%Y-%m-%d %H:%M", tm);
+    return text;
+}
+
+// Which save to play, over the title (res/lang, [cloud_save]).
+void AskSave(const NdsCompanionOtherSave& save, NdsClosePrompt* prompt) {
+    const uint32_t language = dq9::TextLanguage();
+    const auto text = [language](const char* key) {
+        const std::string line = dq9::Tr("cloud_save", key, language);
+        return language == 6u ? dq9::SjisToUtf8(line) : line;
+    };
+    const auto dated = [&text](const char* key, const std::string& value) {
+        std::string line = text(key);
+        const size_t at = line.find("{}");
+        if (at != std::string::npos) line.replace(at, 2, value);
+        return line;
+    };
+    prompt->lines.push_back(text(!save.has_local ? "found" : save.older ? "older" : "newer"));
+    // The Japanese glyphs are taller: no room for empty lines.
+    if (language != 6u) prompt->lines.emplace_back();
+    if (save.cloud_at)
+        prompt->lines.push_back(dated("cloud", SaveTime(save.cloud_at)) +
+                                (save.device.empty() ? "" : " (" + save.device + ")"));
+    if (save.local_at) prompt->lines.push_back(dated("here", SaveTime(save.local_at)));
+    if (language != 6u) prompt->lines.emplace_back();
+    prompt->lines.push_back(text("restart"));
+    prompt->confirm = text("load");
+    prompt->cancel = text(save.has_local ? "keep" : "not_now");
+}
 
 const bool kRegistered = (nds_title_set_save_observer(OnSave),
                           nds_companion_set_tick(Tick),
-                          nds_companion_set_save_gate(AtTitle), true);
+                          nds_companion_set_save_gate(AtTitle),
+                          nds_companion_set_save_prompter(AskSave), true);
 
 }  // namespace
 

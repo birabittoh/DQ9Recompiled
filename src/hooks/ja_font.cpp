@@ -539,6 +539,9 @@ namespace dq9 {
 uint32_t TextLanguage() {
     return g_ja_fonts ? 6u : bus_read_u8(kGameTextLanguage);
 }
+bool TextLanguageReady() {
+    return bus_read_u8(kGameTextLanguage) != 0u && bus_read_u32(kBitmapTable + 4u) != 0u;
+}
 }  // namespace dq9
 
 // After the game loads its fonts (0x02042954, before its last call): adds
