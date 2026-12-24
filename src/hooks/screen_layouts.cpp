@@ -41,8 +41,9 @@
 // bottom in the middle.
 //
 // While the party uses one of the abilities the quests' scrolls give (the
-// last of each skill line: Gigagash, Big Banga...), all of that fades out and
-// comes back when the animation is over (ScrollAbilityPlaying).
+// last of each skill line: Gigagash, Big Banga...) or a Co-op de Grace, all of
+// that fades out and comes back when the animation is over
+// (ShowcaseActionPlaying).
 //
 // The panels come from the battle's panel manager, ctrl+14176 (ov000
 // 0x02160F08), ctrl being *(*(*(0x020F33D8) + 0x3718) + 1708) (as ov000
@@ -416,8 +417,8 @@ uint32_t BattleCtrl(uint32_t size) {
 }
 
 // The action ids of the abilities given by the scrolls (the 0-point entry of
-// each skill line; the other lines' are passive).
-bool ScrollAbility(uint32_t action) {
+// each skill line; the other lines' are passive), and of the Co-op de Graces.
+bool ShowcaseAction(uint32_t action) {
     switch (action) {
         case 68:   // Gigagash
         case 74:   // Lightning Storm
@@ -438,20 +439,27 @@ bool ScrollAbility(uint32_t action) {
         case 196:  // Gritty Ditty
         case 479:  // Gold Rush
         case 533:  // Twocus Pocus
+        // Co-op de Graces
+        case 517:  // Quadraslash
+        case 522:  // Electro Light
+        case 523:  // Omnipotense
+        case 524:  // Haulellujah
+        case 525:  // Soul Asylum
+        case 530:  // Cast Away
             return true;
         default:
             return false;
     }
 }
 
-// Whether a party member's scroll ability is being played. Overlay 25 plays
+// Whether a party member's ShowcaseAction is being played. Overlay 25 plays
 // the round's actions one by one (0x021DB090), ctrl+3756 being the step: 1
 // between actions, 4 loading the action's script, 2 and 6 getting ready, 3
 // running it until everyone is still again (0x021DC590), 5 without a script.
 // The action's record is the one at ctrl+30476, or else number ctrl+21976 of
 // the 40-byte ones at *(ctrl+668)+33308 (0x02160F20): u16 the action id, +16
 // who acts, whose u16 +32 is the actor id (0..3 the party).
-bool ScrollAbilityPlaying() {
+bool ShowcaseActionPlaying() {
     constexpr uint32_t kActionSlot = 3;
     constexpr int kActionOverlay = 25;
     constexpr uint32_t kStep = 3756, kFirstStep = 2, kLastStep = 6;
@@ -471,15 +479,15 @@ bool ScrollAbilityPlaying() {
         record = round + kRecords + index * kRecordSize;
     }
     if (!InMainRam(record, kRecordSize)) return false;
-    if (!ScrollAbility(bus_read_u16(record))) return false;
+    if (!ShowcaseAction(bus_read_u16(record))) return false;
     const uint32_t source = bus_read_u32(record + 16);
     return InMainRam(source, 34) && bus_read_u16(source + 32) <= 3;
 }
 
 std::atomic<bool> g_hide_hud_at_swap{false};
 
-// How much of the battle's panels to show, 0..255: fades out while a scroll
-// ability plays and back in after it. Once per presented frame, on the
+// How much of the battle's panels to show, 0..255: fades out while a
+// ShowcaseAction plays and back in after it. Once per presented frame, on the
 // frontend thread.
 uint32_t HudShown() {
     using Clock = std::chrono::steady_clock;
@@ -993,7 +1001,7 @@ void SampleScreenLayout() {
         g_wide_at_swap.store(wide, std::memory_order_relaxed);
     }
     const BattleHud hud = battle ? ReadBattleHud() : BattleHud{};
-    g_hide_hud_at_swap.store(battle && !hud.tall && ScrollAbilityPlaying(),
+    g_hide_hud_at_swap.store(battle && !hud.tall && ShowcaseActionPlaying(),
                              std::memory_order_relaxed);
     std::lock_guard<std::mutex> lock(g_hud_mutex);
     g_hud = hud;
