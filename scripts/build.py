@@ -6,6 +6,7 @@ ndsrecomp's runner in build-runner/) with the per-platform flags each needs,
 then copies the runner to the repo root as DQ9Recompiled[.exe].
 """
 import argparse
+import contextlib
 import hashlib
 import os
 import platform
@@ -126,31 +127,60 @@ def cmake_path(path):
     return os.path.abspath(path).replace("\\", "/")
 
 
-def apply_recomp_net_patches():
-    """Applies patches/recomp-net-*.patch to the recomp-net submodule.
+def recomp_net_git(*args):
+    return subprocess.run(["git", "-C", RECOMP_NET_DIR, *args], capture_output=True)
 
-    Changes we need from recomp-net that it does not have yet. A patch that
-    is already in the tree (a rerun, or a recomp-net that has the change) is
-    skipped, so this is safe on every build.
+
+@contextlib.contextmanager
+def recomp_net_patches():
+    """Has patches/recomp-net-*.patch in the recomp-net submodule meanwhile.
+
+    Changes we need from recomp-net that it does not have yet. They are taken
+    out again at the end, even of a failed build, so the submodule stays clean.
+    One left in the tree by an interrupted build is taken out too; one that
+    recomp-net's own commit has is skipped.
     """
-    patch_dir = "patches"
-    if not os.path.isdir(patch_dir):
-        return
-    for name in sorted(os.listdir(patch_dir)):
-        if not (name.startswith("recomp-net-") and name.endswith(".patch")):
-            continue
-        patch = os.path.abspath(os.path.join(patch_dir, name))
-        already = subprocess.run(
-            ["git", "-C", RECOMP_NET_DIR, "apply", "--check", "--reverse", patch],
-            capture_output=True).returncode == 0
-        if already:
-            continue
-        applied = subprocess.run(
-            ["git", "-C", RECOMP_NET_DIR, "apply", patch], capture_output=True)
-        if applied.returncode != 0:
-            die(f"{name} does not apply to {RECOMP_NET_DIR}/: "
-                f"{applied.stderr.decode(errors='replace').strip()}")
-        print(f"applied {name} to {RECOMP_NET_DIR}/")
+    applied = []  # (name, patch, {file: its times before})
+    try:
+        patches = sorted(os.listdir("patches")) if os.path.isdir("patches") else []
+        for name in patches:
+            if not (name.startswith("recomp-net-") and name.endswith(".patch")):
+                continue
+            patch = os.path.abspath(os.path.join("patches", name))
+            files = [line.split("\t")[2] for line in
+                     recomp_net_git("apply", "--numstat", patch).stdout.decode().splitlines()]
+            times = {}
+            for path in (os.path.join(RECOMP_NET_DIR, file) for file in files):
+                if os.path.exists(path):
+                    st = os.stat(path)
+                    times[path] = (st.st_atime_ns, st.st_mtime_ns)
+            if recomp_net_git("apply", "--check", "--reverse", patch).returncode == 0:
+                if recomp_net_git("diff", "--quiet", "HEAD", "--", *files).returncode != 0:
+                    applied.append((name, patch, times))
+                continue
+            result = recomp_net_git("apply", patch)
+            if result.returncode != 0:
+                die(f"{name} does not apply to {RECOMP_NET_DIR}/: "
+                    f"{result.stderr.decode(errors='replace').strip()}")
+            applied.append((name, patch, times))
+            print(f"applied {name} to {RECOMP_NET_DIR}/")
+            # As old as the newer of the file and the patch, so that only a
+            # change to either compiles it again.
+            patch_time = os.stat(patch).st_mtime_ns
+            for path, (atime, mtime) in times.items():
+                os.utime(path, ns=(atime, max(mtime, patch_time)))
+        yield
+    finally:
+        for name, patch, times in reversed(applied):
+            result = recomp_net_git("apply", "--reverse", patch)
+            if result.returncode != 0:
+                print(f"warning: {name} could not be taken out of {RECOMP_NET_DIR}/: "
+                      f"{result.stderr.decode(errors='replace').strip()}", file=sys.stderr)
+                continue
+            for path, ns in times.items():
+                if os.path.exists(path):
+                    os.utime(path, ns=ns)
+            print(f"took {name} out of {RECOMP_NET_DIR}/")
 
 
 def check_deps():
@@ -601,9 +631,6 @@ def main():
     if not all(os.path.exists(path) for path in submodules):
         die("submodules missing: run `git submodule update --init --recursive`")
 
-    if args.online and not args.recomp_net:
-        apply_recomp_net_patches()
-
     check_deps()
     compilers = find_clang()
 
@@ -624,7 +651,9 @@ def main():
         die("generated/recomp missing: run without --runner-only first")
 
     write_ja_plan_inc()
-    build_runner(args, compilers)
+    patched = args.online and not args.recomp_net
+    with recomp_net_patches() if patched else contextlib.nullcontext():
+        build_runner(args, compilers)
 
 
 if __name__ == "__main__":
