@@ -8,6 +8,37 @@
 # the window's word wrap: lines are broken by hand. Records left out keep
 # YDQP's English.
 
+# Numbered NPCs use "kind,condition words" rather than a single ID.
+# The star matches phases of one location, never other locations.
+["data/scenario/D16*.gp2::003.bin"]
+"1,1,99,192" = 'ロープを　おろしますか？<YESNO><YES><END>\n<NO><END>'
+
+["data/scenario/X04*.gp2::101.bin"]
+"1,1,99,192" = 'とびらは　かたく　閉ざされている！<END>'
+
+["data/scenario/S07*.gp2::225.bin"]
+"1,6,6,1,16" = '「オレも　いっしょに　戦いたいんだが\n　こんな　すがたじゃあ　どうにもな……。<PAGE>「もうすこし　頭に血がのぼるのを\n　おさえてりゃ　生きて　みんなと\n　反乱を　起こせたのになあ。<END>'
+
+# International-only dialogue for the unnumbered quest in D14.
+# Preserve the original accept, decline and full-log branches.
+["data/scenario/D14*.gp2::101.bin"]
+"2,167,3,192" = '「…………。<END>'
+"2,167,3,16" = '「やあ　私は　エルシオン学院の\n　アーリー博士。伝説の竜　グレイナルを\n　研究するために　やってきたのだ。<PAGE>//アーリー博士// だが　来るのが　遅すぎたようだ。\nグレイナルは　もう　この世には\nいないそうだね。ああ　私の夢が……。<PAGE>//アーリー博士// せめて　この　あこがれの気持ちを\n天にいる　グレイナルに　伝えたい！<PAGE>//アーリー博士// 旅の人よ。私が　ほった　この竜の像を\nグレイナルのすみかが　あった\nドミール火山の山頂に　置いてほしい。<PAGE>//アーリー博士// ただし　この像は　こわれやすい。\nルーラを使ったり　魔物におそわれたり\nしたら　こわれてしまうぞ。<PAGE>//アーリー博士// けわしい道のりに　なるだろうが\n引き受けて　くれないかね？<PAGE><QUEST=167>クエストを　たのまれました。\n引き受けますか？<UKEYAME><YAME></QUEST>//アーリー博士// そ　そうか……。<PAGE>//アーリー博士// この思いは　届かぬのか……。\nむりなことを　たのんで　すまなかった。<END><UKE>//アーリー博士// おお　ありがたい！　もし　こわれても\nかわりの像がある。また　来てくれたまえ。<PAGE><LEADER>は　アーリー博士から\nグレイナルの像を　受け取った！<PAGE><QUEST_SE>クエスト『竜にささげる石像』を\n受けました。<END>'
+"2,167,3,193" = '//アーリー博士// あこがれを……いや　この尊敬の気持ちを\nどうしても　グレイナルに　伝えたい！<PAGE>//アーリー博士// 旅の人よ。もう一度　この像を\nドミール火山の山頂へ　届けてくれないか？<PAGE><QUEST=167>クエストを　たのまれました。\n引き受けますか？<UKEYAME><YAME></QUEST>//アーリー博士// そ　そうか……。<PAGE>//アーリー博士// この思いは　届かぬのか……。\nむりなことを　たのんで　すまなかった。<END><UKE>//アーリー博士// おお　ありがたい！　もし　こわれても\nかわりの像がある。また　来てくれたまえ。<PAGE><LEADER>は　アーリー博士から\nグレイナルの像を　受け取った！<PAGE><QUEST_SE>クエスト『竜にささげる石像』を\n受けました。<END>'
+"2,167,0,194" = '「やあ　私は　エルシオン学院の\n　アーリー博士。伝説の竜　グレイナルを\n　研究するために　やってきたのだ。<PAGE>//アーリー博士// だが　グレイナルは　もう　この世には\nいないそうだね。せめて　この思いを\n天にいる　グレイナルに　伝えたい！<PAGE>//アーリー博士// 私が　ほった　この竜の像を\nグレイナルのすみかが　あった\nドミール火山の山頂に　置いてほしい。<PAGE>//アーリー博士// ルーラを使ったり　魔物におそわれたり\nしたら　像は　こわれてしまうぞ。\nそれでも　引き受けて　くれないかね？<PAGE><QUEST=167>クエストを　たのまれました。\n引き受けますか？<UKEYAME><YAME></QUEST>//アーリー博士// そ　そうか……。<PAGE>//アーリー博士// この思いは　届かぬのか……。\nむりなことを　たのんで　すまなかった。<END><UKE>//アーリー博士// おや　ほかの人からの　たのまれごとで\n手いっぱいのようだね。<PAGE>//アーリー博士// 先に　ほかのクエストを　すませてから\nまた　来てくれたまえ。<END>'
+"2,167,0,195" = '//アーリー博士// あこがれを……いや　この尊敬の気持ちを\nどうしても　グレイナルに　伝えたい！<PAGE>//アーリー博士// 旅の人よ。もう一度　この像を\nドミール火山の山頂へ　届けてくれないか？<PAGE><QUEST=167>クエストを　たのまれました。\n引き受けますか？<UKEYAME><YAME></QUEST>//アーリー博士// そ　そうか……。<PAGE>//アーリー博士// この思いは　届かぬのか……。\nむりなことを　たのんで　すまなかった。<END><UKE>//アーリー博士// おや　ほかの人からの　たのまれごとで\n手いっぱいのようだね。<PAGE>//アーリー博士// 先に　ほかのクエストを　すませてから\nまた　来てくれたまえ。<END>'
+"2,167,0,192" = '<QUEST=167>//アーリー博士// …………。<END>'
+"2,167,0,193" = '<QUEST=167>//アーリー博士// グレイナルのすみかが　あった\nドミール火山の山頂に　その像を\n置いてきて　くれたまえ。<PAGE>//アーリー博士// 魔物におそわれたり　ルーラを使ったり\nすると　像は　こわれてしまうぞ。<PAGE>//アーリー博士// かわりの像はあるが　そのときは\nまた　登りなおしだぞ。<END>'
+"2,167,0,16" = '<QUEST=167>//アーリー博士// おや　どうしたね？\nああ　像が　こわれてしまったのか。<PAGE>//アーリー博士// なあに　かわりは　いくらでもある。\nさあ　これで　もう一度　たのむよ！<PAGE><LEADER>は　アーリー博士から\nグレイナルの像を　受け取った！<PAGE>//アーリー博士// けわしい道だが　キミなら　できる！\n気をつけてな！<END>'
+"2,167,2,192" = '//アーリー博士// …………。<END>'
+"2,167,2,16" = '//アーリー博士// この　感謝の気持ちを　どうしても\nグレイナルに　伝えたいのだ！<PAGE>//アーリー博士// 旅の人よ。もう一度　この像を\nドミール火山の山頂へ　届けてくれないか？<END>'
+
+["data/evspt_lv5/ev28710.gp2::ev28710.bin"]
+101 = '//呪幻師シャルマナ// ほう！　自分の倍もある　このわらわに\nいどむとは　いい度胸じゃな！'
+102 = '//呪幻師シャルマナ// ほほう……におうぞ！\nおぬし　ただの人間ではないな。'
+103 = '//呪幻師シャルマナ// グオオオッ！　おぬしのような者の肉は\nさぞかし　うまかろうなあ！'
+104 = '//呪幻師シャルマナ// グオオオッ！　もう　ガマンできん！\nおぬしの肉を　ひとかけらも残さず\n食らいつくしてくれるわ！'
+
 # Battle: the encounter, fleeing, surprise attacks (YDQJ overlay 26).
 ["data/bin/strbtl.gp2::strbtl.nat"]
 0x00 = 'イベント終了を　待っています。<ADD>'
@@ -30,6 +61,7 @@
 # Standard strings: vocations (one letter, as YDQJ's icons), states, the
 # menus, the battle commands (YDQJ overlay 0), field messages.
 ["data/bin/strstd.gp2::strstd.nat"]
+0x00 = 'ナイン'
 0x01 = '戦'
 0x02 = '僧'
 0x03 = '魔'
@@ -42,6 +74,7 @@
 0x0A = '賢'
 0x0B = 'ス'
 0x0C = 'レ'
+0x0D = '守'
 0x0E = 'しに'
 0x0F = 'どく'
 0x10 = 'のろい'
@@ -140,14 +173,106 @@
 
 # Who would change vocation: the target (as in Italian).
 ["data/bin/menu/str_dam.gp2::str_dam.nat"]
+0x12 = { "<str_1>" = "<TARGET>" }
 0x1F = { "<str_1>" = "<TARGET>" }
 
 ["data/bin/menu/str_tm.gp2::str_tm.nat"]
+0x2377 = '<TARGET>は\nうけとらなかった。'
+0x7545 = 'とっていない　お宝が\nあと<val_2>個　ありそうだ！'
+0x7969 = { "<str_1>" = "<ACTOR>" }
+0x79AF = { "<str_1>" = "<ACTOR>" }
+0x79E1 = { "<str_1>" = "<ACTOR>" }
+0x79B9 = 'プルプルしている……。'
+0x79C3 = { "<str_2>" = "<SGL_I_NAME>" }
+0x79CD = { "<str_2>" = "<SGL_I_NAME>" }
+0x05DC = 'そうび'
+0x1005 = 'のこりポイント'
 0x233A = 'しかし　なにも　おきなかった。<ST=<val_10>,0>'
+0x23F0 = 'どうぐを　わたしますか？'
 0x754D = { "<str_1>" = "<ACTOR>" }
+
+# These actions have no corresponding name argument in the PAL format.
+# Keep the multiplier and the automatic page advance in the loot messages.
+["data/prm/actmsg.gp2::actmsg.nat"]
+0x1BF = { "[TARGET]" = "まもの" }
+0x1C0 = { "[TARGET]" = "まもの" }
+0x1C5 = 'ミラクルゾーンが　とけた！'
+0x208 = { "[ACTER]" = "<ACTOR>" }
+0x223 = 'なかま全員が　ＭＰを　消費せずに\n呪文を　使えるように　なった！'
+0x224 = { "[TARGET]" = "まもの" }
+0x225 = { "[TARGET]" = "まもの" }
+0x24A = { "[TARGET]" = "まもの" }
+0x266 = { "[TARGET]" = "まもの" }
+0x267 = { "[TARGET]" = "まもの" }
+0x268 = { "[TARGET]" = "まもの" }
+0x269 = { "[TARGET]" = "まもの" }
+0x26D = '<IF_TARGET_SING><TARGET>には<ELSE_TARGET_PLR>なかまたちには<ENDIF_TARGET>\nきかなかった！'
+0x26E = '<ACTOR>は\nつえを　高く　かかげた！'
+
+["data/bin/menu/str_ii.gp2::str_ii.nat"]
+0x29 = 'まだ　作っていない。'
+0x2A = 'ちいさなメダル'
+
+["data/bin/menu/str_glm.gp2::str_glm.nat"]
+0x0E = '<N=2>やめる</N>'
+0x0F = '1月'
+0x10 = '2月'
+0x11 = '3月'
+0x12 = '4月'
+0x13 = '5月'
+0x14 = '6月'
+0x15 = '7月'
+0x16 = '8月'
+0x17 = '9月'
+0x18 = '10月'
+0x19 = '11月'
+0x1A = '12月'
+
+["data/bin/menu/str_fms.gp2::str_fms.bin"]
+0x64 = 'すれちがい通信中です。\nＤＳを　とじても　かまいません。'
+0x65 = 'すれちがい通信を　やめて\nリッカの宿屋に　もどりますか？<YESNO>'
+0xC8 = 'サマルトリアの王子'
+0xC9 = 'ムーンブルクの王女'
+
+["data/bin/profstr.gp2::profstr.bin"]
+0x14 = '1月'
+0x15 = '2月'
+0x16 = '3月'
+0x17 = '4月'
+0x18 = '5月'
+0x19 = '6月'
+0x1A = '7月'
+0x1B = '8月'
+0x1C = '9月'
+0x1D = '10月'
+0x1E = '11月'
+0x1F = '12月'
+0x20 = 'ひみつ'
+0x28 = '日'
+0x29 = '月'
+0x2A = '年'
+
+["data/bin/menu/tm_st.gp2::tm_st.bin"]
+0x46 = '竜王の地図'
+0x47 = 'シドーの地図'
+0x48 = 'バラモスの地図'
+0x49 = 'ゾーマの地図'
+0x4A = 'デスピサロの地図'
+0x4B = 'エスタークの地図'
+0x4C = 'ミルドラースの地図'
+0x4D = 'ムドーの地図'
+0x4E = 'デスタムーアの地図'
+0x4F = 'ダークドレアムの地図'
+0x50 = 'オルゴ・デミーラの地図'
+0x51 = 'ドルマゲスの地図'
+0x52 = 'ラプソーンの地図'
 
 # Captain Max Meddlin: the medals the player brought.
 ["data/bin/menu/str_mdl.gp2::str_mdl.bin"]
+0x33 = { "<str_1>" = "<HERO>" }
+0x3D = { "<str_1>" = "<HERO>" }
+0x3F = { "<str_1>" = "<HERO>" }
+0x97 = { "<str_1>" = "<HERO>" }
 0x20 = { "<str_1>" = "<HERO>" }
 0x32 = { "<str_1>" = "<HERO>" }
 0x78 = { "<str_1>" = "<HERO>" }
@@ -169,10 +294,74 @@
 ["data/menu/str_mate.gp2::str_mate.bin"]
 0x23 = '%02d'
 
+# str_getskl.bin contains complete messages per unlock. Compose the
+# variable cases using PAL's actor, skill, weapon, stat and amount slots.
+["data/prm/str_gskl.gp2::str_gskl.bin"]
+0x01 = '<ACTOR>は\n<str_2>を　おぼえた！'
+0x02 = '<ACTOR>の　<str_2>装備時の\n<str_3>が　<val_1>　増えた！'
+0x03 = '<ACTOR>は　<str_2>での攻撃時\n会心のいちげきが　出やすくなった！'
+0x04 = '<ACTOR>の\n<str_2>が　<val_1>　増えた！'
+0x05 = '<ACTOR>は　すべての職業で\n<str_2>が　装備可能になった！'
+0x0E = '<ACTOR>は　<str_2>装備時\n敵の攻撃を　かわしやすくなった！'
+0x10 = '<ACTOR>の　素手の時の\n<str_2>が　<val_1>　増えた！'
+0x65 = '剣'
+0x66 = 'ヤリ'
+0x67 = '短剣'
+0x68 = '杖'
+0x69 = 'ムチ'
+0x6A = '棍'
+0x6B = 'ツメ'
+0x6C = '扇'
+0x6D = 'オノ'
+0x6E = 'ハンマー'
+0x6F = 'ブーメラン'
+0x70 = '弓'
+0x71 = '盾'
+0x72 = '素手'
+0xCA = '攻撃力'
+0xCE = 'ちから'
+0xCF = 'みのまもり'
+0xD0 = 'すばやさ'
+0xD1 = 'きようさ'
+0xD2 = 'みりょく'
+0xD3 = '最大ＨＰ'
+0xD4 = '最大ＭＰ'
+0xD5 = 'ＭＰ吸収率'
+0xD6 = 'みかわし率'
+0xD7 = '回復魔力'
+0xD8 = '攻撃魔力'
+
+# Overlay 13 measures and centers the title itself (02185448).
+["data/bin/menu/str_su.gp2::str_su.nat"]
+0x2718 = 'スキルふりわけ'
+
+# JP draws the date numerically. PAL requests a month name by ID.
+["data/bin/menu/str_que.gp2::str_que.nat"]
+0x05 = '1月'
+0x06 = '2月'
+0x07 = '3月'
+0x08 = '4月'
+0x09 = '5月'
+0x0A = '6月'
+0x0B = '7月'
+0x0C = '8月'
+0x0D = '9月'
+0x0E = '10月'
+0x0F = '11月'
+0x10 = '12月'
+
 # Battle results. 0x32-0x34 are YDQP's own lines for a group of different
 # monsters (YDQJ names it まもののむれ in code); 0x01-0x03 add YDQJ's たち
 # for several of one kind.
 ["data/bin/str_bres.gp2::str_bres.bin"]
+# Overlay 23 passes no name to sprintf (021F0814, 021EFC0C).
+# The monster is bound later, before the message tags are expanded.
+0x1A = 'なかま全員が　それぞれ\nけいけんちを　かくとく！<ADD>'
+0x1D = '<SGL_M_NAME>は\n成長の限界に　たっしている！<ADD>'
+0x27 = '<HERO>が　<TARGET>と\n話し終わるのを　待っています。<ADD>'
+0x28 = 'デスタムーア'
+0x29 = '<SGL_M_NAME>から\n<SGL_I_NAME>を　ぬすんだ！'
+0x2A = '<SGL_M_NAME>から\n<SGL_I_NAME>を　ぬすんだ！'
 0x01 = '<IF_TARGET_SING><SGL_M_NAME><ELSE_TARGET_PLR><SGL_M_NAME>たち<ENDIF_TARGET>を　やっつけた！'
 0x02 = '<IF_TARGET_SING><SGL_M_NAME><ELSE_TARGET_PLR><SGL_M_NAME>たち<ENDIF_TARGET>は\nいなくなった！'
 0x03 = '<IF_TARGET_SING><SGL_M_NAME><ELSE_TARGET_PLR><SGL_M_NAME>たち<ENDIF_TARGET>は　にげだした！'
@@ -209,3 +398,67 @@
 0x0C = '<val_1>'
 ["data/scenario/str_ch6.gp2::str_ch6.nat"]
 0x0C = '<val_1>'
+
+# In PAL the eighth church has no Save command.
+["data/scenario/str_ch7.gp2::str_ch7.nat"]
+0x00 = ''
+0x0C = '<val_1>'
+
+["data/bin/menu/bm_tuyo.gp2::bm_tuyo.bin"]
+0x00 = '：おとこ'
+0x01 = '：おんな'
+0x02 = 'Lv.'
+0x03 = 'せんし'
+0x04 = 'そうりょ'
+0x05 = 'まほうつかい'
+0x06 = 'ぶとうか'
+0x07 = 'とうぞく'
+0x08 = 'たびげいにん'
+0x09 = 'バトルマスター'
+0x0A = 'まほうせんし'
+0x0B = 'パラディン'
+0x0C = 'けんじゃ'
+0x0D = 'スーパースター'
+0x0E = 'レンジャー'
+0x0F = 'けいけんち'
+0x10 = '<val_1>'
+0x11 = 'ちから<W=40>'
+
+["data/bin/menu/str_ark.gp2::str_ark.nat"]
+0xC8 = { "<str_1>" = "<LEADER>" }
+
+["data/bin/menu/str_rki.gp2::str_rki.nat"]
+0x64 = { "<str_1>" = "<LEADER>" }
+
+["data/bin/menu/str_rkm.gp2::str_rkm.nat"]
+0x0C = { "<str_1>" = "<LEADER>" }
+0x3A = { "<str_1>" = "<LEADER>" }
+0x46 = { "<str_1>" = "<TARGET>" }
+
+["data/bin/menu/str_ex2.gp2::str_ex2.nat"]
+0x02 = 'まものたちは\nこちらのようすを　うかがっている！'
+0x03 = 'まものたちは\nこうげきに　そなえている。'
+0x3F = 'まものたちは\nおどろき　とまどっている！'
+
+["data/bin/menu/str_s00.gp2::str_s00.nat"]
+0x11 = { "<str_2>" = "<SGL_I_NAME>" }
+0x2E = { "<str_2>" = "<SGL_I_NAME>" }
+
+["data/bin/menu/str_s01.gp2::str_s01.nat"]
+0x11 = { "<str_2>" = "<SGL_I_NAME>" }
+0x2E = { "<str_2>" = "<SGL_I_NAME>" }
+
+["data/bin/menu/str_s02.gp2::str_s02.nat"]
+0x11 = { "<str_2>" = "<SGL_I_NAME>" }
+0x2E = { "<str_2>" = "<SGL_I_NAME>" }
+
+["data/bin/menu/str_s03.gp2::str_s03.nat"]
+0x11 = { "<str_2>" = "<SGL_I_NAME>" }
+0x2E = { "<str_2>" = "<SGL_I_NAME>" }
+
+["data/bin/menu/str_s04.gp2::str_s04.nat"]
+0x11 = { "<str_2>" = "<SGL_I_NAME>" }
+0x2E = { "<str_2>" = "<SGL_I_NAME>" }
+
+["data/menu/str_da12.gp2::str_da12.bin"]
+0x70 = '<PAGE>エラーが発生したため、\nＷｉ－Ｆｉコネクションの機能を\n使用できません。<PAGE>電源を切って　やり直してください。'

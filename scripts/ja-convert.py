@@ -221,6 +221,14 @@ FILE_NAME = re.compile(rb"[A-Za-z0-9_/<>%.\-]+\.[A-Za-z0-9]{2,5}")
 # the model and the plural.
 MODEL_ID = re.compile(rb"[a-z][0-9]{3}[a-z]?")
 
+# Generic map names for the extra location IDs in PAL.
+MAP_LABELS = {b"Grotto": "宝の地図の洞くつ".encode("cp932"),
+              b"Ocean": "海".encode("cp932"), b"None": "なし".encode("cp932")}
+
+# (record kind, text column) for six-word records matched by ID.
+TEXT_BY_ID = {"data/prm/sklname.gp2::sklname.bin": (102, 1),
+              "data/bin/ttldata.gp2::ttldata.bin": (103, 5)}
+
 # Records whose text stays PAL's, by unit and record id (the first
 # argument): the name entry's rows (0x4268..0x4274, the Japanese release's
 # kana grid, which YDQP's code does not read; keyboard_*.bin below is the
@@ -228,7 +236,17 @@ MODEL_ID = re.compile(rb"[a-z][0-9]{3}[a-z]?")
 # (0x4E20..) are YDQJ's: names are stored one byte per glyph, and the
 # runner's Japanese font gives the kana indices below 256
 # (src/hooks/ja_font.cpp).
+# Language-dependent packed words also differ across translations.
+# Exclude them from pool writes, even when zero is a valid string offset.
+PACKED_WORDS = {
+    f"data/prm/{name}.gp2::{name}.nat": (argc, column)
+    for name, argc, column in (("actdt_a", 15, 14), ("actdt_b", 15, 14),
+                               ("item_tmn", 4, 2), ("itemname", 4, 2),
+                               ("mon_data", 7, 6), ("mon_list", 8, 3))
+}
+
 KEEP_PAL_RECORDS = {
+    "data/bin/menu/bm_tuyo.gp2::bm_tuyo.bin": lambda rid: 29 <= rid <= 38,
     "data/bin/menu/str_cm.gp2::str_cm.nat":
         lambda rid: 0x4268 <= rid <= 0x4274 or 0x4A38 <= rid < 0x4E20,
 }
@@ -256,8 +274,32 @@ def load_ja_strings(path=JA_STRINGS_FILE):
         if isinstance(v, dict):
             return {a.encode("cp932"): b.encode("cp932") for a, b in v.items()}
         return v.encode("cp932")
-    return {unit: {int(k, 0): value(v) for k, v in lines.items()}
+    # NPCs share their first word across many conversations. Match the
+    # record kind and all the condition words, excluding the pool offset.
+    def key(k):
+        return tuple(map(int, k.split(","))) if "," in k else int(k, 0)
+
+    return {unit: {key(k): value(v) for k, v in lines.items()}
             for unit, lines in units.items()}
+
+
+def choices(line):
+    """Ordered branches consumed by the PAL dialogue interpreter."""
+    line = re.sub(rb"<QUEST=0*(\d+)>", rb"<QUEST=\1>", line)
+    return re.findall(rb"<(?:YESNO|YES|NO|UKEYAME|UKE|YAME|QUEST=\d+|QUEST_SE|CANCEL)>", line)
+
+
+# (map, NPC, PAL kind and conditions) -> (JP map phase, NPC, JP key).
+# Never look up these moved lines by their record number alone.
+SCENE_LINES = {
+    ("D04", "029.bin", (4, 4, 4, 193)): ("D04D0", "029", (4, 4, 4, 16)),
+    ("M09", "012.bin", (4, 1, 99, 80)): ("M09Q0", "012", (4, 1, 99, 0)),
+    ("M12", "107.bin", (2, 176, 0, 195)): ("M12Q0", "107", (2, 176, 0, 16)),
+    ("M13", "035.bin", (4, 3, 3, 65)): ("M13L0", "002", (1, 3, 3, 199)),
+    ("M13", "035.bin", (4, 3, 3, 66)): ("M13L0", "002", (1, 4, 5, 196)),
+    ("M13", "035.bin", (4, 3, 5, 16)): ("M13L0", "002", (1, 4, 5, 196)),
+    ("X03", "006.bin", (4, 1, 99, 1)): ("X03Q0", "006", (4, 1, 99, 0)),
+}
 
 
 class Text:
@@ -268,6 +310,7 @@ class Text:
         self.unit = unit
         self.langs = langs  # {lang: PAL ref}
         self.ref = ref      # the JP counterpart (ja-map ref) or None
+        self.scene = jm.SCENE_UNIT.fullmatch(unit)
 
     def jp_strings(self, tables, en):
         """Per PAL record (in order), the JP strings of its string
@@ -288,6 +331,21 @@ class Text:
         n = len(en.records)
         if jt is None:
             return spos, [None] * n
+        if self.unit == "data/prm/skl_art.gp2::skl_art.nat":
+            # Singular and plural share a name. Word 2 is grammar flags,
+            # word 3 is the ID in actname.nat.
+            spos[0, 4] = {0, 1}
+            names = {a[0]: loc(jt, ref, a[1]) for _, _, a in jt.records}
+            return spos, [[names.get(a[3])] for _, _, a in en.records]
+        # Match by ID: skills have a JP suffix offset in place of a PAL
+        # flag, and accolades have two language-specific sort ranks.
+        # The latter are integers even when they resemble string offsets.
+        if self.unit in TEXT_BY_ID:
+            kind, column = TEXT_BY_ID[self.unit]
+            spos[kind, 6] = {column}
+            strings = {a[0]: loc(jt, ref, a[column]) for k, _, a in jt.records if k == kind}
+            return spos, [[strings.get(a[0])] if k == kind else None
+                          for k, _, a in en.records]
         if isinstance(en, jm.NatView) and isinstance(jt, jm.NatView) and \
                 en.nat.record_size != jt.nat.record_size:
             return spos, self.restructured(en, jt, spos, lambda o: loc(jt, ref, o))
@@ -300,12 +358,48 @@ class Text:
             return spos, [[by_id[r[0]]] if r[0] in by_id else None
                           for r in en.nat.records]
         own = dict(jm.record_keys(jt, spos))
-        chain = None
+        if self.unit == "data/prm/str_gskl.gp2::str_gskl.bin":
+            # PAL indexes templates and nouns. JP indexes individual unlocks.
+            # Remap only the fixed effects. Keep the header records and
+            # supply variable templates and nouns from ja-strings.toml.
+            effects = {
+                6: 34, 7: 36, 8: 38,       # shield guard
+                11: 57, 12: 61, 13: 63,    # wand absorption and recovery
+                15: 103, 17: 136, 20: 166, 22: 262,
+            }
+            mapped = {(103, (pal_id,), 1): own[103, (jp_id,), 1]
+                      for pal_id, jp_id in effects.items()}
+            own = {key: value for key, value in own.items() if key[0] != 103}
+            own.update(mapped)
+            chain = []
+        else:
+            chain = None
         out = []
         for key, strings in jm.record_keys(en, spos):
             if not strings:
                 out.append(None)
                 continue
+            if self.scene:
+                area, member = self.scene.groups()
+                condition = (key[0], *key[1])
+                moved = SCENE_LINES.get((area, member, condition))
+                if self.unit == "data/scenario/M09Q0.gp2::012.bin" and condition == (4, 1, 99, 0):
+                    # PAL retains the earlier Marion conversation in Q0.
+                    moved = ("M09O0", "012", condition)
+                if moved:
+                    phase, npc, source = moved
+                    r = f"data/scenario/{phase}.msg::{npc}.bin"
+                    t = jm.parse_any(jp.get(r))
+                    offset, = [a[-1] for k, _, a in t.records if (k, *a[:-1]) == source]
+                    line = loc(t, r, offset)
+                    if area == "M12":
+                        # Quest 127 starts its repeat visit just after the
+                        # first Yes. The second Yes/No is still interactive.
+                        text, src, at = line
+                        start = text.index(b"<YES>") + len(b"<YES>")
+                        line = text[start:], src, at + start
+                    out.append([line])
+                    continue
             hit = (jt, ref, own.get(key))
             if hit[2] is None:
                 if chain is None:
@@ -366,6 +460,13 @@ class Text:
         if en is None:
             return None
         spos, jps = self.jp_strings(tables, en)
+        if self.unit in PACKED_WORDS:
+            argc, column = PACKED_WORDS[self.unit]
+            spos[0, argc].discard(column)
+        if self.unit == "data/prm/itemsort.gp2::itemsort.bin":
+            # The language-specific rank can coincide with the offset of
+            # a build stamp. All five fields of kind 103 are integers.
+            spos[103, 5].clear()
         if isinstance(en, jm.NatView):
             pool, pool_size = en.nat.pool, en.nat.pool_size
         else:
@@ -416,6 +517,9 @@ class Text:
         positions = self.record_positions(en)
         keep_pal = KEEP_PAL_RECORDS.get(self.unit)
         own_lines = self.plan.ja_strings.get(self.unit, {})
+        if self.scene:
+            area, member = self.scene.groups()
+            own_lines = self.plan.ja_strings.get(f"data/scenario/{area}*.gp2::{member}", own_lines)
         twins = {}        # English -> {its Japanese strings}
         twin_pieces = {}  # (English, Japanese) -> pool pieces
         english_at = {}   # English -> where YDQP's pool has it
@@ -447,9 +551,37 @@ class Text:
                 if found is not None and keep_pal and keep_pal(args[0]):
                     found = None
                     stats["strings: kept PAL"] += 1
+                # Unused PAL actions don't provide values for JP's [VAL],
+                # [ACTER], etc. Keep their sentinel like other dummy slots.
+                if (self.unit in {"data/prm/actmsg.gp2::actmsg.nat",
+                                  "data/bin/str_bres.gp2::str_bres.bin",
+                                  "data/scenario/btl_qmes.gp2::btl_qmes.bin"}
+                        and english.startswith(b"DUMMY")):
+                    found = None
+                    pal_on_purpose = True
+                # PAL leaves the separate amount label empty at inns and churches.
+                if (not english and self.unit.startswith(("data/scenario/str_in",
+                                                         "data/scenario/str_ch"))
+                        and args[0] in (10, 60)):
+                    found = None
+                    pal_on_purpose = True
                 # A whole line is the record's first string; bindings
                 # apply to each.
-                own = own_lines.get(args[0]) if args else None
+                own = own_lines.get(args[0]) if len(args) > 1 else None
+                if self.scene:
+                    own = own_lines.get((kind, *args[:-1]))
+                    if not found and english.startswith(b"THIS IS A BUG: QUEST "):
+                        match = re.match(rb"THIS IS A BUG: QUEST (167|171)(?!\d)", english)
+                        if match:
+                            own = f"クエスト{int(match[1])}　エラー".encode("cp932")
+                if (self.unit == "data/evspt_lv5/ev28710.gp2::ev28710.bin"
+                        and args[0] == 101 and i != 1):
+                    # PAL uses 101 twice. Only the second line is the JP rematch.
+                    own = None
+                # PAL adds hundreds of location IDs with just these
+                # generic labels. Prefer an actual JP map name if present.
+                if self.unit == "data/map/mapname.gp2::mapname.bin" and found is None and own is None:
+                    own = MAP_LABELS.get(english)
                 forced = own if isinstance(own, dict) else None
                 if kind in BLANK_RECORDS.get(self.unit, ()):
                     converted = b""
@@ -461,7 +593,31 @@ class Text:
                     stats["strings: ja-strings.toml"] += 1
                 elif found is not None:
                     text, src, at = found
-                    spans = ja_text.convert_spans(text, english, forced)
+                    # PAL dropped this event. Retain the sign text without
+                    # inserting a quest command that PAL does not execute.
+                    if (self.unit == "data/event/ev50971.gp2::ev50971.bin"
+                            and english.startswith(b"THIS IS A BUG") and text.startswith(b"<QUEST=97>")):
+                        cut = len(b"<QUEST=97>")
+                        text, at = text[cut:], at + cut
+                    if (self.unit == "data/event/ev07560.gp2::ev07560.bin"
+                            and text.startswith("■トト".encode("cp932"))):
+                        text, at = text[2:], at + 2
+                    if (self.unit == "data/bin/profsen.gp2::profsen.bin"
+                            and kind == 102 and k == len(args) - 1):
+                        # PAL supplies the guest name but no numeric birthday.
+                        # Retain the JP personality-specific ending as a ROM slice.
+                        date = "[数値3][日/にち]".encode("cp932")
+                        cut = text.index(date) + len(date)
+                        text, at = text[cut:], at + cut
+                        intro = {2: "今日は　何の日か　知ってる",
+                                 15: "てか　今日って　もしかして"}.get(args[0], "じつは　今日")
+                        if args[0] == 2:
+                            cut = len("だよね".encode("cp932"))
+                            text, at = text[cut:], at + cut
+                        prefix = ("//<str_1>// " + intro).encode("cp932")
+                        spans = [("new", prefix, None)] + ja_text.convert_spans(text, english)
+                    else:
+                        spans = ja_text.convert_spans(text, english, forced)
                     if forced:
                         stats["strings: ja-strings.toml bindings"] += 1
                     pieces = [(J, src, at + a, b - a) if kind == "keep" else (R, a)
@@ -478,6 +634,14 @@ class Text:
                     converted = english
                     pieces = [(P, en_ref, pool + args[k], len(english))]
                     stats["strings: English"] += 1
+                if self.scene and english and choices(converted) != choices(english):
+                    raise ValueError(f"{self.unit} record {i}: choice sequence differs")
+                # Overlay 25 passes the player's name to sprintf at 021DB2EC
+                # even though localized PAL lines omit it. JP uses it once.
+                if (self.unit == "data/prm/actmsg.gp2::actmsg.nat"
+                        and args[0] == 0x1EE and n == 0
+                        and (converted.count(b"%") != 1 or b"%s" not in converted)):
+                    raise ValueError("actmsg 0x1EE expects exactly one %s")
                 if english and max(converted, default=0) >= 0x80:
                     twins.setdefault(english, set()).add(converted)
                     twin_pieces[english, converted] = pieces
@@ -496,6 +660,8 @@ class Text:
                 same = twins.get(english, ())
                 if len(same) == 1 and english not in same:
                     converted = next(iter(same))
+                    if self.scene and choices(converted) != choices(english):
+                        raise ValueError(f"{self.unit}: fallback choice sequence differs")
                     fixes[j] = (k, add(converted, twin_pieces[english, converted]))
                     stats["strings: same English"] += 1
                 else:

@@ -7,6 +7,8 @@
 # "<JP archive>::<member>". "" marks a PAL-only unit (no JP counterpart).
 
 [renames]
+# The other mapname.bin (under data/bin) isn't a map ID -> name table.
+"data/map/mapname.gp2::mapname.bin" = "data/map/mapname.bin"
 # data/ani: per-language images.
 "data/ani/bg_cm_ms.gp2::bg_cm_ms.pac" = "data/ani/bg_cm_mswin.pac"
 # The name entry: its kana grid pages, in YDQP's member order
@@ -114,9 +116,10 @@
 "data/prm/mon_trv2.gp2::mon_trv2.nat" = "data/prm/mons_trv2.nat"
 "data/prm/sklname.gp2::sklname.bin" = "data/prm/skillname.bin"
 "data/prm/str_gskl.gp2::str_gskl.bin" = "data/prm/str_getskl.bin"
+# Skill articles carry the action name in their first column.
+"data/prm/skl_art.gp2::skl_art.nat" = "data/prm/actname.nat"
 # Articles and grammatical gender: no Japanese equivalent.
 "data/prm/article.gp2::article.nat" = ""
-"data/prm/skl_art.gp2::skl_art.nat" = ""
 
 # data/scenario.
 "data/scenario/cmtB13.gp2::B13.bin" = "data/scenario/cmtB13.bin"
@@ -183,8 +186,8 @@
 "data/chara_sub/s264.chr::s264c.bcfg" = "data/chara_sub/s264.chr::s264.bcfg"
 "data/chara_sub/s264.chr::s264d.bcfg" = "data/chara_sub/s264.chr::s264.bcfg"
 "data/chara_sub/s264.chr::s264e.bcfg" = "data/chara_sub/s264.chr::s264.bcfg"
-# JP has seven church string sets (str_church_0..6).
-"data/scenario/str_ch7.gp2::str_ch7.nat" = ""
+# PAL's eighth church uses set 0 without the Save option (ja-strings.toml).
+"data/scenario/str_ch7.gp2::str_ch7.nat" = "data/scenario/str_church_0.nat"
 
 # Menu layout strings: JP keeps each table inside its bgmake_*.pac.
 "data/bin/menu/bm_dama.gp2::bm_dama.bin" = "data/bin/menu/bgmake_dama.pac::bgmake_dama_string.bin"

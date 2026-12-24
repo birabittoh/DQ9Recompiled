@@ -133,6 +133,17 @@ def unit_ref(unit, lang):
 
 LANG_CONTAINERS = collections.defaultdict(set)  # dir -> archive stems named _<lang>
 
+# A numbered NPC file is local to a map, even when its name and all of
+# its condition words occur elsewhere. Only these relocated NPCs have
+# a known counterpart outside their own map.
+SCENE_UNIT = re.compile(r"data/scenario/([A-Z]\d\d)[A-Z]\d\.gp2::(\d+\.bin)")
+MOVED_NPCS = {
+    ("D06", "000.bin"): "data/scenario/X02Q0.msg::105.bin",  # Armamentalist
+    ("D16", "200.bin"): "data/scenario/F57J0.msg::200.bin",  # Gladiator
+    ("D16", "103.bin"): "data/scenario/D16L0.msg::102.bin",
+    ("M13", "035.bin"): "data/scenario/M13L0.msg::002.bin",
+}
+
 
 def pal_units(pal_index, jp_sha):
     """Per-language units ({unit: {lang: ref}}), and the PAL pieces that
@@ -190,6 +201,9 @@ class Sources:
         if unit in self.renames:
             target = self.renames[unit]
             return (target, "rename") if target else (None, "PAL only")
+        scene = SCENE_UNIT.fullmatch(unit)
+        if scene and scene.groups() in MOVED_NPCS:
+            return MOVED_NPCS[scene.groups()], "relocated NPC"
         container, _, member = unit.partition("::")
         name = member or os.path.basename(unit)
         if member:
@@ -198,19 +212,25 @@ class Sources:
                     if n == name or os.path.splitext(n)[0] == os.path.splitext(name)[0]:
                         return f"{jpath}::{n}", "same archive"
         hits = self.by_name.get(name)
+        if scene:
+            prefix = "data/scenario/" + scene[1]
+            hits = sorted((r for r in hits or () if r.startswith(prefix)
+                           and r.endswith(".msg::" + name)), reverse=True)
         if hits:
             return hits[0], "same name"
         return None, "not found"
 
     def fallbacks(self, ref):
-        """JP tables to try for keys `ref` lacks: the same member in the
-        map's other story phases (latest first), then anywhere."""
+        """Look up NPCs in other phases of their own map, latest first."""
         path, _, member = ref.partition("::")
         if not member:
             return []
         stem = os.path.basename(path)[:3]
         others = [p for p in self.by_member.get(member, []) if p != path]
         same_map = sorted((p for p in others if os.path.basename(p)[:3] == stem), reverse=True)
+        if path.startswith("data/scenario/") and path.endswith(".msg"):
+            return [f"{p}::{member}" for p in same_map
+                    if p.startswith("data/scenario/") and p.endswith(".msg")]
         return [f"{p}::{member}" for p in same_map + [p for p in others if p not in same_map]]
 
 
