@@ -153,7 +153,9 @@ void AddMes(const Bytes& d, int size, int top, GlyphSet* out) {
     if (codes + count * 2 > d.size() || bitmaps + count * bpg > d.size()) return;
     for (size_t i = 0; i < count; ++i) {
         const uint16_t code = static_cast<uint16_t>(d[codes + 2 * i] << 8 | d[codes + 2 * i + 1]);
-        if (!code || out->count(code)) continue;
+        // Skip malformed aliases such as 0x7697. Their first byte would
+        // match a single-byte glyph before the pair could be read.
+        if (!dq9::IsSjisLead(uint8_t(code >> 8)) || out->count(code)) continue;
         const uint8_t* b = &d[bitmaps + i * bpg];
         Glyph g;
         g.width = size - 1;
@@ -573,6 +575,9 @@ NDS_TITLE_HOOK void Dq9JaFont() {
     GlyphSet narrow = f12;
     for (const auto& [code, g] : f10) narrow[code] = g;
     narrow[0x8140].width = 9;
+    // Some bestiary kanji exist only on the 10 px sheets. Keep the
+    // native 12 px glyph wherever both sizes are available.
+    f12.insert(f10.begin(), f10.end());
 
     Layout layout;
     if (!MakeLayout(f12, &layout)) return;
