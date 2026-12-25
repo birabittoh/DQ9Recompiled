@@ -22,6 +22,9 @@ RUNNER_DIR = os.path.join(REPO_ROOT, "ext", "ndsrecomp", "runner")
 BANK_DIR = os.path.join(REPO_ROOT, "generated", "recomp")
 HOOKS_DIR = os.path.join(REPO_ROOT, "src", "hooks")
 ROM_SHA1 = "ff761d349709f329c8ac4bd0023fdce21861e8a1"
+# The game's busiest functions side by side, if a profile was taken for it:
+# ndsrecomp/tools/switch_hot_order.py. Local, not in the repository.
+HOT_ORDER = os.path.join(REPO_ROOT, "cmake", "switch-hot-order.ld")
 NAME = "DQ9Recompiled"
 
 
@@ -111,6 +114,7 @@ def main():
          f"-DNDS_EXE_ICON_ROM={os.path.join(REPO_ROOT, 'assets', 'YDQP')}",
          "-DNDS_INTERPRETER=OFF", "-DNDS_RETAIL_BIOS_BANKS=OFF",
          "-DNDS_FLAT_ARM9_TIMING=ON", "-DNDS_LEAN_DIAGNOSTICS=ON",
+         f"-DNDS_SWITCH_HOT_ORDER={HOT_ORDER if os.path.exists(HOT_ORDER) else ''}",
          "-DNDS_ONLINE=OFF", "-DNDS_COMPANION=OFF",
          f"-DNDSRECOMP_COMPILE_JOBS={args.jobs}"], env)
     run(["cmake", "--build", build, "--parallel", str(args.jobs),
