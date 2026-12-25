@@ -1,0 +1,47 @@
+diff --git a/src/video/switch/SDL_switchvideo.c b/src/video/switch/SDL_switchvideo.c
+index 2fc59353d..ac431163c 100644
+--- a/src/video/switch/SDL_switchvideo.c
++++ b/src/video/switch/SDL_switchvideo.c
+@@ -26,6 +26,7 @@
+ #include "../../events/SDL_keyboard_c.h"
+ #include "../../events/SDL_mouse_c.h"
+ #include "../SDL_sysvideo.h"
++#include "../../events/SDL_windowevents_c.h"
+ 
+ #include "SDL_switchkeyboard.h"
+ #include "SDL_switchmouse_c.h"
+@@ -391,20 +392,23 @@ static bool SWITCH_SetWindowPosition(SDL_VideoDevice *_this, SDL_Window *window)
+ 
+ static void SWITCH_SetWindowSize(SDL_VideoDevice *_this, SDL_Window *window)
+ {
+-    u32 w = 0, h = 0;
+     SDL_WindowData *data = (SDL_WindowData *)window->internal;
+-    SDL_GLContext ctx = SDL_GL_GetCurrentContext();
+-    NWindow *nWindow = nwindowGetDefault();
++    const int w = window->pending.w, h = window->pending.h;
+ 
+-    if (window->w != w || window->h != h) {
+-        if (data != NULL && data->egl_surface != EGL_NO_SURFACE) {
+-            SDL_EGL_MakeCurrent(_this, NULL, NULL);
+-            SDL_EGL_DestroySurface(_this, data->egl_surface);
+-            nwindowSetDimensions(nWindow, window->w, window->h);
+-            data->egl_surface = SDL_EGL_CreateSurface(_this, window, nWindow);
+-            SDL_EGL_MakeCurrent(_this, data->egl_surface, ctx);
+-        }
++    if (window->w == w && window->h == h) {
++        return;
++    }
++    if (data != NULL && data->egl_surface != EGL_NO_SURFACE) {
++        SDL_GLContext ctx = SDL_GL_GetCurrentContext();
++        NWindow *nWindow = nwindowGetDefault();
++        SDL_EGL_MakeCurrent(_this, NULL, NULL);
++        SDL_EGL_DestroySurface(_this, data->egl_surface);
++        nwindowSetDimensions(nWindow, w, h);
++        data->egl_surface = SDL_EGL_CreateSurface(_this, window, nWindow);
++        SDL_EGL_MakeCurrent(_this, data->egl_surface, ctx);
+     }
++    // This is what stores the new size in the window.
++    SDL_SendWindowEvent(window, SDL_EVENT_WINDOW_RESIZED, w, h);
+ }
+ 
+ static void SWITCH_ShowWindow(SDL_VideoDevice *_this, SDL_Window *window)
