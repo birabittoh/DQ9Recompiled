@@ -71,6 +71,19 @@ At startup the game checks GitHub for a newer release, offered on the title
 screen. To skip that, set `check_for_updates = false` under `[system]` in
 `settings.toml`, or launch with `--no-update-check`.
 
+### Nintendo Switch
+
+For a console that runs homebrew:
+
+1. Copy the `.nro` to `/switch/DQ9Recompiled/` on the SD card, and your ROM
+   beside it as `dq9.nds`.
+2. Hold R while starting a game to open the Homebrew Menu, and start it from
+   there. The album does not have enough memory.
+
+The first launch unpacks the ROM, after which `dq9.nds` can be deleted.
+Settings and saves live in the same folder, and so does the log, `switch.log`.
+There is no online play, companion or self-updater there yet.
+
 ### Multiplayer
 
 On first launch Windows asks whether to let the game through its firewall;
@@ -121,12 +134,24 @@ runner and copies it to `DQ9Recompiled[.exe]`. The bank compile is large (about 
 of C), so keep `--jobs` at 6 or below on a small machine. `--help` lists the
 other options (`--release`, `--no-online`, `--no-hooks`, ...).
 
+For the Nintendo Switch, with [devkitPro](https://devkitpro.org) (devkitA64,
+libnx) and Docker installed:
+
+```bash
+python3 scripts/build.py --banks-only
+scripts/build-switch-deps.sh   # the Vulkan driver and SDL3, about an hour once
+python3 scripts/build-switch.py
+```
+
 ## Credits
 
 * [ndsrecomp](https://github.com/mstan/ndsrecomp)
 * [recomp-net](https://github.com/RetroPortingToolKit/recomp-net)
 * [melonDS](https://melonds.kuribo64.net/)
 * [dqix-decomp](https://github.com/dqix/dqix-decomp)
+* [mesa-switch](https://github.com/danfromtico/mesa-switch), the Switch's Vulkan
+  driver, and [Chronicle](https://github.com/TheMoonPeople/Chronicle), whose
+  recipe builds it
 
 ## License
 

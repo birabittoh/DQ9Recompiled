@@ -20,6 +20,7 @@ __pycache__/
 # scripts/build.py output.
 /DQ9Recompiled
 /DQ9Recompiled.exe
+/DQ9Recompiled.nro
 /*.zip
 /*.tar.gz
 
