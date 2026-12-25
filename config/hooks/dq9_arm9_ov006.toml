@@ -47,3 +47,24 @@ address = 0x02159588      # cmp r2, r0 (saved cursor vs cursor, r4 = scene)
 mode = "arm"
 name = "Dq9MouseMenuKrakItemChanged"
 registers = ["r2", "r0", "r4"]
+
+# "How many shall I cook up?" up to 99. Handler: src/hooks/krak_pot.cpp. The
+# picker 0x021599C0 (r8 = scene, the count at +0x38B) checks the ingredients
+# on its own and holds the count to 9 in two places: the d-pad's jump to the
+# most, and the clamp after a step of one. "Try your luck" has a picker of its
+# own (0x02159834), how many of an ingredient go in, which stays at 9: no
+# recipe takes more.
+[[hook]]
+address = 0x02159A9C      # cmp r5, #0 (r5 = count to jump to: 9, 1 or 0)
+mode = "arm"
+name = "Dq9KrakPotMost"
+registers = ["r5", "r8"]
+
+[[hook]]
+address = 0x02159B50      # cmp r0, #9; movhi r0, #9; strbhi r0, [r8, #0x38B]
+mode = "arm"
+name = "Dq9KrakPotClamp"
+registers = ["r0", "r8"]
+on_true = "jump"
+jump_address = 0x02159B5C # ldrb r0, [r8, #0x38B]
+on_false = "continue"
