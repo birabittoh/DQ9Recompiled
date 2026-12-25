@@ -75,6 +75,9 @@ jobs:
           - platform: android-arm64
             runner: ubuntu-26.04
             ndk_version: "27.0.12077973"
+
+          - platform: switch-arm64
+            runner: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -125,6 +128,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang ninja-build python3-venv
 
+      - name: Install dependencies (Switch)
+        if: matrix.platform == 'switch-arm64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang ninja-build python3-venv
+
       - name: Install dependencies (macOS)
         if: startsWith(matrix.platform, 'mac-')
         run: brew install cmake ninja molten-vk
@@ -171,7 +180,7 @@ jobs:
       # dependency. Android gets a shared libSDL3.so plus the Java glue the
       # APK compiles (android/app/build.gradle.kts).
       - name: Cache SDL3
-        if: matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true'
+        if: matrix.platform != 'switch-arm64' && (matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true')
         id: sdl3-cache
         uses: actions/cache@v5
         with:
@@ -179,12 +188,12 @@ jobs:
           key: sdl3-${{ env.SDL3_VERSION }}-macos${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ matrix.platform }}-v1
 
       - name: Fetch SDL3 source
-        if: matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true'
+        if: matrix.platform != 'switch-arm64' && (matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true')
         shell: bash
         run: git clone --depth 1 --branch "release-${SDL3_VERSION}" https://github.com/libsdl-org/SDL.git build-sdl3/SDL
 
       - name: Build SDL3 (desktop)
-        if: matrix.platform != 'android-arm64' && steps.sdl3-cache.outputs.cache-hit != 'true'
+        if: matrix.platform != 'android-arm64' && matrix.platform != 'switch-arm64' && steps.sdl3-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           cmake -S build-sdl3/SDL -B build-sdl3/build -G Ninja \
@@ -209,7 +218,7 @@ jobs:
           cmake --install build-sdl3/build
 
       - name: Locate SDL3
-        if: matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true'
+        if: matrix.platform != 'switch-arm64' && (matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true')
         shell: bash
         run: |
           config="$(find "$PWD/build-sdl3/install" -name SDL3Config.cmake | head -1)"
@@ -218,6 +227,36 @@ jobs:
           if command -v cygpath >/dev/null; then dir="$(cygpath -m "$dir")"; fi
           echo "SDL3_DIR=$dir" >> "$GITHUB_ENV"
           echo "SDL3_JAVA_DIR=$PWD/build-sdl3/SDL/android-project/app/src/main/java" >> "$GITHUB_ENV"
+
+      # Mesa's NVK driver, SDL3 and devkitA64: about an hour in Docker, then
+      # cached until the script or a patch changes.
+      - name: Cache the Switch toolchain
+        if: matrix.platform == 'switch-arm64'
+        id: switch-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            build-switch-deps/prefix
+            build-switch-deps/devkitpro
+          key: switch-${{ hashFiles('scripts/build-switch-deps.sh', 'patches/switch/*') }}-v1
+
+      - name: Build the Switch toolchain
+        if: matrix.platform == 'switch-arm64' && steps.switch-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          scripts/build-switch-deps.sh --devkitpro
+          # The banks need the disk space.
+          docker system prune --all --force
+
+      # Saved at once: a failure further down must not cost it.
+      - name: Save the Switch toolchain
+        if: matrix.platform == 'switch-arm64' && steps.switch-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            build-switch-deps/prefix
+            build-switch-deps/devkitpro
+          key: ${{ steps.switch-cache.outputs.cache-primary-key }}
 
       - name: Cache the ROM
         if: matrix.platform != 'android-arm64' || env.ANDROID_BUILD == 'true'
@@ -257,7 +296,7 @@ jobs:
           EOF
 
       - name: Build (desktop)
-        if: matrix.platform != 'android-arm64'
+        if: matrix.platform != 'android-arm64' && matrix.platform != 'switch-arm64'
         shell: bash
         env:
           # Version the self-updater compares releases against; empty for CI
@@ -292,10 +331,11 @@ jobs:
           fi
           echo "DISCORD_SOCIAL_SDK_AAR=$PWD/$aar" >> "$GITHUB_ENV"
 
-      # Android: the banks are generated on the host, then the runner is
-      # cross-compiled with the NDK as libnds_runner.so.
-      - name: Generate banks (Android)
-        if: matrix.platform == 'android-arm64' && env.ANDROID_BUILD == 'true'
+      # Android and Switch: the banks are generated on the host, then the
+      # runner is cross-compiled (with the NDK, as libnds_runner.so, or with
+      # devkitA64).
+      - name: Generate banks (Android, Switch)
+        if: matrix.platform == 'switch-arm64' || (matrix.platform == 'android-arm64' && env.ANDROID_BUILD == 'true')
         shell: bash
         run: python scripts/build.py --release --jobs 4 --banks-only
 
@@ -327,13 +367,25 @@ jobs:
             "-DNDS_DISCORD_SOCIAL_SDK_AAR=${DISCORD_SOCIAL_SDK_AAR:-}"
           cmake --build build-android --parallel 4 --target nds_runner
 
+      # build.py's virtual environment has the Pillow the icon needs.
+      - name: Build (Switch)
+        if: matrix.platform == 'switch-arm64'
+        shell: bash
+        env:
+          NDS_VERSION_NAME: ${{ inputs.tag }}
+          CMAKE_C_COMPILER_LAUNCHER: sccache
+          CMAKE_CXX_COMPILER_LAUNCHER: sccache
+        run: |
+          export DEVKITPRO="$PWD/build-switch-deps/devkitpro"
+          .venv/bin/python3 scripts/build-switch.py --jobs 4
+
       - name: sccache stats
         if: always()
         shell: bash
         run: sccache --show-stats || true
 
       - name: Package (desktop)
-        if: matrix.platform != 'android-arm64' && !startsWith(matrix.platform, 'mac-')
+        if: matrix.platform != 'android-arm64' && matrix.platform != 'switch-arm64' && !startsWith(matrix.platform, 'mac-')
         shell: bash
         run: |
           if [ "${{ inputs.publish_mode }}" = "artifact" ]; then
@@ -415,6 +467,20 @@ jobs:
           mkdir -p ../pkg
           cp "$APK" "../pkg/${name}.apk"
           echo "ARTIFACT_PATH=pkg/${name}.apk" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=${name}" >> "$GITHUB_ENV"
+
+      - name: Package (Switch)
+        if: matrix.platform == 'switch-arm64'
+        shell: bash
+        run: |
+          if [ "${{ inputs.publish_mode }}" = "artifact" ]; then
+            name="${{ inputs.artifact_name }}-${{ matrix.platform }}"
+          else
+            name="DQ9Recompiled-${{ inputs.tag }}-${{ matrix.platform }}"
+          fi
+          mkdir -p pkg
+          mv DQ9Recompiled.nro "pkg/${name}.nro"
+          echo "ARTIFACT_PATH=pkg/${name}.nro" >> "$GITHUB_ENV"
           echo "ARTIFACT_NAME=${name}" >> "$GITHUB_ENV"
 
       - name: Upload CI artifact
