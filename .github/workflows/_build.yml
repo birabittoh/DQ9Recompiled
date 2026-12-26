@@ -321,6 +321,7 @@ jobs:
             "-DNDS_RELEASE_RECIPES=$recipes" \
             -DNDS_INTERPRETER=OFF -DNDS_RETAIL_BIOS_BANKS=OFF -DNDS_EMBED_DUMPS_DIR= \
             -DNDS_ONLINE=ON -DNDS_RECOMP_NET_ROOT="$PWD/ext/recomp-net" \
+            -DNDS_COMPANION=ON -DNDS_RCOMP_ROOT="$PWD/ext/recomp-companion" \
             -DNDS_UPDATE_REPO=birabittoh/DQ9Recompiled \
             "-DNDS_UPDATE_ASSET_FORMAT=DQ9Recompiled-{tag}-{platform}" \
             "-DNDS_TITLE_HOOK_SOURCES=$hooks" \
