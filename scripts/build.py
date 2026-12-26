@@ -4,6 +4,9 @@
 Runs the two CMake projects from the README (the bank generator in build/ and
 ndsrecomp's runner in build-runner/) with the per-platform flags each needs,
 then copies the runner to the repo root as DQ9Recompiled[.exe].
+
+With --android the banks are still made on the host, and the runner is
+cross-compiled into build-android/libnds_runner.so for the APK (android/).
 """
 import argparse
 import contextlib
@@ -22,6 +25,13 @@ PROJECT_NAME = "DQ9Recompiled"
 BANK_BUILD_DIR = "build"
 NDSRECOMP_DIR = os.path.join("ext", "ndsrecomp")
 RUNNER_BUILD_DIR = "build-runner"
+ANDROID_BUILD_DIR = "build-android"
+ANDROID_ABI = "arm64-v8a"
+ANDROID_PLATFORM = "android-28"
+# SDL3 for Android (shared), installed here by a local build of it.
+ANDROID_SDL3_DIR = os.path.join("build-android-sdl3", "install", "lib", "cmake", "SDL3")
+# Discord's Social SDK (Rich Presence on Android): not in git, optional.
+DISCORD_AAR = os.path.join("android", "app", "libs", "discord_partner_sdk.aar")
 # The ROM the banks are built from, unpacked; dq9.nds is unpacked into it.
 ROM_FILE = "dq9.nds"
 ROM_DIR = os.path.join("assets", "YDQP")
@@ -223,9 +233,12 @@ def ensure_venv():
     return py
 
 
-def default_sdl3_dir():
+def default_sdl3_dir(android=False):
     if os.environ.get("SDL3_DIR"):
         return os.environ["SDL3_DIR"]
+    if android:
+        found = os.path.exists(os.path.join(ANDROID_SDL3_DIR, "SDL3Config.cmake"))
+        return ANDROID_SDL3_DIR if found else None
     # On Windows there is no system SDL3; reuse EternalSonataReprise's static one.
     candidate = os.path.join("..", "EternalSonataReprise", "sdk", "cmake")
     if IS_WINDOWS and os.path.exists(os.path.join(candidate, "SDL3Config.cmake")):
@@ -437,11 +450,22 @@ def ensure_freebios_banks():
         ])
 
 
+def ndk_toolchain():
+    ndk = os.environ.get("ANDROID_NDK_HOME")
+    if not ndk:
+        die("--android needs ANDROID_NDK_HOME set to the Android NDK")
+    toolchain = os.path.join(ndk, "build", "cmake", "android.toolchain.cmake")
+    if not os.path.exists(toolchain):
+        die(f"no NDK toolchain file at {toolchain}")
+    return cmake_path(toolchain)
+
+
 def build_runner(args, compilers):
-    drop_stale_cache(RUNNER_BUILD_DIR, os.path.join(NDSRECOMP_DIR, "runner"))
+    build_dir = ANDROID_BUILD_DIR if args.android else RUNNER_BUILD_DIR
+    drop_stale_cache(build_dir, os.path.join(NDSRECOMP_DIR, "runner"))
     configure = [
         "cmake", "-G", "Ninja", "-S", os.path.join(NDSRECOMP_DIR, "runner"),
-        "-B", RUNNER_BUILD_DIR,
+        "-B", build_dir,
         f"-DCMAKE_BUILD_TYPE={args.build_type}",
         "-DNDS_BOOTSTRAP_FIRMWARE=ON",
         f"-DNDS_TITLE_BANK_DIR={cmake_path(os.path.join('generated', 'recomp'))}",
@@ -459,7 +483,10 @@ def build_runner(args, compilers):
         f"-DNDS_UPDATE_REPO={UPDATE_REPO}",
         f"-DNDS_UPDATE_ASSET_FORMAT={ASSET_FORMAT}",
         f"-DNDS_RELEASE_VERSION_OVERRIDE={args.version or ''}",
-    ] + compiler_args(compilers)
+    ]
+    # The NDK's toolchain file picks the compilers for Android.
+    if not args.android:
+        configure += compiler_args(compilers)
 
     # Hooks are baked into the banks unless --no-hooks, and then the runner
     # must link their handlers (a missing one fails the link).
@@ -476,15 +503,18 @@ def build_runner(args, compilers):
     else:
         configure.append("-DNDS_TITLE_HOOK_SOURCES=")
 
-    sdl3_dir = args.sdl3_dir or default_sdl3_dir()
+    sdl3_dir = args.sdl3_dir or default_sdl3_dir(args.android)
     if sdl3_dir:
         configure.append(f"-DSDL3_DIR={cmake_path(sdl3_dir)}")
+    elif args.android:
+        die("no SDL3 for Android found: pass --sdl3-dir <dir with SDL3Config.cmake> "
+            "or set SDL3_DIR")
     elif IS_WINDOWS:
         die("no SDL3 found: pass --sdl3-dir <dir with SDL3Config.cmake> or set SDL3_DIR")
 
     # The cartridge banner icon becomes the Windows .exe icon.
     rom = os.path.abspath(ROM_DIR)
-    if os.path.exists(os.path.join(rom, "rom.toml")):
+    if not args.android and os.path.exists(os.path.join(rom, "rom.toml")):
         configure.append(f"-DNDS_EXE_ICON_ROM={cmake_path(rom)}")
 
     # Netplay is on unless --no-online; recomp-net comes from its submodule
@@ -500,7 +530,18 @@ def build_runner(args, compilers):
     if companion:
         configure.append(f"-DNDS_RCOMP_ROOT={cmake_path(os.path.abspath(RCOMP_DIR))}")
 
-    if IS_WINDOWS:
+    if args.android:
+        aar = cmake_path(DISCORD_AAR) if os.path.exists(DISCORD_AAR) else ""
+        configure += [
+            f"-DCMAKE_TOOLCHAIN_FILE={ndk_toolchain()}",
+            f"-DANDROID_ABI={ANDROID_ABI}",
+            f"-DANDROID_PLATFORM={ANDROID_PLATFORM}",
+            "-DNDS_FLAT_ARM9_TIMING=ON",
+            "-DNDS_RUNNER_THINLTO=ON",
+            "-DNDS_LEAN_DIAGNOSTICS=ON",
+            f"-DNDS_DISCORD_SOCIAL_SDK_AAR={aar}",
+        ]
+    elif IS_WINDOWS:
         configure += [
             # C++ only, so the generated C banks are unaffected.
             "-DCMAKE_CXX_FLAGS=-DNOMINMAX -D_CRT_SECURE_NO_WARNINGS -D__WIN32__",
@@ -508,8 +549,10 @@ def build_runner(args, compilers):
         ]
 
     run(configure)
-    run(["cmake", "--build", RUNNER_BUILD_DIR, "--parallel", str(args.jobs),
+    run(["cmake", "--build", build_dir, "--parallel", str(args.jobs),
          "--target", "nds_runner"])
+    if args.android:
+        return  # the APK is Gradle's (android/)
 
     src = os.path.join(RUNNER_BUILD_DIR, f"nds_runner{EXE_SUFFIX}")
     dst = f"{PROJECT_NAME}{EXE_SUFFIX}"
@@ -597,6 +640,9 @@ def parse_args():
     p.add_argument("--banks-only", action="store_true",
                    help="Only generate the banks (and the FreeBIOS banks), e.g. before "
                         "building the runner with a cross toolchain")
+    p.add_argument("--android", action="store_true",
+                   help=f"Cross-compile the runner for Android ({ANDROID_ABI}) into "
+                        f"{ANDROID_BUILD_DIR}/; needs ANDROID_NDK_HOME")
     p.add_argument("--no-hooks", action="store_true",
                    help="Generate banks without config/hooks and link no hook handlers")
     p.add_argument("--firmware-banks", action="store_true",
@@ -604,7 +650,8 @@ def parse_args():
     p.add_argument("--interpreter", action="store_true",
                    help="Keep the interpreter in the runner as a fallback")
     p.add_argument("--sdl3-dir", help="Directory with SDL3Config.cmake (default: $SDL3_DIR, "
-                                      "or ../EternalSonataReprise/sdk/cmake on Windows)")
+                                      "or ../EternalSonataReprise/sdk/cmake on Windows; "
+                                      f"with --android, {ANDROID_SDL3_DIR})")
     p.add_argument("--online", action=argparse.BooleanOptionalAction, default=True,
                    help="Build Netplay (online lobbies, NDS_ONLINE=ON; default); "
                         "--no-online builds the local-wireless-only runner")
@@ -632,6 +679,8 @@ def main():
         die("submodules missing: run `git submodule update --init --recursive`")
 
     check_deps()
+    if args.android and not args.banks_only:
+        ndk_toolchain()  # fail before the long bank build
     compilers = find_clang()
 
     if not args.runner_only:

@@ -89,21 +89,6 @@ jobs:
           fetch-tags: true
           fetch-depth: 0
 
-      # Changes to recomp-net it does not have yet (patches/). build.py does
-      # the same for the desktop legs; the Android leg configures CMake
-      # itself. A patch already in the tree is skipped.
-      - name: Patch recomp-net
-        shell: bash
-        run: |
-          for p in patches/recomp-net-*.patch; do
-            [ -e "$p" ] || continue
-            if git -C ext/recomp-net apply --check --reverse "$PWD/$p" 2>/dev/null; then
-              echo "$p already applied"
-            else
-              git -C ext/recomp-net apply "$PWD/$p"
-            fi
-          done
-
       - name: Skip (Android build not enabled)
         if: matrix.platform == 'android-arm64' && env.ANDROID_BUILD != 'true'
         run: echo "::notice::android-arm64 skipped; set the ANDROID_BUILD repository variable to 'true' once the runner builds for Android."
@@ -290,43 +275,17 @@ jobs:
             echo "$aar has SHA-1 $digest, expected $DISCORD_SDK_SHA1"
             exit 1
           fi
-          echo "DISCORD_SOCIAL_SDK_AAR=$PWD/$aar" >> "$GITHUB_ENV"
 
       # Android: the banks are generated on the host, then the runner is
       # cross-compiled with the NDK as libnds_runner.so.
-      - name: Generate banks (Android)
-        if: matrix.platform == 'android-arm64' && env.ANDROID_BUILD == 'true'
-        shell: bash
-        run: python scripts/build.py --release --jobs 4 --banks-only
-
-      - name: Build the runner (Android)
+      - name: Build (Android)
         if: matrix.platform == 'android-arm64' && env.ANDROID_BUILD == 'true'
         shell: bash
         env:
           NDS_VERSION_NAME: ${{ inputs.tag }}
-        run: |
-          hooks="$(ls "$PWD"/src/hooks/*.cpp | sort | paste -sd ';' -)"
-          recipes="$(ls "$PWD"/generated/recipes/*.recipe 2>/dev/null | sort | paste -sd ';' -)"
-          cmake -G Ninja -S ext/ndsrecomp/runner -B build-android \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=28 \
-            -DNDS_FLAT_ARM9_TIMING=ON -DNDS_RUNNER_THINLTO=ON -DNDS_LEAN_DIAGNOSTICS=ON \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_C_COMPILER_LAUNCHER=sccache \
-            -DSDL3_DIR="$SDL3_DIR" \
-            -DNDS_BOOTSTRAP_FIRMWARE=ON \
-            -DNDS_TITLE_BANK_DIR="$PWD/generated/recomp" \
-            -DNDS_TITLE_ROM_SHA1="$ROM_SHA1" \
-            -DNDS_TITLE_CONFIG="$PWD/game.toml" \
-            "-DNDS_RELEASE_RECIPES=$recipes" \
-            -DNDS_INTERPRETER=OFF -DNDS_RETAIL_BIOS_BANKS=OFF -DNDS_EMBED_DUMPS_DIR= \
-            -DNDS_ONLINE=ON -DNDS_RECOMP_NET_ROOT="$PWD/ext/recomp-net" \
-            -DNDS_COMPANION=ON -DNDS_RCOMP_ROOT="$PWD/ext/recomp-companion" \
-            -DNDS_UPDATE_REPO=birabittoh/DQ9Recompiled \
-            "-DNDS_UPDATE_ASSET_FORMAT=DQ9Recompiled-{tag}-{platform}" \
-            "-DNDS_TITLE_HOOK_SOURCES=$hooks" \
-            "-DNDS_DISCORD_SOCIAL_SDK_AAR=${DISCORD_SOCIAL_SDK_AAR:-}"
-          cmake --build build-android --parallel 4 --target nds_runner
+          CMAKE_C_COMPILER_LAUNCHER: sccache
+          CMAKE_CXX_COMPILER_LAUNCHER: sccache
+        run: python scripts/build.py --android --release --jobs 4 --sdl3-dir "$SDL3_DIR"
 
       - name: sccache stats
         if: always()
