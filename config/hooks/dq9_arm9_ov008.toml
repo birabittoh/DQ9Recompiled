@@ -52,18 +52,18 @@ mode = "arm"
 name = "Dq9MouseMenuRecordsHover"
 registers = ["r7"]
 
-# The Sound Test row, last in the Battle Records menu, and its page. Handlers:
+# The Sound Test row of the Battle Records menu, and its page. Handlers:
 # src/hooks/sound_test.cpp. The menu's entries are filled by 0x02186CEC (codes
 # at scene + 0x744, their count at + 0x74C), chosen in 0x02185DC0 and drawn by
 # 0x02188730.
 [[hook]]
-address = 0x02186E20      # popeq {r3-r5, pc} (r5 = scene; Z: no eighth entry)
+address = 0x02186E20      # popeq {r3-r5, pc} (r5 = scene; else adds code 7)
 mode = "arm"
 name = "Dq9SoundTestEntry"
-registers = ["r5", "cpsr"]
+registers = ["r5"]
 
 [[hook]]
-address = 0x02186E3C      # pop {r3-r5, pc} (after the eighth entry)
+address = 0x02186E3C      # pop {r3-r5, pc} (after adding code 7)
 mode = "arm"
 name = "Dq9SoundTestLastEntry"
 registers = ["r5"]
@@ -85,6 +85,31 @@ mode = "arm"
 name = "Dq9SoundTestSkip"
 on_true = "jump"
 jump_address = 0x0218625C # add sp, sp, #0xC8 ; pop {r3-r11, pc}
+
+# The entries' codes just read. With nine the last has no byte of its own.
+[[hook]]
+address = 0x021861F8      # add r0, r5, #5 (r5 = the chosen entry's code)
+mode = "arm"
+name = "Dq9SoundTestChosenCode"
+registers = ["r5"]
+
+[[hook]]
+address = 0x021866D4      # cmp r0, #7 (code 7's page: the touched row's code)
+mode = "arm"
+name = "Dq9SoundTestTouchedCode"
+registers = ["r0"]
+
+[[hook]]
+address = 0x0218683C      # cmp r0, #7 (back from it: where the cursor goes)
+mode = "arm"
+name = "Dq9SoundTestCode"
+registers = ["r0"]
+
+[[hook]]
+address = 0x021869A8      # cmp r1, r0 (the entry the cursor starts on)
+mode = "arm"
+name = "Dq9SoundTestStartCode"
+registers = ["r0"]
 
 [[hook]]
 address = 0x02188768      # cmp r7, #0xFF (r7 = the row's code, r10 = scene)

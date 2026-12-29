@@ -1,5 +1,6 @@
-// Battle Records gets a "Sound Test" row, the last of its menu, which opens a
-// page that plays the game's music and jingles by number. See
+// Battle Records gets a "Sound Test" row, before First Completion Records (the
+// last of its menu when it is there, else ours is), which opens a
+// page that plays the game's music, jingles and effects by number. See
 // config/hooks/dq9_arm9_ov008.toml for the guest code.
 //
 // The menu's rows are buttons, sprites with their text drawn in (one file per
@@ -10,20 +11,25 @@
 // The page is the same menu with other entries: the first buttons, their text
 // replaced by a name and a number, and put back when the page closes. The
 // cursor, the pen and the mouse work as in the menu. Left and right change
-// the number, L and R by 10, A plays or stops, B goes back.
+// the number, faster the longer they are held (the pen on an arrow too), L and
+// R by 10 or 100, A plays or stops, B goes back.
 //
 // The menu's entry codes are 8 bytes at scene + 0x744 with their count right
-// after. With all of the game's entries ours is the ninth: it has no byte, and
-// reading it gives the count, 9.
+// after. With all of the game's entries First Completion Records is the ninth:
+// it has no byte, and reading it gives the count, 9. The hooks after the reads
+// make that its code, 7.
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "io.h"
 #include "lang.h"
+#include "sound_effects.h"
 #include "sound_player.h"
 #include "title_hooks.h"
 
@@ -46,7 +52,8 @@ constexpr uint32_t kSceneFirst = 0xB29u;      // u8: first entry shown
 
 constexpr uint32_t kSlots = 8u;
 constexpr uint32_t kOurCode = 8u;  // the DUMMY button
-constexpr uint32_t kNinth = 9u;    // what the ninth entry reads as
+constexpr uint32_t kLastCode = 7u;  // First Completion Records
+constexpr uint32_t kNinth = 9u;     // what it reads as when it is the ninth
 
 constexpr uint32_t kSpritesMapping = 56u;  // u32: tile step 32 << this
 constexpr uint32_t kSpritesBase = 68u;     // u32: byte offset in VRAM
@@ -75,25 +82,43 @@ constexpr int kFontRows = 12;
 
 // ---- The tracks ---------------------------------------------------------
 
-// Sequence numbers of bgm.sdat. Left out: 1 and 43, which are larger than the
-// music's heap, and the streamed ones (154 to 156).
+// Sequence numbers of bgm.sdat, and its three streams (154 to 156).
 constexpr uint8_t kMusic[] = {
-    2,  3,  4,  5,  6,  7,  8,  10, 11, 12, 13, 14, 15, 16, 17,
-    18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33,
-    34, 35, 36, 37, 38, 40, 41, 44, 45, 46, 47, 80, 81,
+    1,  2,  3,  4,  5,  6,  7,  8,  10, 11, 12, 13, 14, 15, 16, 17,
+    18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+    35, 36, 37, 38, 40, 41, 43, 44, 45, 46, 47, 80, 81, 154, 155, 156,
 };
 constexpr uint8_t kJingles[] = {
     50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68,
 };
 
+template <size_t N>
+constexpr int EffectCount(const EffectRun (&runs)[N]) {
+    int count = 0;
+    for (const EffectRun& run : runs) count += run.count;
+    return count;
+}
+
+struct Effect {
+    int archive, index;
+};
+Effect EffectAt(const EffectRun* run, int number) {
+    while (number >= run->count) number -= (run++)->count;
+    return {run->archive, run->first + number};
+}
+
 struct Row {
     const char* text;  // key in res/lang [sound_test]
-    const uint8_t* ids;
     int count;
+    int step;        // what L and R move by
+    int left_arrow;  // from the button's right end
 };
+enum { kRowMusic, kRowJingles, kRowField, kRowBattle };
 constexpr Row kRows[] = {
-    {"music", kMusic, static_cast<int>(std::size(kMusic))},
-    {"jingles", kJingles, static_cast<int>(std::size(kJingles))},
+    {"music", static_cast<int>(std::size(kMusic)), 10, 60},
+    {"jingles", static_cast<int>(std::size(kJingles)), 10, 60},
+    {"field_effects", EffectCount(kFieldEffects), 100, 64},
+    {"battle_effects", EffectCount(kBattleEffects), 100, 64},
 };
 constexpr int kRowCount = static_cast<int>(std::size(kRows));
 
@@ -105,14 +130,23 @@ struct Button {
     std::vector<uint16_t> game;   // and as the game had them (page rows)
 };
 
+// An arrow being held, on the page or on the pad.
+struct Hold {
+    int side = 0;  // -1 left, 1 right, 0 none
+    int row = 0;
+    bool pen = false;
+    uint64_t last = 0;     // vblank of the last look
+    double seconds = 0;    // since it went down
+    double progress = 0;   // part of a number still to turn
+};
+
 struct State {
     bool open = false;
     bool busy = false;  // guest calls under way
     bool skip = false;  // the menu's own choice code is skipped this frame
     Calls calls;
     int number[kRowCount] = {};
-    int held = 0;          // frames left or right has been held
-    int music_before = 0;  // what played when the page opened
+    Hold hold;
     uint8_t start_code = 0;
     std::array<Button, kOurCode + 1> buttons;
 };
@@ -251,11 +285,13 @@ struct NarrowGlyph {
     const char* rows;
 };
 constexpr NarrowGlyph kNarrow[] = {
+    {"F", 5, "### #.. ##. #.. #.. #.."},
     {"J", 5, "..# ..# ..# ..# #.# .#."},
     {"M", 5, "#...# ##.## #.#.# #.#.# #...# #...#"},
     {"P", 5, "##. #.# #.# ##. #.. #.."},
     {"S", 5, ".## #.. .#. ..# ..# ##."},
     {"T", 5, "### .#. .#. .#. .#. .#."},
+    {"X", 5, "#.# #.# .#. .#. #.# #.#"},
     {"a", 6, "##. ..# .## #.# .##"},
     {"b", 5, "#.. ##. #.# #.# #.# ##."},
     {"c", 6, ".# #. #. #. .#"},
@@ -264,8 +300,10 @@ constexpr NarrowGlyph kNarrow[] = {
     {"g", 6, ".## #.# #.# .## ..# ##."},
     {"i", 5, "# . # # # #"},
     {"l", 5, "# # # # # #"},
+    {"m", 6, "##.#. #.#.# #.#.# #.#.# #.#.#"},
     {"n", 6, "##. #.# #.# #.# #.#"},
     {"o", 6, ".#. #.# #.# #.# .#."},
+    {"p", 6, "##. #.# #.# #.# ##. #.."},
     {"r", 6, "## #. #. #. #."},
     {"s", 6, ".## #.. ### ..# ##."},
     {"t", 5, "#. ## #. #. #. .#"},
@@ -334,8 +372,8 @@ int Write(std::string_view text, int x, bool narrow, Pixels* pixels) {
 // Where the buttons' text starts, by language (1 English .. 6 Japanese).
 constexpr int kTextStart[] = {18, 13, 14, 8, 6, 10};
 
-// The arrows of a page's row, from the button's right end.
-constexpr int kLeftArrow = 60, kRightArrow = 13, kArrowWidth = 5;
+// The right arrow of a page's row, from the button's right end.
+constexpr int kRightArrow = 13, kArrowWidth = 5;
 
 // A button's right end: the Japanese ones are shorter.
 int ButtonEnd(const Pixels& pixels) {
@@ -347,9 +385,9 @@ int ButtonEnd(const Pixels& pixels) {
 int g_button_end = kButtonWidth;
 
 // Puts `label` on the button of `code`, and `number` between arrows on its
-// right unless it is empty. Does nothing while the button still shows that.
+// right, the left one `left_arrow` from the end, unless it is empty. Does nothing while the button still shows that.
 void Paint(uint32_t scene, uint32_t code, const std::string& label,
-           const std::string& number) {
+           const std::string& number, int left_arrow) {
     const std::vector<Piece> pieces = Pieces(scene, code);
     if (pieces.empty()) return;
     std::vector<uint16_t> data = ReadTiles(pieces);
@@ -369,9 +407,9 @@ void Paint(uint32_t scene, uint32_t code, const std::string& label,
     Write(label, kTextStart[known ? language - 1u : 0u],
           language == 4u || language == 5u, &pixels);
     if (!number.empty()) {
-        Write("<l_a>", end - kLeftArrow, false, &pixels);
+        Write("<l_a>", end - left_arrow, false, &pixels);
         Write("<r_a>", end - kRightArrow, false, &pixels);
-        const int middle = end - (kLeftArrow + kRightArrow - kArrowWidth) / 2;
+        const int middle = end - (left_arrow + kRightArrow - kArrowWidth) / 2;
         Write(number, middle - Write(number, 0, false, nullptr) / 2, false, &pixels);
     }
     Convert(pieces, &data, &pixels, false);
@@ -387,19 +425,18 @@ const char* Text(const char* key) { return dq9::Tr("sound_test", key, dq9::TextL
 uint32_t Count(uint32_t scene) { return bus_read_u8(scene + kSceneCount); }
 
 bool IsOurs(uint32_t scene, int entry) {
-    if (entry < 0 || static_cast<uint32_t>(entry) >= Count(scene)) return false;
-    return static_cast<uint32_t>(entry) >= kSlots ||
-           bus_read_u8(scene + kSceneEntries + static_cast<uint32_t>(entry)) == kOurCode;
+    if (entry < 0 || static_cast<uint32_t>(entry) >= std::min(Count(scene), kSlots))
+        return false;
+    return bus_read_u8(scene + kSceneEntries + static_cast<uint32_t>(entry)) == kOurCode;
 }
 
-// Our entry, after the game's.
+// Our entry, after the game's first seven at most.
 void AddEntry(uint32_t scene) {
     // The menu is a new one unless the page is closing.
     if (!g.busy) g = State{};
     const uint32_t count = Count(scene);
-    if (count > kSlots) return;
-    if (count < kSlots)
-        bus_write_u8(scene + kSceneEntries + count, static_cast<uint8_t>(kOurCode));
+    if (count >= kSlots) return;
+    bus_write_u8(scene + kSceneEntries + count, static_cast<uint8_t>(kOurCode));
     bus_write_u8(scene + kSceneCount, static_cast<uint8_t>(count + 1u));
 }
 
@@ -419,8 +456,8 @@ void QueueChooseSound() {
 
 void OpenPage(uint32_t scene) {
     g.open = true;
-    g.held = 0;
-    g.music_before = sound_player::Music();
+    g.hold = {};
+    sound_player::Enter();
     for (uint32_t i = 0; i < kSlots; ++i)
         bus_write_u8(scene + kSceneEntries + i,
                      static_cast<uint8_t>(i < static_cast<uint32_t>(kRowCount) ? i : 0xFFu));
@@ -441,13 +478,11 @@ void ClosePage(uint32_t scene) {
         WriteTiles(Pieces(scene, i), g.buttons[i].game);
         g.buttons[i] = Button{};
     }
+    sound_player::Leave(&g.calls);
     QueueChooseSound();
-    if (!sound_player::MusicPlays(g.music_before))
-        sound_player::PlayMusic(g.music_before, &g.calls);
     g.calls.push_back({kFnListEntries, scene, 0, 0, [scene](uint32_t) {
-        // The cursor goes back on our row, the last one.
-        bus_write_u8(scene + kSceneStartCode,
-                     static_cast<uint8_t>(Count(scene) > kSlots ? kNinth : kOurCode));
+        // The cursor goes back on our row.
+        bus_write_u8(scene + kSceneStartCode, static_cast<uint8_t>(kOurCode));
     }});
     g.calls.push_back({kFnListReset, scene, 0, 0, [scene](uint32_t) {
         bus_write_u8(scene + kSceneStartCode, g.start_code);
@@ -460,34 +495,80 @@ void Turn(int row, int by) {
 }
 
 void PlayOrStop(int row) {
-    const int id = kRows[row].ids[g.number[row]];
-    if (row == 0) {
-        if (sound_player::MusicPlays(id)) sound_player::StopMusic(&g.calls);
-        else sound_player::PlayMusic(id, &g.calls);
+    using namespace sound_player;
+    const int number = g.number[row];
+    if (row == kRowMusic) {
+        if (MusicPlays(kMusic[number])) Stop(&g.calls);
+        else PlayMusic(kMusic[number], &g.calls);
+    } else if (row == kRowJingles) {
+        if (JinglePlays(kJingles[number])) Stop(&g.calls);
+        else PlayJingle(kJingles[number], &g.calls);
     } else {
-        if (sound_player::JinglePlays(id)) sound_player::StopJingle(&g.calls);
-        else sound_player::PlayJingle(id, &g.calls);
+        const bool field = row == kRowField;
+        const Effect effect = EffectAt(field ? kFieldEffects : kBattleEffects, number);
+        if (EffectPlays(effect.archive, effect.index)) Stop(&g.calls);
+        else PlayEffect(field ? kFieldBank : kBattleBank, effect.archive, effect.index,
+                        &g.calls);
     }
 }
 
-// The pen's x on a button.
-int PenX() {
-    const int x = bus_read_u16(kTouch + 36u)
-                      ? bus_read_u16(kTouch + 32u)
-                      : static_cast<int>(bus_read_u32(kTouch + 56u));
-    return x - 16;
+// A held arrow turns one number at once, then after a moment more and more a
+// second: twice as many each second, up to a fifth of the row's.
+constexpr double kHoldDelay = 0.4, kHoldRate = 8.0, kHoldLeastTop = 20.0;
+
+void StartHold(int row, int side, bool pen) {
+    g.hold = {side, row, pen, nds_event_counts().vblank9, 0, 0};
+    Turn(row, side);
+}
+
+void StepHold() {
+    Hold& hold = g.hold;
+    const uint64_t now = nds_event_counts().vblank9;
+    // A savestate can take the count back.
+    const uint64_t passed = now > hold.last ? std::min<uint64_t>(now - hold.last, 10u) : 0u;
+    hold.last = now;
+    const double elapsed = static_cast<double>(passed) / 60.0;
+    hold.seconds += elapsed;
+    const double repeating = hold.seconds - kHoldDelay;
+    if (repeating <= 0) return;
+    const double top = std::max(kHoldLeastTop, kRows[hold.row].count / 5.0);
+    hold.progress += std::min(top, kHoldRate * std::exp2(std::min(repeating, 10.0))) * elapsed;
+    const int numbers = static_cast<int>(hold.progress);
+    hold.progress -= numbers;
+    Turn(hold.row, hold.side * numbers);
+}
+
+// The arrow of `row` under the pen: -1 left, 1 right, 0 none.
+int ArrowAtPen(int row) {
+    const bool touching = bus_read_u16(kTouch + 36u) != 0u;
+    const int x = touching ? bus_read_u16(kTouch + 32u)
+                           : static_cast<int>(bus_read_u32(kTouch + 56u));
+    const int y = touching ? bus_read_u16(kTouch + 34u)
+                           : static_cast<int>(bus_read_u32(kTouch + 60u));
+    // Rows are 16 pixels each, from (16, 8).
+    if (y <= 8 + 16 * row || y >= 24 + 16 * row || x <= 16 || x >= 152) return 0;
+    const int from_end = g_button_end - (x - 16);
+    const int left = kRows[row].left_arrow;
+    // A few pixels around each arrow.
+    if (from_end <= kRightArrow + 4) return 1;
+    return from_end <= left + 5 && from_end > left - 13 ? -1 : 0;
 }
 
 // `pen`: 1 a row was touched (the cursor is on it), -2 the Back button.
 void PageInput(uint32_t scene, int cursor, int pen) {
     const uint32_t held = bus_read_u16(kPad);
     const uint32_t pressed = held & ~uint32_t{bus_read_u16(kPad + 2u)};
+    if (g.hold.pen && pen == 0) {
+        if (!bus_read_u16(kTouch + 36u)) g.hold = {};
+        else if (ArrowAtPen(g.hold.row) == g.hold.side) StepHold();
+        else g.hold.last = nds_event_counts().vblank9;  // slid off: waits
+        return;
+    }
     if (cursor < 0 || cursor >= kRowCount) return;
     if (pen == 1) {
-        const int from_end = g_button_end - PenX();
-        // A few pixels around each arrow.
-        if (from_end <= kRightArrow + 4) Turn(cursor, 1);
-        else if (from_end <= kLeftArrow + 5 && from_end > kLeftArrow - 13) Turn(cursor, -1);
+        g.hold = {};
+        const int side = ArrowAtPen(cursor);
+        if (side) StartHold(cursor, side, true);
         else PlayOrStop(cursor);
         return;
     }
@@ -499,17 +580,14 @@ void PageInput(uint32_t scene, int cursor, int pen) {
         ClosePage(scene);
         return;
     }
-    if (pressed & (kKeyL | kKeyR)) Turn(cursor, pressed & kKeyL ? -10 : 10);
-    // Held, left and right repeat.
-    const uint32_t side = held & (kKeyLeft | kKeyRight);
-    if (side != kKeyLeft && side != kKeyRight) {
-        g.held = 0;
-        return;
-    }
-    if (pressed & side) g.held = 0;
-    if (g.held == 0 || (g.held >= 20 && g.held % 4 == 0))
-        Turn(cursor, side == kKeyLeft ? -1 : 1);
-    ++g.held;
+    if (pressed & (kKeyL | kKeyR))
+        Turn(cursor, pressed & kKeyL ? -kRows[cursor].step : kRows[cursor].step);
+    const uint32_t keys = held & (kKeyLeft | kKeyRight);
+    const int side = keys == kKeyLeft ? -1 : keys == kKeyRight ? 1 : 0;
+    if (!side) g.hold = {};
+    else if ((pressed & keys) || g.hold.side != side || g.hold.row != cursor)
+        StartHold(cursor, side, false);
+    else StepHold();
 }
 
 void MenuInput(uint32_t scene, int cursor, int pen) {
@@ -526,14 +604,24 @@ void MenuInput(uint32_t scene, int cursor, int pen) {
 
 }  // namespace
 
-// 0x02186E20, the entry list's builder returning unless there is an eighth
-// entry: r5 = the scene, Z set when it does return.
-NDS_TITLE_HOOK void Dq9SoundTestEntry(uint32_t* r5, uint32_t* cpsr) {
-    if (*cpsr & 1u << 30) AddEntry(*r5);
+// 0x02186E20, the entry list's builder about to return or, with First
+// Completion Records, to add that one: r5 = the scene.
+NDS_TITLE_HOOK void Dq9SoundTestEntry(uint32_t* r5) { AddEntry(*r5); }
+
+// 0x02186E3C, its return after adding that: as the ninth it wrote its code
+// over the count.
+NDS_TITLE_HOOK void Dq9SoundTestLastEntry(uint32_t* r5) {
+    if (bus_read_u8(*r5 + kSceneEntries + kSlots - 1u) == kOurCode)
+        bus_write_u8(*r5 + kSceneCount, static_cast<uint8_t>(kNinth));
 }
 
-// 0x02186E3C, its return after that entry.
-NDS_TITLE_HOOK void Dq9SoundTestLastEntry(uint32_t* r5) { AddEntry(*r5); }
+// After each read of an entry's code: the ninth's.
+NDS_TITLE_HOOK void Dq9SoundTestCode(uint32_t* r0) {
+    if (*r0 == kNinth) *r0 = kLastCode;
+}
+NDS_TITLE_HOOK void Dq9SoundTestTouchedCode(uint32_t* r0) { Dq9SoundTestCode(r0); }
+NDS_TITLE_HOOK void Dq9SoundTestStartCode(uint32_t* r0) { Dq9SoundTestCode(r0); }
+NDS_TITLE_HOOK void Dq9SoundTestChosenCode(uint32_t* r5) { Dq9SoundTestCode(r5); }
 
 // 0x0218618C, every frame of the menu, after its input step: r0 = the entry
 // under the cursor, r4 = what the pen chose, r10 = the scene. True: call a
@@ -571,7 +659,7 @@ NDS_TITLE_HOOK bool Dq9SoundTestInput(uint32_t* r0, uint32_t* r1, uint32_t* r2,
     *r2 = call.r2;
     *lr = kInputReturn;
     *sp -= 8u;
-    bus_write_u32(*sp, 0u);
+    bus_write_u32(*sp, call.r3);
     bus_write_u32(*sp + 4u, call.function);
     return true;
 }
@@ -586,14 +674,14 @@ NDS_TITLE_HOOK bool Dq9SoundTestSkip() {
 
 // 0x02188768 in the rows' drawing: r7 = the row's code, r10 = the scene.
 NDS_TITLE_HOOK void Dq9SoundTestDrawRow(uint32_t* r7, uint32_t* r10) {
-    if (*r7 == kNinth) *r7 = kOurCode;
+    Dq9SoundTestCode(r7);
     if (g.open && *r7 < static_cast<uint32_t>(kRowCount)) {
         const Row& row = kRows[*r7];
         char number[16];
         std::snprintf(number, sizeof(number), "%d/%d", g.number[*r7] + 1, row.count);
-        Paint(*r10, *r7, Text(row.text), number);
+        Paint(*r10, *r7, Text(row.text), number, row.left_arrow);
     } else if (*r7 == kOurCode) {
-        Paint(*r10, kOurCode, Text("title"), "");
+        Paint(*r10, kOurCode, Text("title"), "", 0);
     }
 }
 
