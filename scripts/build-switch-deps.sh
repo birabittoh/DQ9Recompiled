@@ -53,7 +53,9 @@ mv "$out" "$deps/prefix"
 if [ "${1:-}" = --devkitpro ]; then
     rm -rf "$deps/devkitpro"
     container="$(docker create "$IMAGE")"
-    docker cp -q "$container:/opt/devkitpro" "$deps/devkitpro"
+    # Not straight into the folder: docker cp refuses the image's symlinks that
+    # point outside it (pacman's keyrings).
+    docker cp -q "$container:/opt/devkitpro" - | tar -x -C "$deps"
     docker rm "$container" >/dev/null
 fi
 echo "Done: $deps/prefix"
