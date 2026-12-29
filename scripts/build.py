@@ -7,6 +7,8 @@ then copies the runner to the repo root as DQ9Recompiled[.exe].
 
 With --android the banks are still made on the host, and the runner is
 cross-compiled into build-android/libnds_runner.so for the APK (android/).
+With --nx it is cross-compiled for the Nintendo Switch into DQ9Recompiled.nro
+(scripts/build-switch.py), once scripts/build-switch-deps.sh has run.
 """
 import argparse
 import contextlib
@@ -26,6 +28,7 @@ BANK_BUILD_DIR = "build"
 NDSRECOMP_DIR = os.path.join("ext", "ndsrecomp")
 RUNNER_BUILD_DIR = "build-runner"
 ANDROID_BUILD_DIR = "build-android"
+NX_SCRIPT = os.path.join("scripts", "build-switch.py")
 ANDROID_ABI = "arm64-v8a"
 ANDROID_PLATFORM = "android-28"
 # SDL3 for Android (shared), installed here by a local build of it.
@@ -649,6 +652,10 @@ def parse_args():
     p.add_argument("--android", action="store_true",
                    help=f"Cross-compile the runner for Android ({ANDROID_ABI}) into "
                         f"{ANDROID_BUILD_DIR}/; needs ANDROID_NDK_HOME")
+    p.add_argument("--nx", action="store_true",
+                   help=f"Cross-compile the runner for the Nintendo Switch into "
+                        f"{PROJECT_NAME}.nro; needs devkitPro and "
+                        "scripts/build-switch-deps.sh")
     p.add_argument("--no-hooks", action="store_true",
                    help="Generate banks without config/hooks and link no hook handlers")
     p.add_argument("--firmware-banks", action="store_true",
@@ -663,7 +670,17 @@ def parse_args():
                         "--no-online builds the local-wireless-only runner")
     p.add_argument("--recomp-net", help="Path to a recomp-net checkout to use instead "
                                         f"of the {RECOMP_NET_DIR}/ submodule")
-    return p.parse_args()
+    args = p.parse_args()
+    if args.nx and args.android:
+        p.error("--nx and --android are different builds")
+    return args
+
+
+def write_hook_text():
+    """The hooks' generated text, for a runner built outside build_runner()."""
+    for script in ("gen-lang.py", "gen-monsters.py", "gen-map-names.py"):
+        run([sys.executable, os.path.join("scripts", script)])
+    write_ja_plan_inc()
 
 
 def main():
@@ -687,6 +704,8 @@ def main():
     check_deps()
     if args.android and not args.banks_only:
         ndk_toolchain()  # fail before the long bank build
+    if args.nx and not args.banks_only:
+        run([sys.executable, NX_SCRIPT, "--check"])
     compilers = find_clang()
 
     if not args.runner_only:
@@ -696,14 +715,15 @@ def main():
         make_recipes(python)
         ensure_freebios_banks()
         if args.banks_only:
-            # The hooks' text, which the runner build would generate.
-            run([sys.executable, os.path.join("scripts", "gen-lang.py")])
-            run([sys.executable, os.path.join("scripts", "gen-monsters.py")])
-            run([sys.executable, os.path.join("scripts", "gen-map-names.py")])
-            write_ja_plan_inc()
+            write_hook_text()
             return
     elif not os.path.isdir(os.path.join("generated", "recomp")):
         die("generated/recomp missing: run without --runner-only first")
+
+    if args.nx:
+        write_hook_text()
+        run([ensure_venv(), NX_SCRIPT, "--jobs", str(args.jobs)])
+        return
 
     write_ja_plan_inc()
     patched = args.online and not args.recomp_net

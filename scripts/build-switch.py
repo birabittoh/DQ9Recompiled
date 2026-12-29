@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build the Nintendo Switch homebrew, DQ9Recompiled.nro.
 
-Needs clang, and devkitPro (devkitA64, libnx, switch-tools and the expat, zstd
-and zlib portlibs) at DEVKITPRO, by default ~/devkitpro or /opt/devkitpro.
+Needs clang, and devkitPro (devkitA64, libnx, switch-tools and the curl, expat,
+zstd and zlib portlibs) at DEVKITPRO, by default build-switch-deps/devkitpro,
+~/devkitpro or /opt/devkitpro.
 
-    scripts/build.py --banks-only      # the game's code, from the ROM
     scripts/build-switch-deps.sh       # the Vulkan driver and SDL3 (Docker)
-    scripts/build-switch.py
+    scripts/build.py --nx              # the game's code from the ROM, then this
 
 It goes to /switch/DQ9Recompiled/ on the SD card, beside the ROM as dq9.nds.
 A crash address in switch.log is an offset into build-switch-game/nds_runner, for
@@ -26,6 +26,7 @@ ROM_SHA1 = "ff761d349709f329c8ac4bd0023fdce21861e8a1"
 # ndsrecomp/tools/switch_hot_order.py. Local, not in the repository.
 HOT_ORDER = os.path.join(REPO_ROOT, "cmake", "switch-hot-order.ld")
 NAME = "DQ9Recompiled"
+DEPS = os.path.join(REPO_ROOT, "build-switch-deps", "prefix")
 
 
 def die(message):
@@ -40,6 +41,7 @@ def run(args, env):
 
 def toolchain():
     for root in (os.environ.get("DEVKITPRO"),
+                 os.path.join(REPO_ROOT, "build-switch-deps", "devkitpro"),
                  os.path.expanduser("~/devkitpro"), "/opt/devkitpro"):
         if root and os.path.exists(os.path.join(root, "libnx", "lib", "libnx.a")):
             return os.path.abspath(root), dict(os.environ,
@@ -76,21 +78,30 @@ def write_icon(path, fallback):
     return path
 
 
+def check_setup(deps=DEPS):
+    """What a build needs, or an error; the toolchain's root and environment."""
+    root, env = toolchain()
+    if not os.path.exists(os.path.join(deps, "lib", "libvulkan.a")):
+        die(f"no Vulkan driver in {deps}: run scripts/build-switch-deps.sh")
+    return root, env
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--deps", default=os.path.join(REPO_ROOT,
-                                                       "build-switch-deps", "prefix"),
+    parser.add_argument("--deps", default=DEPS,
                         help="prefix with SDL3 and Mesa NVK built for the Switch")
     parser.add_argument("--jobs", "-j", type=int,
                         default=min(os.cpu_count() or 1, 6))
+    parser.add_argument("--check", action="store_true",
+                        help="only check that the toolchain is there")
     args = parser.parse_args()
 
-    root, env = toolchain()
+    root, env = check_setup(args.deps)
+    if args.check:
+        return
     if not os.path.isdir(BANK_DIR):
-        die("generated/recomp is missing: run scripts/build.py --banks-only")
-    if not os.path.exists(os.path.join(args.deps, "lib", "libvulkan.a")):
-        die(f"no Vulkan driver in {args.deps}: run scripts/build-switch-deps.sh")
+        die("generated/recomp is missing: run scripts/build.py --nx")
     hooks = sorted(os.path.join(HOOKS_DIR, f) for f in os.listdir(HOOKS_DIR)
                    if f.endswith(".cpp"))
     toolchain_file = os.path.join(REPO_ROOT, "cmake", "toolchain-switch.cmake")
@@ -115,7 +126,7 @@ def main():
          "-DNDS_INTERPRETER=OFF", "-DNDS_RETAIL_BIOS_BANKS=OFF",
          "-DNDS_REGIONS=ON", "-DNDS_LEAN_DIAGNOSTICS=ON",
          f"-DNDS_SWITCH_HOT_ORDER={HOT_ORDER if os.path.exists(HOT_ORDER) else ''}",
-         "-DNDS_ONLINE=OFF", "-DNDS_COMPANION=OFF",
+         "-DNDS_ONLINE=OFF", "-DNDS_COMPANION=ON",
          f"-DNDSRECOMP_COMPILE_JOBS={args.jobs}"], env)
     run(["cmake", "--build", build, "--parallel", str(args.jobs),
          "--target", "nds_runner"], env)

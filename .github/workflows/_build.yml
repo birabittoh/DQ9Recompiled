@@ -326,13 +326,7 @@ jobs:
           CMAKE_CXX_COMPILER_LAUNCHER: sccache
         run: python scripts/build.py --android --release --jobs 4 --sdl3-dir "$SDL3_DIR"
 
-      # Switch: the same, with devkitA64. build.py's virtual environment has
-      # the Pillow the icon needs.
-      - name: Generate banks (Switch)
-        if: matrix.platform == 'switch-arm64'
-        shell: bash
-        run: python scripts/build.py --release --jobs 4 --banks-only
-
+      # Switch: the same, with devkitA64.
       - name: Build (Switch)
         if: matrix.platform == 'switch-arm64'
         shell: bash
@@ -340,9 +334,7 @@ jobs:
           NDS_VERSION_NAME: ${{ inputs.tag }}
           CMAKE_C_COMPILER_LAUNCHER: sccache
           CMAKE_CXX_COMPILER_LAUNCHER: sccache
-        run: |
-          export DEVKITPRO="$PWD/build-switch-deps/devkitpro"
-          .venv/bin/python3 scripts/build-switch.py --jobs 4
+        run: python scripts/build.py --nx --release --jobs 4
 
       - name: sccache stats
         if: always()
