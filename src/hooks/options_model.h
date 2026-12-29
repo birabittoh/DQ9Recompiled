@@ -180,7 +180,7 @@ inline constexpr Placement kLayout[] = {
     {"title.map_opacity", "Display/Screen layout"},
     {"title.battle_opacity", "Display/Screen layout"},
     {"title.battle_stats_pos", "Display/Screen layout"},
-    {"display.fullscreen", "Display"},  // hidden on Android: always on
+    {"display.fullscreen", "Display"},  // hidden on Android and the Switch: always on
     {"title.fps_mode", "Display"},
     {"title.ui_size", "Display"},
     {"title.camera_mode", "Display"},
