@@ -113,7 +113,8 @@ bool InsetBelow() { return g_battle_at_swap.load(std::memory_order_relaxed); }
 // which would make it the main screen: its menus are on the touchscreen, so
 // that one stays the main screen. Overlay 6 stays loaded after the pot
 // closes, so only while engine A is on top (InBattle's test). The Attributes
-// page (dq9::AttributesPage) is the same: its menu is on the touchscreen too.
+// page (dq9::AttributesPage) is the same: its menu is on the touchscreen too,
+// and so is the skill points menu after a battle (dq9::BattleSkillPoints).
 // Judged at the swap and debounced, as the wide layout: a frame that tests
 // otherwise flipped the screens.
 std::atomic<bool> g_touch_main_at_swap{false};
@@ -1043,7 +1044,8 @@ void SampleScreenLayout() {
     constexpr int kKrakPotOverlay = 6, kRecordsOverlay = 8;
     const bool krak_pot = battle && LoadedOverlay(0) == kKrakPotOverlay &&
                           LoadedOverlay(1) != kRecordsOverlay;
-    const bool touch_main = krak_pot || AttributesPage();
+    const bool skill_points = battle && BattleSkillPoints();
+    const bool touch_main = krak_pot || skill_points || AttributesPage();
     static int touch_changed_swaps = 0;
     if (touch_main == g_touch_main_at_swap.load(std::memory_order_relaxed)) {
         touch_changed_swaps = 0;
@@ -1058,8 +1060,8 @@ void SampleScreenLayout() {
     // second screen over them). So does the skill points screen after a
     // level-up, which would put its menu over the skills list, and the
     // accolade screen, which would put it over the message box.
-    const bool page = FullScreenPage() ||
-                      (battle && (BattleSkillPoints() || BattleAccolade()));
+    const bool page = FullScreenPage() || skill_points ||
+                      (battle && BattleAccolade());
     g_over_at_swap.store(running && !page, std::memory_order_relaxed);
     const bool wide = running && !page && (battle || FieldLoaded());
     static int changed_swaps = 0;
