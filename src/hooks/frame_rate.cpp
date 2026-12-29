@@ -39,13 +39,13 @@
 // While a dialogue box is open the loop also reads the cartridge on every
 // pass (the polling read at 0x020D0BF8: about three quarters of the ARM9's
 // time went there, and the rate fell to 30). The card is not on the ARM9's
-// clock, so 60 FPS makes its transfers 16 times as fast as well
+// clock, so its transfers are 16 times as fast, in every mode
 // (nds_title_set_card_speedup).
 //
-// Nor does the 3D engine keep the DS's pace: Accurate runs its commands as the
-// game sends them (nds_title_set_instant_geometry). The game otherwise
+// Nor does the 3D engine keep the DS's pace in any mode: its commands run as
+// the game sends them (nds_title_set_instant_geometry). The game otherwise
 // stalls on a full FIFO and polls the engine thousands of times an image, all
-// of it host time.
+// of it host time: a third of the Switch's.
 //
 // Twice the passes is about twice the host work: a town took 16 ms of the
 // 16.7 ms frame on an i7-13650HX and a dialogue box 17.7, so the host fell
@@ -63,7 +63,7 @@
 // The hooks that only do the guest's work natively (heap lookup, kerning,
 // 4bpp blit, GXFIFO send, geometry command buffer, box-test wait) run in
 // every mode: Off in a town needed 20 ms a frame on a Snapdragon 7s Gen 3
-// without them. The pacing, clocks, instant 3D engine and the half-rate text window stay
+// without them. The pacing, the ARM9's clock and the half-rate text window stay
 // Accurate-only.
 #include "gpu3d.h"
 #include "io.h"
@@ -130,9 +130,9 @@ NDS_TITLE_HOOK void Dq9FrameRate(uint32_t* r0, uint32_t* r7) {
     // monsters alone took it below 60.
     const int grotto = (draw60 || Dq9WholeGrottoes()) && dq9::InGrotto() ? 2 : 1;
     nds_title_set_arm9_overclock((draw60 ? 2 : 1) * grotto);
-    nds_title_set_card_speedup(draw60 ? 16 : 1);
+    nds_title_set_card_speedup(16);
     nds_title_set_event_windows(true);
-    nds_title_set_instant_geometry(draw60);
+    nds_title_set_instant_geometry(true);
     if (draw60) *r7 = 1u - *r0;
 }
 
