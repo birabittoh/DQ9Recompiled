@@ -21,9 +21,9 @@
 // * Between saves, the save blob is kept up to date from RAM, once a second:
 //   the sections the save builder (0x020A9EC8) copies as they are (kLive),
 //   including the treasure maps (with the builder's flag mask), over the last
-//   saved slot, with its checksum made again. The party's characters are
-//   serialized by the builder (0x020830DC), so they stay as saved, as do the
-//   quests.
+//   saved slot, with its checksum made again. The characters (skills, points,
+//   levels, HP...) are made as the builder does (party_record.h).
+//   Nothing goes out while nothing changes.
 // * Blob "mac": the MAC the save's DQVC stock is picked by (dqvc_mac.h), for
 //   the app's DQVC calendar. Only in play, when the save's own is known.
 // * Blob "battle", twice a second while a battle runs (dq9::BattleSetUp), then
@@ -81,6 +81,7 @@
 
 #include "map_names.generated.h"
 #include "monster_report.h"
+#include "party_record.h"
 #include "dqvc_mac.h"
 #include "save_blocks.h"
 #include "save_image.h"
@@ -103,6 +104,7 @@ constexpr auto kSamplePeriod = std::chrono::milliseconds(100);
 constexpr auto kLivePeriod = std::chrono::seconds(1);
 constexpr uint32_t kInventory = kCtx + 10756u;  // 0x02010838
 constexpr uint32_t kStory = 0x02108844u;         // 0x0205EC44
+constexpr uint32_t kQuests = 0x02109418u;        // 0x02094D7C
 constexpr uint32_t kMapManager = 0x020FB3F0u;    // 0x02012FF4
 constexpr uint32_t kFirst = 136u;  // the first section's place in the slot
 // Treasure maps: u16 count and 99 x 28-byte records at ctx + 25844, the same
@@ -127,6 +129,8 @@ constexpr LiveSection kLive[] = {
     {kFirst + 11324u, kInventory + 3956u, 4u},
     {11580u, kCtx + 23740u, 4u},   // number of the story's summary
     {11584u, kStory, 819u},  // story flags (0x020A99E0's copy) and more
+    {12404u, kQuests, 160u},         // accepted quests, once cleared
+    {12564u, kQuests + 376u, 816u},  // their dates
     {13380u, kCtx + 23770u, 1u},
     {13384u, kCtx + 23772u, 400u},   // gathering spots
     {13784u, kCtx + 30192u, 1232u},  // bestiary
@@ -268,7 +272,7 @@ bool Read(Sample* out) {
            std::isfinite(out->heading);
 }
 
-// The last saved slot with what RAM holds now; false without a save.
+// The last saved slot with what RAM holds now; false without a save or a party.
 bool LiveBlob(std::vector<uint8_t>* out) {
     {
         SaveState& s = save_state();
@@ -279,6 +283,13 @@ bool LiveBlob(std::vector<uint8_t>* out) {
     for (const LiveSection& l : kLive)
         for (uint32_t i = 0; i < l.size; ++i)
             (*out)[l.at + i] = bus_read_u8(l.from + i);
+    // Not all in place (a load, a change of party): what was sent stays.
+    if (!dq9::party::Write(out->data() + kFirst)) {
+        static bool told = false;
+        if (!told) std::fprintf(stderr, "[companion] the party is not all there yet\n");
+        told = true;
+        return false;
+    }
     const uint32_t maps = std::min<uint32_t>(bus_read_u16(kMaps), kMapRecords);
     (*out)[kMapsAt] = static_cast<uint8_t>(maps);
     (*out)[kMapsAt + 1u] = static_cast<uint8_t>(maps >> 8);
