@@ -20,3 +20,57 @@ address = 0x021863DC      # cmpeqs r0, r1 (r0 = last result, r1 = this one, r8 =
 mode = "arm"
 name = "Dq9MouseMenuSkillConfirm"
 registers = ["r0", "r1", "r8"]
+
+# Allow re-spec (handler: src/hooks/respec.cpp; the rest in dq9_arm9_ov002.toml
+# and dq9_arm9.toml).
+#
+# The same step takes a point from the line under the cursor (scene+0x65C) on
+# left, B or a touch of its left arrow, and gives one on right. The points
+# spent before are s32[5] at scene+0x674, those added since s32[5] at +0x688,
+# never below 0 in the game, and the ones left (+0x66C) are worked out from
+# them at the end of the step.
+[[hook]]
+address = 0x02186298      # cmp r0, #0 (r0 = left pressed)
+mode = "arm"
+name = "Dq9RespecLeft"
+registers = ["r0"]
+
+[[hook]]
+address = 0x021862AC      # cmp r0, #0 (r0 = B pressed)
+mode = "arm"
+name = "Dq9RespecCancel"
+registers = ["r0"]
+
+[[hook]]
+address = 0x02186308      # cmp r0, #0 ; strlt r2, [r1, #0x688]
+mode = "arm"
+name = "Dq9RespecTake"
+registers = ["r0", "r1", "r2"]
+
+[[hook]]
+address = 0x02186344      # cmp r1, #0x64 (r1 = the points spent before)
+mode = "arm"
+name = "Dq9RespecGive"
+registers = ["r0", "r1"]
+
+# The list's text (0x02185424): a line with points added, under the cursor and
+# not, "+<added> <spent> -> <total>".
+[[hook]]
+address = 0x0218564C      # str r8, [sp] (r0 = the text, r8 = the points added)
+mode = "arm"
+name = "Dq9RespecSign"
+registers = ["r0", "r8"]
+
+[[hook]]
+address = 0x021856B0      # str r7, [sp] (the same)
+mode = "arm"
+name = "Dq9RespecSign"
+registers = ["r0", "r8"]
+
+# 0x02184C8C(scene, character) writes the points to the character; past its
+# early return, taken when the player cancelled.
+[[hook]]
+address = 0x02184CA4      # mov r0, r1 (r4 = scene)
+mode = "arm"
+name = "Dq9RespecConfirm"
+registers = ["r4"]

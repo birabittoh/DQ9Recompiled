@@ -1590,3 +1590,13 @@ name = "Dq9WheelLayout"
 registers = ["r0", "r1", "r2", "sp"]
 on_true = "return"
 on_false = "continue"
+
+# Allow re-spec (handler: src/hooks/respec.cpp; the rest in
+# dq9_arm9_ov013.toml). 0x0209A688(skill table, character, out) gives the
+# character the skills its points have reached, called after the Allocate
+# Skill Points screen by the camp menu and the battle.
+[[hook]]
+address = 0x0209A688      # function entry
+mode = "arm"
+name = "Dq9RespecSkills"
+registers = ["r1"]

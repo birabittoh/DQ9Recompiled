@@ -160,3 +160,16 @@ address = 0x02157900      # cmp r0, #1
 mode = "arm"
 name = "Dq9EvacBell"
 registers = ["r0"]
+
+# Allow re-spec (handler: src/hooks/respec.cpp; the rest in
+# dq9_arm9_ov013.toml). 0x02168354 runs the Allocate Skill Points screen from
+# the camp menu. Once it closes, the character's stats are only worked out
+# again (0x02083E38) when a skill was learned.
+[[hook]]
+address = 0x02168498      # cmp r0, #0 (r0 = the skills learned)
+mode = "arm"
+name = "Dq9RespecStats"
+registers = ["r0"]
+on_true = "jump"
+jump_address = 0x0216858C # mov r0, r5 ; ... ; bl 0x02083E38, then the next step
+on_false = "continue"

@@ -350,3 +350,13 @@ address = 0x021E6018      # strh r0, [r1, #0xE] (r0 = the head gear)
 mode = "arm"
 name = "Dq9HideHelmetScreen"
 registers = ["r0"]
+
+# Allow re-spec in multiplayer (handler: src/hooks/respec.cpp; the rest in
+# dq9_arm9_ov017.toml). 0x021F1234 runs the Allocate Skill Points screen after
+# a battle, then sends the points and, here, HP and MP: r2 = the others work
+# the character's stats out again.
+[[hook]]
+address = 0x021F1738      # bl 0x021C9E00
+mode = "arm"
+name = "Dq9RespecSendStats"
+registers = ["r2"]

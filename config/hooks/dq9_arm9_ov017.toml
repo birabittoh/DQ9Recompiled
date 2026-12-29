@@ -431,3 +431,23 @@ address = 0x021C29C8      # ldrb r0, [r9, #0x11] (state 2, nothing came; r5 = fi
 mode = "arm"
 name = "Dq9WhistleFailed"
 registers = ["r5"]
+
+# Allow re-spec in multiplayer (handler: src/hooks/respec.cpp; the rest in
+# dq9_arm9_ov013.toml). Message 14 has half of a character's skill points
+# (sent by 0x021CCC34, received by 0x021CCD10), message 16 up to seven skills
+# it learned (0x021CD0D8, received by 0x021CD1AC, which then works its stats
+# out again). None says that a skill is lost.
+[[hook]]
+address = 0x021CCD40      # ldrb r1, [r4] (r0 = the character's record, r4 = the body)
+mode = "arm"
+name = "Dq9RespecArrived"
+registers = ["r0", "r4"]
+
+[[hook]]
+address = 0x021CD19C      # cmp r7, r9 ; blt 0x021CD12C (r8 = messages sent, r9 = skills)
+mode = "arm"
+name = "Dq9RespecSendSkills"
+registers = ["r8", "r9"]
+on_true = "jump"
+jump_address = 0x021CD12C # sends one more
+on_false = "continue"
