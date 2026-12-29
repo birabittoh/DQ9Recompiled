@@ -113,7 +113,7 @@ def main():
          f"-DNDS_RELEASE_RECIPES={';'.join(recipes)}",
          f"-DNDS_EXE_ICON_ROM={os.path.join(REPO_ROOT, 'assets', 'YDQP')}",
          "-DNDS_INTERPRETER=OFF", "-DNDS_RETAIL_BIOS_BANKS=OFF",
-         "-DNDS_FLAT_ARM9_TIMING=ON", "-DNDS_LEAN_DIAGNOSTICS=ON",
+         "-DNDS_REGIONS=ON", "-DNDS_LEAN_DIAGNOSTICS=ON",
          f"-DNDS_SWITCH_HOT_ORDER={HOT_ORDER if os.path.exists(HOT_ORDER) else ''}",
          "-DNDS_ONLINE=OFF", "-DNDS_COMPANION=OFF",
          f"-DNDSRECOMP_COMPILE_JOBS={args.jobs}"], env)

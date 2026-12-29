@@ -72,8 +72,8 @@ ASSET_FORMAT = PROJECT_NAME + "-{tag}-{platform}"
 # DQ9_BANKS: ndsrecomp ships their configs and images, and nds_recompile (built
 # with the banks above) turns them into ndsrecomp/generated/*.c.
 FREEBIOS_BANKS = (
-    ("freebios9", "drastic_bios_arm9.bin", "freebios_arm9"),
-    ("freebios7", "drastic_bios_arm7.bin", "freebios_arm7"),
+    ("freebios9", "drastic_bios_arm9.bin", "freebios_arm9", "arm9"),
+    ("freebios7", "drastic_bios_arm7.bin", "freebios_arm7", "arm7"),
 )
 
 IS_WINDOWS = platform.system() == "Windows"
@@ -434,19 +434,24 @@ def recipe_files():
 
 
 def ensure_freebios_banks():
-    """Recompile the FreeBIOS images the runner links, if they are missing."""
+    """Recompile the FreeBIOS images the runner links, if they are missing or
+    older than the recompiler."""
     recompiler = os.path.join(BANK_BUILD_DIR, "ndsrecomp-recompiler",
                               f"nds_recompile{EXE_SUFFIX}")
     out = os.path.join(NDSRECOMP_DIR, "generated")
-    for config, image, bank in FREEBIOS_BANKS:
-        if all(os.path.exists(os.path.join(out, f"{bank}{suffix}"))
-               for suffix in (".c", "_dispatch.c", ".h")):
+    for config, image, bank, cpu in FREEBIOS_BANKS:
+        made = [os.path.join(out, f"{bank}{suffix}")
+                for suffix in (".c", "_dispatch.c", ".h")]
+        if all(os.path.exists(f) and
+               os.path.getmtime(f) >= os.path.getmtime(recompiler)
+               for f in made):
             continue
         run([
             recompiler,
             "--config", os.path.join(NDSRECOMP_DIR, "bios", f"{config}.toml"),
             "--bin", os.path.join(NDSRECOMP_DIR, "third_party", "freebios", image),
             "--out", out, "--bank", bank,
+            "--regions", cpu,
         ])
 
 
@@ -478,6 +483,7 @@ def build_runner(args, compilers):
         # BIOS banks (recompiled from the user's dumps) are never used, and
         # without them neither the build nor the game needs any dump.
         "-DNDS_RETAIL_BIOS_BANKS=OFF",
+        "-DNDS_REGIONS=ON",
         "-DNDS_EMBED_DUMPS_DIR=",
         # The self-updater (ndsrecomp/runner/src/update/self_update.h).
         f"-DNDS_UPDATE_REPO={UPDATE_REPO}",

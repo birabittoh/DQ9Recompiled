@@ -257,6 +257,7 @@ foreach(_spec IN LISTS DQ9_BANKS)
                 --stable-address-shards
                 --max-function-bytes 512
                 --validate-live-bytes
+                --regions ${_cpu}
                 ${_merge}
                 ${_hooks}
                 ${_preceding_args}
