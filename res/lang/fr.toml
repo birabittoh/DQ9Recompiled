@@ -291,3 +291,8 @@ restart = "Le jeu redémarrera si vous la chargez."
 load = "Charger celle du cloud"
 keep = "Garder celle-ci"
 not_now = "Pas maintenant"
+
+[sound_test]
+title = "Test sonore"
+music = "Musiques"
+jingles = "Jingles"

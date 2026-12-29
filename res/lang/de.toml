@@ -291,3 +291,8 @@ restart = "Beim Laden startet das Spiel neu."
 load = "Cloud-Spielstand laden"
 keep = "Diesen behalten"
 not_now = "Nicht jetzt"
+
+[sound_test]
+title = "Soundtest"
+music = "Musik"
+jingles = "Jingles"

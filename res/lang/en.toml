@@ -331,3 +331,10 @@ restart = "Loading it restarts the game."
 load = "Load the cloud save"
 keep = "Keep this save"
 not_now = "Not now"
+
+# The Battle Records menu's row and its page (src/hooks/sound_test.cpp). On
+# the page a name has some 10 letters of room.
+[sound_test]
+title = "Sound Test"
+music = "Music"
+jingles = "Jingles"

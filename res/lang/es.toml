@@ -291,3 +291,8 @@ restart = "Al cargarla, el juego se reinicia."
 load = "Cargar la de la nube"
 keep = "Conservar esta"
 not_now = "Ahora no"
+
+[sound_test]
+title = "Prueba de sonido"
+music = "M<'u>sica"
+jingles = "Sinton<'i>as"

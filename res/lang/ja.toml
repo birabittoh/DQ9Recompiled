@@ -289,3 +289,8 @@ restart = "読みこむと、ゲームがはじめの画面にもどります。
 load = "クラウドのセーブを読みこむ"
 keep = "このセーブのまま"
 not_now = "あとで"
+
+[sound_test]
+title = "サウンドテスト"
+music = "おんがく"
+jingles = "ジングル"
