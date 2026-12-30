@@ -27,8 +27,9 @@
 // * Blob "mac": the MAC the save's DQVC stock is picked by (dqvc_mac.h), for
 //   the app's DQVC calendar. Only in play, when the save's own is known.
 // * Blob "battle", twice a second while a battle runs (dq9::BattleSetUp), then
-//   cleared: every fighter on the field, from the fighter pointers at ctx + 8
-//   (ids 0-3 the party, 192 + n the monsters; 0x0200FE78's flag 0x80 at +0).
+//   cleared: the monsters and this player's own party (SavedMember), from the
+//   fighter pointers at ctx + 8 (ids 0-3 the party, other players included,
+//   192 + n the monsters; 0x0200FE78's flag 0x80 at +0).
 //   A monster's species is its mon_btldata record's id (the record at
 //   fighter + 328, u16 0x8000 | id at +0). The rest is the battle stats at
 //   fighter + 312 (docs/re/battle.md): HP, MP, max HP, max MP at +0..+6, the
@@ -342,8 +343,9 @@ void TickLive(const Clock::time_point now, bool in_game) {
 // ---- Battle ----------------------------------------------------------------
 
 // Header: u8 version (1), u8 fighters, u16 0. Then per fighter, 28 bytes:
-// u8 id, u8 letter, u16 species (0 for the party), u16 HP, MP, max HP, max MP,
-// u32 stats +20, u32 +24, u16 +34, u8 +36, u8 +59, u32 +88.
+// u8 id (the party's as in the save), u8 letter, u16 species (0 for the party),
+// u16 HP, MP, max HP, max MP, u32 stats +20, u32 +24, u16 +34, u8 +36, u8 +59,
+// u32 +88.
 constexpr uint8_t kBattleVersion = 1;
 constexpr size_t kFighterBytes = 28;
 constexpr uint32_t kFighterStats = 312u, kFighterRecord = 328u;
@@ -360,13 +362,29 @@ void Put32(std::vector<uint8_t>* out, uint32_t v) {
     Put16(out, v >> 16);
 }
 
-// The fighters now, or false when there is no battle (or no monster yet).
+// A party fighter's id as the save has it, or -1 for another player's. Fighters
+// 0-3 may each be another player: this one's are the ids at ctx + 22296
+// (0x02191234 makes the list again as players come and go). A guest (own id
+// not 0, ctx + 940) is alone in the save, as id 0 (0x020A9EC8).
+int SavedMember(uint32_t id) {
+    const uint32_t own = bus_read_u32(kCtx + 940u);
+    if (own) return id == own ? 0 : -1;
+    const uint32_t count = std::min<uint32_t>(bus_read_u8(kCtx + 22300u), 4u);
+    for (uint32_t i = 0; i < count; ++i)
+        if (bus_read_u8(kCtx + 22296u + i) == id) return static_cast<int>(id);
+    return -1;
+}
+
+// The monsters and this player's own fighters now, or false when there is no
+// battle (or no monster yet).
 bool BattleBlob(std::vector<uint8_t>* out) {
     if (!dq9::BattleSetUp() || bus_read_u8(kCtx + 4u) == 6u) return false;
     out->assign({kBattleVersion, 0, 0, 0});
     int monsters = 0;
     for (uint32_t id = 0; id < kEntities; ++id) {
         if (id == 4u) id = kFirstMonster;
+        const int sent = id < kFirstMonster ? SavedMember(id) : static_cast<int>(id);
+        if (sent < 0) continue;
         const uint32_t fighter = bus_read_u32(kCtxEntities + 4u * id);
         if (!InMainRam(fighter, kFighterRecord + 4u) ||
             !(bus_read_u16(fighter) & kFighterLive))
@@ -382,7 +400,7 @@ bool BattleBlob(std::vector<uint8_t>* out) {
             species = word & 0x7FFFu;
             ++monsters;
         }
-        out->push_back(static_cast<uint8_t>(id));
+        out->push_back(static_cast<uint8_t>(sent));
         out->push_back(id >= kFirstMonster ? bus_read_u8(stats + 37u) : 0);
         Put16(out, species);
         for (uint32_t at = 0; at < 8u; at += 2u) Put16(out, bus_read_u16(stats + at));
