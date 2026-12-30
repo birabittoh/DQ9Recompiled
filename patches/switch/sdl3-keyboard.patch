@@ -1,0 +1,74 @@
+diff --git a/src/video/switch/SDL_switchswkb.c b/src/video/switch/SDL_switchswkb.c
+index 3f741fa..ae26f53 100644
+--- a/src/video/switch/SDL_switchswkb.c
++++ b/src/video/switch/SDL_switchswkb.c
+@@ -7,6 +7,7 @@
+ #if SDL_VIDEO_DRIVER_SWITCH
+ 
+ #include "SDL_switchswkb.h"
++#include "../../events/SDL_keyboard_c.h"
+ #include <switch.h>
+ 
+ static SwkbdInline kbd;
+@@ -43,6 +44,22 @@ bool SWITCH_HasScreenKeyboardSupport(SDL_VideoDevice *_this)
+     return true;
+ }
+ 
++// The inline keyboard has no text field of its own: the app shows the text
++// while it is typed, from the editing events. SWITCH_EnterCb commits it.
++static void SWITCH_ChangedStringCb(const char *str, SwkbdChangedStringArg *arg)
++{
++    if (kbdShown) {
++        SDL_SendEditingText(str, arg->cursorPos, 0);
++    }
++}
++
++static void SWITCH_MovedCursorCb(const char *str, SwkbdMovedCursorArg *arg)
++{
++    if (kbdShown) {
++        SDL_SendEditingText(str, arg->cursorPos, 0);
++    }
++}
++
+ static void SWITCH_EnterCb(const char *str, SwkbdDecidedEnterArg *arg)
+ {
+     if (arg->stringLen > 0) {
+@@ -69,23 +86,36 @@ bool SWITCH_StartTextInput(SDL_VideoDevice *_this, SDL_Window *window, SDL_Prope
+         if (R_SUCCEEDED(rc)) {
+             rc = swkbdInlineLaunchForLibraryApplet(&kbd, SwkbdInlineMode_AppletDisplay, 0);
+             if (R_SUCCEEDED(rc)) {
+-                current_window = window;
++                swkbdInlineSetChangedStringCallback(&kbd, SWITCH_ChangedStringCb);
++                swkbdInlineSetMovedCursorCallback(&kbd, SWITCH_MovedCursorCb);
+                 swkbdInlineSetDecidedEnterCallback(&kbd, SWITCH_EnterCb);
+                 swkbdInlineSetDecidedCancelCallback(&kbd, SWITCH_CancelCb);
+                 swkbdInlineMakeAppearArg(&kbdAppearArg, SwkbdType_Normal);
+                 swkbdInlineAppearArgSetOkButtonText(&kbdAppearArg, "Submit");
+                 kbdAppearArg.dicFlag = 1;
+-                kbdAppearArg.returnButtonFlag = 1;
+                 kbdInited = true;
+             }
+         }
+     }
+ 
+     if (kbdInited) {
++        // Every time: SWITCH_StopTextInput clears it.
++        current_window = window;
++        kbdAppearArg.returnButtonFlag = SDL_GetTextInputMultiline(props) ? 1 : 0;
+         swkbdInlineSetInputText(&kbd, "");
+         swkbdInlineSetCursorPos(&kbd, 0);
+         swkbdInlineUpdate(&kbd, NULL);
+         swkbdInlineAppear(&kbd, &kbdAppearArg);
++        {
++            // Where the keyboard starts, as a fraction of the screen's height.
++            SwkbdRect keytop;
++            s32 width, height;
++            swkbdInlineGetWindowSize(&width, &height);
++            swkbdInlineGetTouchRectangles(&kbd, &keytop, NULL);
++            SDL_SetFloatProperty(SDL_GetWindowProperties(window),
++                                 "SDL.window.switch.keyboard_top",
++                                 (float)keytop.y / (float)height);
++        }
+         kbdShown = true;
+         SDL_SendScreenKeyboardShown();
+     }

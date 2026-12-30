@@ -6,6 +6,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,6 +14,8 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.view.Surface;
+import android.view.View;
+import android.view.WindowInsets;
 
 import androidx.browser.customtabs.CustomTabsIntent;
 
@@ -38,6 +41,27 @@ public class DQ9RecompiledActivity extends SDLActivity {
     protected void onCreate(Bundle savedInstanceState) {
         initDiscord(this);
         super.onCreate(savedInstanceState);
+    }
+
+    /**
+     * From the runner's thread: where the on-screen keyboard starts, as a
+     * fraction of the window's height; negative when that is not known.
+     */
+    public float screenKeyboardTop() {
+        final View view = getWindow().getDecorView();
+        final int height = view.getHeight();
+        if (height <= 0) return -1.0f;
+        int top;
+        if (Build.VERSION.SDK_INT >= 30) {
+            final WindowInsets insets = view.getRootWindowInsets();
+            if (insets == null) return -1.0f;
+            top = height - insets.getInsets(WindowInsets.Type.ime()).bottom;
+        } else {
+            final Rect shown = new Rect();
+            view.getWindowVisibleDisplayFrame(shown);
+            top = shown.bottom;
+        }
+        return Math.max(0, Math.min(top, height)) / (float) height;
     }
 
     // Registered by the runner (ndsrecomp/runner/src/android_second_display.cpp)
