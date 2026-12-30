@@ -303,3 +303,8 @@ battle_effects = "SFX combat"
 
 [medal_shop]
 how_many = "Combien<?>"
+
+[train_lesson]
+steer = "Bon<,> premi<`e>re le<,c>on<!> Sers-toi de la manette + pour tourner<,> ou fais glisser le stylet sur l<1><'e>cran tactile."
+land = "Pour atterrir<,> appuie sur le bouton A ou touche l<1>ombre du train au sol. Si tu dis non<,> tu pourras aller au royaume du Tout-Puissant<!>"
+inside = "Appuie sur le bouton B ou touche le train pour voir l<1>int<'e>rieur<,> et maintiens le bouton R pour siffler et foncer <`a> toute vapeur<!>"

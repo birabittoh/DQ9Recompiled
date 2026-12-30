@@ -15,3 +15,13 @@ name = "Dq9EventWait"
 registers = ["r0"]
 on_true = "jump"
 jump_address = 0x021539A0 # past it
+
+# A scene's message: the script's command 0x0215E2A4 finds its record (r6: the
+# number, the text) and shows it through 0x0204501C(manager, text, ..). Stella's
+# last line as the Starflight Express is handed over goes on with its controls.
+# Handler: src/hooks/train_lesson.cpp.
+[[hook]]
+address = 0x0215E31C      # mov r0, r4 (r1 = the text, r4 = message manager)
+mode = "arm"
+name = "Dq9SceneMessage"
+registers = ["r1", "r4", "r6"]

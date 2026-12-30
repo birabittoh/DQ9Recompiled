@@ -346,3 +346,11 @@ battle_effects = "Battle SFX"
 # The mini medal shop's amount window (src/hooks/medal_shop.cpp).
 [medal_shop]
 how_many = "How many?"
+
+# Stella's lesson when the Starflight Express is handed over, a page of the
+# message window each (src/hooks/train_lesson.cpp): game text tags, and three
+# lines, some 130 letters. Buttons are named as in the game's own text.
+[train_lesson]
+steer = "Right<,> lesson number one! Use the +Control Pad to steer<,> or drag the stylus across the Touch Screen."
+land = "Want to land? Press the A Button or tap the Starflight<1>s shadow on the ground. Say no<,> and you can head for the Realm of the Almighty!"
+inside = "Press the B Button or tap the train to see inside<,> and hold down the R Button to blow the whistle and go full steam ahead!"

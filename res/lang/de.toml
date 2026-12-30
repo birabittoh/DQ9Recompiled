@@ -303,3 +303,8 @@ battle_effects = "Kampf-SFX"
 
 [medal_shop]
 how_many = "Wie viele?"
+
+[train_lesson]
+steer = "Also<,> Lektion eins! Lenk mit dem Steuerkreuz oder zieh den Touchpen <:u>ber den Touchscreen."
+land = "Zum Landen dr<:u>ckst du den A-Knopf oder tippst auf den Schatten des Zuges am Boden. Bei Nein kannst du ins Reich des Allm<:a>chtigen!"
+inside = "Mit dem B-Knopf oder einem Tipp auf den Zug siehst du ihn von innen. H<:a>ltst du die R-Taste gedr<:u>ckt<,> pfeift er und gibt Volldampf!"

@@ -303,3 +303,8 @@ battle_effects = "SFX battaglia"
 
 [medal_shop]
 how_many = "Quanti pezzi?"
+
+[train_lesson]
+steer = "Allora<,> lezione numero uno! Per virare usa la pulsantiera + o trascina lo stilo sul touch screen."
+land = "Per atterrare premi il pulsante A o tocca l<1>ombra del treno a terra. Se rispondi di no<,> potrai andare nel Regno del Misericordioso!"
+inside = "Premi il pulsante B o tocca il treno per vederne l<1>interno<,> e tieni premuto il pulsante R per fischiare e andare a tutto vapore!"
