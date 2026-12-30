@@ -78,8 +78,9 @@ constexpr uint32_t kOurSize = 0x20;
 enum Shown : uint32_t { kNone, kDetailed, kField };
 
 // In a file as Write makes it: its model, and in that the counts of joints and
-// materials.
+// materials; and where its header says the TEX0 is.
 constexpr uint32_t kModel = 0x48, kJoints = kModel + 0x17, kMaterials = kModel + 0x18;
+constexpr uint32_t kTexSection = 0x14;
 
 constexpr uint32_t kSlotTable = 0x020F33D8u;  // object by id at +8+4*id
 constexpr uint32_t kLooks = 1160;             // the worn items in a character record
@@ -276,6 +277,12 @@ NDS_TITLE_HOOK void Dq9DetailedWeapon(uint32_t* r0) {
         bus_write_u32(model + 96, size);
         bus_write_u16(model + 162, 0xFFFFu);  // its opacity: set again
     }
+    // The model keeps where its file's TEX0 is (0x0207E45C), which is not the same
+    // in the two files. The field loads the textures again from there after a
+    // battle (0x0218F80C): from the other file's place it read any sizes, and for
+    // some weapons (item 0x5081) the SDK's DMA check halted the game.
+    const uint32_t file = place.file + kHeader;
+    bus_write_u32(model + 88, file + bus_read_u32(file + kTexSection));
 
     // Its place (+68) and size (+92). What is not what was left there is new.
     bool same = true;
