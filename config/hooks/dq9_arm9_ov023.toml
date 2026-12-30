@@ -360,3 +360,14 @@ address = 0x021F1738      # bl 0x021C9E00
 mode = "arm"
 name = "Dq9RespecSendStats"
 registers = ["r2"]
+
+# 0x021F9F78 moves a menu scene's scrolls (the script command 30, only used by
+# the DQVC shop) by a fixed step, once per pass of the main loop. At 60 FPS the
+# hook skips it on every other pass. Handler: src/hooks/frame_rate.cpp.
+[[hook]]
+address = 0x021F9F78      # push {r4-r8, lr} (r0 = the scrolls)
+mode = "arm"
+name = "Dq9SceneScroll"
+registers = ["r0"]
+on_true = "jump"
+jump_address = 0x021FA038 # bx lr

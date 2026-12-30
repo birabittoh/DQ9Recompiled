@@ -178,10 +178,12 @@ constexpr uint32_t kPassVblanks = 0x020F33D8u + 0x3C4u;
 // yield, and its file in memory.
 constexpr uint32_t kSceneScriptPc = 0xB8u + 0x38u;
 constexpr uint32_t kSceneScriptFile = 0xB8u + 0x44u;
-// menu/medal.stb's wait(n), at 0x8A0 in the file, yields n times; each time it
-// goes on from here, with `i += 1`: {op, a, b} per instruction.
+// The wait(n) of menu/medal.stb and of menu/auction.stb yields n times; each
+// time it goes on from here in the file, with `i += 1`: {op, a, b} per
+// instruction.
 constexpr uint32_t kMedalWaitResume = 0x950u;
-constexpr uint32_t kMedalWaitCode[] = {2, 1, 1, 1, 1, 1, 3, 1, 1, 7, 0, 0};
+constexpr uint32_t kAuctionWaitResume = 0x1FC8u;
+constexpr uint32_t kSceneWaitCode[] = {2, 1, 1, 1, 1, 1, 3, 1, 1, 7, 0, 0};
 // The event scripts' interpreter (ov1's, at 0x02165828): the address it goes on
 // from and its script's code, which starts with wait(n), the same in every
 // event. It yields n times and each time goes on from its `jump to the top`.
@@ -194,8 +196,15 @@ constexpr uint32_t kEventWaitCode[] = {2,  0, 1, 1, 0, 1, 3,  1, 1, 7,  0, 0,
 // VBlanks between two counts of a script's wait, as at 30 images a second.
 constexpr uint32_t kWaitVblanks = 2u;
 
-uint32_t g_medal_wait_vblanks = 0;  // since the wait's last count
+uint32_t g_scene_wait_vblanks = 0;  // since the wait's last count
 uint32_t g_event_wait_vblanks = 0;
+
+// A menu scene's scrolls (ov23 0x021F9F78): how many there can be and where
+// they are, their size, and the byte of one that is set while it moves.
+constexpr uint32_t kScrollCount = 0x20u, kScrolls = 0x24u;
+constexpr uint32_t kScrollSize = 0x28u, kScrollMoving = 2u;
+
+uint32_t g_scroll_vblanks = 0;  // since the last step
 
 // Whether a script in a wait (`waiting`) is left there for this pass.
 bool HoldWait(bool waiting, uint32_t* vblanks) {
@@ -223,11 +232,21 @@ bool InEventWait(uint32_t script) {
            CodeAt(code + kEventWaitCount, kEventWaitCode);
 }
 
-bool InMedalWait(uint32_t scene) {
+bool InSceneWait(uint32_t scene) {
     const uint32_t pc = bus_read_u32(scene + kSceneScriptPc);
-    return pc != 0u &&
-           pc == bus_read_u32(scene + kSceneScriptFile) + kMedalWaitResume &&
-           CodeAt(pc, kMedalWaitCode);
+    if (pc == 0u) return false;
+    const uint32_t at = pc - bus_read_u32(scene + kSceneScriptFile);
+    return (at == kMedalWaitResume || at == kAuctionWaitResume) &&
+           CodeAt(pc, kSceneWaitCode);
+}
+
+bool Scrolling(uint32_t scroller) {
+    const uint32_t count = bus_read_u16(scroller + kScrollCount);
+    const uint32_t scrolls = bus_read_u32(scroller + kScrolls);
+    for (uint32_t i = 0; i < count; ++i)
+        if (bus_read_u8(scrolls + i * kScrollSize + kScrollMoving) != 0u)
+            return true;
+    return false;
 }
 
 }  // namespace
@@ -235,12 +254,22 @@ bool InMedalWait(uint32_t scene) {
 // Cap'n Max Meddlin turns round to the party before his first message and away
 // after the last (clip `fr`, 80 VBlanks), while his script waits for 48 and 40
 // passes of the main loop: at 60 FPS the wait ended halfway through the clip
-// and he snapped to the next one.
+// and he snapped to the next one. The DQVC shop waits 90 passes for the scroll
+// below.
 //
 // Before `add r0, r5, #0xB8` at 0x0218498C, where a menu scene (r5) goes on
 // with its script, once per pass. True leaves it waiting for this pass.
-NDS_TITLE_HOOK bool Dq9MedalShopWait(uint32_t* r5) {
-    return HoldWait(Draw60() && InMedalWait(*r5), &g_medal_wait_vblanks);
+NDS_TITLE_HOOK bool Dq9SceneWait(uint32_t* r5) {
+    return HoldWait(Draw60() && InSceneWait(*r5), &g_scene_wait_vblanks);
+}
+
+// The DQVC shop's two backgrounds scroll by 2.8 pixels per pass, twice as fast
+// at 60 FPS. No other menu script starts such a scroll.
+//
+// At the entry of 0x021F9F78 (r0 = the scene's scrolls), which moves them, once
+// per pass. True leaves them where they are for this pass.
+NDS_TITLE_HOOK bool Dq9SceneScroll(uint32_t* r0) {
+    return HoldWait(Draw60() && Scrolling(*r0), &g_scroll_vblanks);
 }
 
 // The cutscenes' scripts wait the same way for what they start: turns, moves
