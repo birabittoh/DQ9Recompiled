@@ -919,7 +919,6 @@ namespace {
 // registers, given back when the last call returns.
 struct BuilderCalls {
     bool waiting = false;
-    uint32_t scene = 0;
     uint32_t r[4] = {}, sp = 0, lr = 0, call_sp = 0;
     std::deque<GuestCall> queue;
     std::function<void(uint32_t)> then;
@@ -950,10 +949,9 @@ void SetCellText(uint32_t scene, uint32_t id, uint32_t address, uint32_t size,
     }
 }
 
-// Queues the version line: its cell, its text and the window that draws it,
-// at tile (x, y) with its tiles at `vram`.
-void QueueVersionLine(std::deque<GuestCall>& q, uint32_t scene, uint32_t vram,
-                      uint32_t x, uint32_t y) {
+// Queues the version line: its cell, its text and the window that draws it.
+void QueueVersionLine(uint32_t scene) {
+    std::deque<GuestCall>& q = g_builder.queue;
     const std::string version = nds_title_update_status().current_version;
     const uint32_t panel = FindTyped(scene, kPagePanel, kTypePanel);
     if (version.empty() || !panel) return;
@@ -975,8 +973,8 @@ void QueueVersionLine(std::deque<GuestCall>& q, uint32_t scene, uint32_t vram,
     }});
     q.push_back({kFnPanelClose, {panel}, nullptr});
     q.push_back({kFnPanelOpen,
-                 {panel, scene, vram, x, y, kVersionWidth,
-                  kVersionHeight, 0u, 1u, 0u},
+                 {panel, scene, kVersionVram, kVersionX, kVersionY,
+                  kVersionWidth, kVersionHeight, 0u, 1u, 0u},
                  [scene](uint32_t) { bus_write_u32(kVersionScene, scene); }});
 }
 
@@ -1020,7 +1018,7 @@ void QueueBuilderCalls(uint32_t scene, uint32_t rows) {
                      }});
     }
 
-    QueueVersionLine(q, scene, kVersionVram, kVersionX, kVersionY);
+    QueueVersionLine(scene);
 }
 
 }  // namespace
@@ -1031,30 +1029,22 @@ void QueueBuilderCalls(uint32_t scene, uint32_t rows) {
 // version line's window. True: call *r12 (the hook jumps to a `bx r12`)
 // with lr = this instruction, which brings each call back here. False: run
 // the builder, with the registers it was called with.
-namespace {
-
-// Runs the calls `start` queues (false: none) before the function at
-// `entry` runs: each call returns to `entry`, where the hook runs this
-// again, and once they are done the function runs with the registers it
-// was called with.
-bool EntryCalls(BuilderCalls& c, uint32_t entry, uint32_t* r0, uint32_t* r1,
-                uint32_t* r2, uint32_t* r3, uint32_t* r12, uint32_t* sp,
-                uint32_t* lr, const std::function<bool()>& start) {
+NDS_TITLE_HOOK bool Dq9SaveRowCell(uint32_t* r0, uint32_t* r1, uint32_t* r2,
+                                   uint32_t* r3, uint32_t* r12, uint32_t* sp,
+                                   uint32_t* lr) {
+    BuilderCalls& c = g_builder;
     uint32_t* const regs[] = {r0, r1, r2, r3};
     if (c.waiting && *sp == c.call_sp) {
         c.waiting = false;
         if (auto then = std::move(c.then)) then(*r0);
     } else {
         c = BuilderCalls{};
-        c.scene = *r0;
+        if (*r1 != 1u && *r1 != 2u) return false;
         for (size_t i = 0; i < 4; ++i) c.r[i] = *regs[i];
         c.sp = *sp;
         c.lr = *lr;
         c.call_sp = (*sp - 0x40u) & ~7u;
-        if (!start()) {
-            c = BuilderCalls{};
-            return false;
-        }
+        QueueBuilderCalls(*r0, *r1);
     }
     while (!c.queue.empty()) {
         GuestCall call = std::move(c.queue.front());
@@ -1069,7 +1059,7 @@ bool EntryCalls(BuilderCalls& c, uint32_t entry, uint32_t* r0, uint32_t* r1,
             bus_write_u32(c.call_sp + 4u * static_cast<uint32_t>(i - 4),
                           call.args[i]);
         *sp = c.call_sp;
-        *lr = entry;
+        *lr = kFnRows;
         *r12 = call.target;
         c.then = std::move(call.then);
         c.waiting = true;
@@ -1080,20 +1070,6 @@ bool EntryCalls(BuilderCalls& c, uint32_t entry, uint32_t* r0, uint32_t* r1,
     *lr = c.lr;
     c = BuilderCalls{};
     return false;
-}
-
-}  // namespace
-
-NDS_TITLE_HOOK bool Dq9SaveRowCell(uint32_t* r0, uint32_t* r1, uint32_t* r2,
-                                   uint32_t* r3, uint32_t* r12, uint32_t* sp,
-                                   uint32_t* lr) {
-    const uint32_t scene = *r0, rows = *r1;
-    return EntryCalls(g_builder, kFnRows, r0, r1, r2, r3, r12, sp, lr,
-                      [scene, rows] {
-                          if (rows != 1u && rows != 2u) return false;
-                          QueueBuilderCalls(scene, rows);
-                          return true;
-                      });
 }
 
 // ---- The quick save ------------------------------------------------------
