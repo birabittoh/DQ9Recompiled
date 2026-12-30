@@ -17,7 +17,8 @@
 // * Either way it says how much play would be lost: the emulated time since
 //   the last save (any of them: the church's, a quick save, an autosave), or
 //   since the game was started from the title.
-// * On the church's "turn the power OFF" screen: nothing is asked, it closes.
+// * On the church's "turn the power OFF" screen, and in a game started from the
+//   debug menu, which saves nothing: nothing is asked, it closes.
 //
 // The autosave makes a quick save after a battle, when the story or a quest
 // moves on and on entering another area (see Autosave), while the game plays
@@ -43,6 +44,7 @@
 
 void Dq9FieldCall(uint32_t target, std::vector<uint32_t> args,
                   std::function<void(uint32_t r0)> then);  // language.cpp
+bool Dq9DebugSession();                                    // debug_menu.cpp
 
 namespace {
 
@@ -387,6 +389,7 @@ struct Sample {
     std::atomic<bool> running{false};
     std::atomic<bool> idle{false};
     std::atomic<bool> power_off{false};  // the church's "turn the power OFF"
+    std::atomic<bool> debug{false};  // started from the debug menu
 };
 
 Sample& sample() {
@@ -413,9 +416,9 @@ bool Guest() {
 // movie or opening over it. Menus, boxes and the party's own movement do not
 // matter -- the game's quick save is itself offered from the camp menu. Not for
 // a guest: a quick save has all of the story, and would put the host's in
-// its save.
+// its save. Nor in a game started from the debug menu.
 bool OverworldIdle() {
-    if (Guest()) return false;
+    if (Guest() || Dq9DebugSession()) return false;
     if (!dq9::GameModeRunning()) return false;
     if (dq9::TitleScreen()) return false;
     if (dq9::InBattle() || dq9::BattleTask() != 0) return false;
@@ -431,6 +434,7 @@ bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
     const Sample& s = sample();
     if (!s.running.load(std::memory_order_acquire)) return false;
     if (s.power_off.load(std::memory_order_acquire)) return false;
+    if (s.debug.load(std::memory_order_acquire)) return false;
 
     const uint32_t language = dq9::TextLanguage();
     const std::string unsaved =
@@ -605,6 +609,7 @@ void Dq9CloseGuard(bool box_up) {
     g_unsaved.store(unsaved, std::memory_order_release);
     sample().running.store(running, std::memory_order_release);
     sample().power_off.store(Dq9PowerOffScreenUp(), std::memory_order_release);
+    sample().debug.store(Dq9DebugSession(), std::memory_order_release);
     const bool idle = OverworldIdle();
     const bool was_idle = sample().idle.exchange(idle, std::memory_order_acq_rel);
     // A battle started behind the prompt: its save is no longer offered.
@@ -674,8 +679,13 @@ NDS_TITLE_HOOK bool Dq9BackupRead(uint32_t* r0, uint32_t* r1, uint32_t* r2) {
 }
 
 // 0x02075ADC (r0 = offset, r1 = source, r2 = size): those writes,
-// the same way, handed to the save file right away.
+// the same way, handed to the save file right away. In a game started from
+// the debug menu the writes to the card are dropped, as if done.
 NDS_TITLE_HOOK bool Dq9BackupWrite(uint32_t* r0, uint32_t* r1, uint32_t* r2) {
+    if (Dq9DebugSession() && bus_read_u32(kBackupImage) == 0u) {
+        *r0 = 1u;
+        return true;
+    }
     const uint8_t* save = nullptr;
     if (!NativeBackupAccess(*r0, *r2, &save)) return false;
     std::vector<uint8_t> data(*r2);

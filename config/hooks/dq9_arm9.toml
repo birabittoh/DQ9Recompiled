@@ -18,6 +18,26 @@ mode = "arm"
 name = "Dq9SkipOpeningMovie"
 registers = ["r1"]
 
+# The debug start menu, asked for with Start + Select on the title. Handler:
+# src/hooks/debug_menu.cpp. The main loop sets mode 6 (0x02000EF4), reads it
+# back here and, were it another, would run overlay 20's debug screens from
+# 0x02000F24. The hook sets another mode in the pass after the request.
+[[hook]]
+address = 0x02000F18      # bl 0x0200FBAC (r7 = ctx)
+mode = "arm"
+name = "Dq9DebugMenu"
+registers = ["r7"]
+
+# A game started from the debug menu saves nothing. The writes that are not a
+# save's (the menu's Delete) are dropped in Dq9BackupWrite.
+[[hook]]
+address = 0x020AAD2C      # function entry (a step of a save, r0 = its state)
+mode = "arm"
+name = "Dq9DebugNoSave"
+registers = ["r0"]
+on_true = "return"
+on_false = "continue"
+
 # Camera distance (the Game > Camera distance setting).
 # Handler: src/hooks/camera_zoom.cpp.
 #

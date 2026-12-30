@@ -1181,6 +1181,9 @@ bool MonsterListTop(uint32_t* held) {
 // (quit_to_title.cpp).
 void Dq9PowerOffScreenInput(uint32_t keys);
 
+// Start + Select on the title opens the debug menu (debug_menu.cpp).
+void Dq9DebugMenuInput(uint32_t keys);
+
 // The field's state for the confirmation before closing the game and for
 // the autosave (close_guard.cpp), sampled here every frame: the prompter runs
 // on the frontend's thread, which cannot read guest RAM.
@@ -1209,6 +1212,7 @@ static void MapToggleKey(uint32_t held) {
 // this one frame (the next frame's update drops it again).
 NDS_TITLE_HOOK void Dq9MessageTopClick(uint32_t* held) {
     Dq9PowerOffScreenInput(*held);
+    Dq9DebugMenuInput(*held);
     Dq9BattleHoldConfirm(held);
     MapToggleKey(*held);
     g_top_click_free = false;
