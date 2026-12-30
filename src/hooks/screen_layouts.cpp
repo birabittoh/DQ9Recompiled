@@ -26,6 +26,9 @@
 // renderer, taller. The 2D stays at its size in the middle, the second screen in the window's bottom-left. The
 // full-screen pages, the title and the movies keep the DS's 4:3.
 //
+// Start hides and shows the field's map (dq9::ToggleFieldMap, from the pad
+// update in mouse_menus.cpp).
+//
 // In battle the commands screen is cut into the party's panels, in two
 // columns of two in the bottom corners, in the party's order (down the left
 // column, then the right), without the wood around them: whole
@@ -64,6 +67,7 @@
 #include <mutex>
 #include <vector>
 
+#include "net/netplay_chat.h"
 #include "title_hooks.h"
 #include "title_settings.h"
 
@@ -90,6 +94,31 @@ std::atomic<bool> g_over_at_swap{false};
 // matches for a frame or two would flicker.
 std::atomic<bool> g_wide_at_swap{false};
 constexpr int kWideSettleSwaps = 6;
+// The player hid the field's map (Start). Not saved: every run starts with it
+// shown.
+std::atomic<bool> g_map_hidden{false};
+// The top LCD holds the field's map, not a menu's own page, so it may be
+// hidden. Debounced as the wide layout.
+std::atomic<bool> g_field_map_at_swap{false};
+constexpr int kFieldMapSettleSwaps = 6;
+
+// Always shown in multiplayer: Start opens the chat there, so it could not
+// bring the map back.
+bool MapHidden() {
+    return g_map_hidden.load(std::memory_order_relaxed) &&
+           !nds_netplay_chat_reachable() &&
+           g_field_map_at_swap.load(std::memory_order_relaxed);
+}
+
+// The field walk, a message box over it, the treasure search, and a battle's
+// way in and out: engine A's BG1CNT tells them from the camp menu and the
+// shops, which show things on the top LCD (dq9_scene.h).
+bool ShowsFieldMap() {
+    if (!dq9::FieldLoaded()) return false;
+    if (dq9::BattleTask() != 0 || dq9::TreasureSearch()) return true;
+    const uint16_t bg1 = bus_read_u16(0x0400000A);
+    return bg1 == 0x0004 || bg1 == 0x0D08 || bg1 == 0x0D09;
+}
 
 // Called once per presented frame on the frontend thread. The movie is read
 // here, not at the swap: it may draw no 3D, so no swap would see it.
@@ -506,18 +535,38 @@ std::atomic<bool> g_hide_hud_at_swap{false};
 // How much of the battle's panels to show, 0..255: fades out while a
 // ShowcaseAction plays or the opening message is up, and back in after it.
 // Once per presented frame, on the frontend thread.
-uint32_t HudShown() {
+struct Fade {
     using Clock = std::chrono::steady_clock;
-    constexpr float kFadeOutSeconds = 0.2f, kFadeInSeconds = 0.12f;
-    static float shown = 1.0f;
-    static Clock::time_point last = Clock::now();
-    const Clock::time_point now = Clock::now();
-    const float seconds = std::chrono::duration<float>(now - last).count();
-    last = now;
-    shown = g_hide_hud_at_swap.load(std::memory_order_relaxed)
-        ? std::max(shown - seconds / kFadeOutSeconds, 0.0f)
-        : std::min(shown + seconds / kFadeInSeconds, 1.0f);
-    return uint32_t(std::lround(shown * 255));
+    float shown = 1.0f;
+    Clock::time_point last = Clock::now();
+
+    uint32_t Step(bool hide) {
+        constexpr float kFadeOutSeconds = 0.2f, kFadeInSeconds = 0.12f;
+        const Clock::time_point now = Clock::now();
+        const float seconds = std::chrono::duration<float>(now - last).count();
+        last = now;
+        shown = hide ? std::max(shown - seconds / kFadeOutSeconds, 0.0f)
+                     : std::min(shown + seconds / kFadeInSeconds, 1.0f);
+        return uint32_t(std::lround(shown * 255));
+    }
+};
+
+uint32_t HudShown() {
+    static Fade fade;
+    return fade.Step(g_hide_hud_at_swap.load(std::memory_order_relaxed));
+}
+
+// The same for the field's map, hidden and shown by the player.
+uint32_t MapShown() {
+    static Fade fade;
+    return fade.Step(MapHidden());
+}
+
+// Scales the alpha SeeThrough gave the pixels by `shown`, 0..255.
+void ApplyShown(uint32_t* out, int width, uint32_t shown) {
+    if (shown >= 255) return;
+    for (size_t i = 0; i < size_t(width) * 192; ++i)
+        out[i] = (out[i] >> 24) * shown / 255 << 24 | (out[i] & 0xFFFFFFu);
 }
 
 BattleHud ReadBattleHud() {
@@ -942,7 +991,16 @@ int InsetOverlay(int screen, const uint32_t* pixels, int width,
         !g_over_at_swap.load(std::memory_order_relaxed))
         return 0;
     if (screen == 0) {
+        const uint32_t shown = MapShown();
+        if (shown == 0) {
+            // Still over the main screen, which keeps its size, but as one
+            // empty piece: nothing drawn, and no touches taken.
+            pieces[0] = {};
+            *piece_count = 1;
+            return 100;
+        }
         SeeThrough(pixels, width, out, Fill(kMapOpacityId));
+        ApplyShown(out, width, shown);
         const int percent = OverPercent(kMapPercent);
         g_map_percent.store(percent, std::memory_order_relaxed);
         g_map_shown_ms.store(NowMs(), std::memory_order_relaxed);
@@ -968,10 +1026,7 @@ int InsetOverlay(int screen, const uint32_t* pixels, int width,
     SeeThrough(pixels, width, out,
                results_only ? kResultsFill : Fill(kBattleOpacityId));
     OutsideFrames(pixels, width, out);
-    const uint32_t shown = HudShown();
-    if (shown < 255)
-        for (size_t i = 0; i < size_t(width) * 192; ++i)
-            out[i] = (out[i] >> 24) * shown / 255 << 24 | (out[i] & 0xFFFFFFu);
+    ApplyShown(out, width, HudShown());
     // Until the panels are up, the whole screen (sized by the setting in
     // portrait only, as the pieces are).
     if (!hud.valid)
@@ -1023,6 +1078,7 @@ bool FieldMapRect(double* x0, double* y0, double* x1, double* y1) {
     if (g_battle_at_swap.load(std::memory_order_relaxed) ||
         !g_over_at_swap.load(std::memory_order_relaxed) ||
         nds_title_setting_value(kSecondScreenOverId) != kOver ||
+        MapHidden() ||
         NowMs() - g_map_shown_ms.load(std::memory_order_relaxed) > kStaleMs)
         return false;
     const int percent = g_map_percent.load(std::memory_order_relaxed);
@@ -1036,6 +1092,12 @@ bool FieldMapRect(double* x0, double* y0, double* x1, double* y1) {
     *x1 = *x0 + w;
     *y1 = *y0 + h;
     return true;
+}
+
+void ToggleFieldMap() {
+    if (nds_title_setting_value(kSecondScreenOverId) != kOver) return;
+    g_map_hidden.store(!g_map_hidden.load(std::memory_order_relaxed),
+                       std::memory_order_relaxed);
 }
 
 void SampleScreenLayout() {
@@ -1070,6 +1132,14 @@ void SampleScreenLayout() {
     } else if (++changed_swaps >= kWideSettleSwaps) {
         changed_swaps = 0;
         g_wide_at_swap.store(wide, std::memory_order_relaxed);
+    }
+    const bool field_map = running && !page && ShowsFieldMap();
+    static int map_changed_swaps = 0;
+    if (field_map == g_field_map_at_swap.load(std::memory_order_relaxed)) {
+        map_changed_swaps = 0;
+    } else if (++map_changed_swaps >= kFieldMapSettleSwaps) {
+        map_changed_swaps = 0;
+        g_field_map_at_swap.store(field_map, std::memory_order_relaxed);
     }
     const BattleHud hud = battle ? ReadBattleHud() : BattleHud{};
     g_hide_hud_at_swap.store(battle && (OpeningMessage() ||

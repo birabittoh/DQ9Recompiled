@@ -1189,12 +1189,28 @@ void Dq9CloseGuard(bool box_up);
 // Holding A confirms a battle's commands in sequence (battle_hold_confirm.cpp).
 void Dq9BattleHoldConfirm(uint32_t* held);
 
+// A new Start press in the field hides or shows the map drawn over it. The
+// game does nothing with Start there. Not while a menu, a message, an event or
+// a battle is up; what the hero is doing (jumping, riding) does not matter.
+static void MapToggleKey(uint32_t held) {
+    constexpr uint32_t kKeyStart = 8u;
+    constexpr unsigned kHeroBusy = 64u | 128u;
+    static bool was_down = false;
+    const bool down = (held & kKeyStart) != 0u;
+    const bool pressed = down && !was_down;
+    was_down = down;
+    if (pressed && dq9::FieldLoaded() &&
+        (FieldBusy(dq9::FieldObject()) & ~kHeroBusy) == 0)
+        dq9::ToggleFieldMap();
+}
+
 // Before `strh r0, [r5]` at 0x0201232C (the pad update): r0 = keys held this
 // frame. A fresh click on the top screen while a message box is up adds A for
 // this one frame (the next frame's update drops it again).
 NDS_TITLE_HOOK void Dq9MessageTopClick(uint32_t* held) {
     Dq9PowerOffScreenInput(*held);
     Dq9BattleHoldConfirm(held);
+    MapToggleKey(*held);
     g_top_click_free = false;
     NoteTopClick();
     const uint32_t owner = bus_read_u32(kMessageOwner);

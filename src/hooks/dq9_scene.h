@@ -439,5 +439,7 @@ double UiScale();
 // screen (outside 0..255 x 0..191 on a widened view); false while none is
 // (screen_layouts.cpp).
 bool FieldMapRect(double* x0, double* y0, double* x1, double* y1);
+// Hides that map, or shows it again (screen_layouts.cpp).
+void ToggleFieldMap();
 
 }  // namespace dq9
