@@ -1,0 +1,297 @@
+# The game's lines about the console, the Game Card and Nintendo Wi-Fi
+# Connection, and what is shown instead (scripts/gen-game-text.py).
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "*: Well hello. How lovely to meet you. I<1>m from the Sinndicate of Pubs<,> Inns and Taverns. My name is Sellma.<PAGE>//Sellma// I<1>m here today to tell you all about DQVC<,> the fantastic shopping service we<1>re now offering.<PAGE>//Sellma// First<,> you<1>ll need to be able to connect to Nintendo Wi-Fi Connection<,> then it<1>s just a matter of...<PAGE>//Sellma// Oh dear. I can see this is all a little confusing. Would you like me to explain in a little more detail?\\n<YESNO><YES><LB_A>//Sellma// Very wise. So<,> let<1>s see if I can<1>t explain the process a bit more clearly...<PAGE>//Sellma// DQVC is a revolutionary shopping service which gives you direct access to a huge range of exclusive and often unique items.<PAGE>//Sellma// The product line-up is updated daily with exciting new goods<,> but don<1>t worry <--> the prices always stay the same: incredible!<PAGE>//Sellma// And along with the latest line-up<,> every time you connect<,> you<1>ll be updated with the latest quest information too! Wow!<PAGE>//Sellma// There. Is it all a bit clearer now<,> my dear? Would you like me to run through it once more for you?\\n<YESNO><YES><JP_A>"
+new = "*: Well hello. How lovely to meet you. I<1>m from the Sinndicate of Pubs<,> Inns and Taverns. My name is Sellma.<PAGE>//Sellma// I<1>m here today to tell you all about DQVC<,> the fantastic shopping service we<1>re now offering.<PAGE>//Sellma// First<,> you<1>ll need to be able to connect to DQVC<,> then it<1>s just a matter of...<PAGE>//Sellma// Oh dear. I can see this is all a little confusing. Would you like me to explain in a little more detail?\\n<YESNO><YES><LB_A>//Sellma// Very wise. So<,> let<1>s see if I can<1>t explain the process a bit more clearly...<PAGE>//Sellma// DQVC is a revolutionary shopping service which gives you direct access to a huge range of exclusive and often unique items.<PAGE>//Sellma// The product line-up is updated daily with exciting new goods<,> but don<1>t worry <--> the prices always stay the same: incredible!<PAGE>//Sellma// And along with the latest line-up<,> every time you connect<,> you<1>ll be updated with the latest quest information too! Wow!<PAGE>//Sellma// There. Is it all a bit clearer now<,> my dear? Would you like me to run through it once more for you?\\n<YESNO><YES><JP_A>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Sellma// A word of warning: once I<1>ve connected you<,> I<1>ll have to update your adventure log.\\nAre you sure you want to connect to DQVC?<PAGE>Connect to Nintendo Wi-Fi Connection?<YESNO>"
+new = "//Sellma// A word of warning: once I<1>ve connected you<,> I<1>ll have to update your adventure log.\\nAre you sure you want to connect to DQVC?<PAGE>Connect to DQVC now?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Sellma// Hello and welcome to DQVC<,> the fantastic shopping service brought to you by the Sinndicate of Pubs<,> Inns and Taverns!<PAGE>//Sellma// A word of warning: once I<1>ve connected you<,> I<1>ll have to update your adventure log.\\nAre you sure you want to connect to DQVC?<PAGE>Connect to Nintendo Wi-Fi Connection?<YESNO>"
+new = "//Sellma// Hello and welcome to DQVC<,> the fantastic shopping service brought to you by the Sinndicate of Pubs<,> Inns and Taverns!<PAGE>//Sellma// A word of warning: once I<1>ve connected you<,> I<1>ll have to update your adventure log.\\nAre you sure you want to connect to DQVC?<PAGE>Connect to DQVC now?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Sellma// Oh lovely! Hello<,> <LEADER>.\\nGoodness<,> you seem very busy entertaining your foreign guests.<PAGE>//Sellma// I<1>m afraid I can<1>t use the Nintendo Wi-Fi Connection to connect to DQVC while visitors from abroad are present.<PAGE>//Sellma// So I shan<1>t be able to give you the most up-to-date product line-up. Sorry. Would you like to make use of DQVC nonetheless?<YESNO><NO>//Sellma// No? Very well<,> my dear. You will pop by again soon though<,> won<1>t you?\\n<END>"
+new = "//Sellma// Oh lovely! Hello<,> <LEADER>.\\nGoodness<,> you seem very busy entertaining your foreign guests.<PAGE>//Sellma// I<1>m afraid I can<1>t connect to DQVC while visitors from abroad are present.<PAGE>//Sellma// So I shan<1>t be able to give you the most up-to-date product line-up. Sorry. Would you like to make use of DQVC nonetheless?<YESNO><NO>//Sellma// No? Very well<,> my dear. You will pop by again soon though<,> won<1>t you?\\n<END>"
+
+[[line]]
+files = ["ev29320_<LG>.bin", "str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch3_<LG>.nat", "str_ch4_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "Saving adventure log.\\nDo not turn the power OFF\\nor remove the DS Game Card!<ADD>"
+new = "Saving adventure log.\\nDo not close the game!<ADD>"
+
+[[line]]
+files = ["str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch2_<LG>.nat", "str_ch3_<LG>.nat", "str_ch4_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "<CEN>Bless you<,> my child.\\nPlease turn the power OFF.<ADD>"
+new = "<CEN>Bless you<,> my child.\\nYou can quit the game now.<ADD>"
+
+[[line]]
+files = ["str_ch2_<LG>.nat"]
+old = "<YES>Saving adventure log.\\nDo not turn the power OFF\\nor remove the DS Game Card!<ADD>\\n<NO><CLOSE>"
+new = "<YES>Saving adventure log.\\nDo not close the game!<ADD>\\n<NO><CLOSE>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "//Sellma// Oh<,> what a shame. I don<1>t seem to have DQVC<1>s latest product information to hand at the moment.<PAGE>//Sellma// You<1>ll have to connect to Nintendo Wi-Fi Connection to get it."
+new = "//Sellma// Oh<,> what a shame. I don<1>t seem to have DQVC<1>s latest product information to hand at the moment.<PAGE>//Sellma// You<1>ll have to connect to DQVC to get it."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Connecting to Nintendo Wi-Fi Connection...\\nPlease wait a moment...<ADD>"
+new = "<CEN>Connecting to DQVC...\\nPlease wait a moment...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Data successfully downloaded.\\nDisconnecting from Nintendo\\nWi-Fi Connection.<ADD>"
+new = "<CEN>Data successfully downloaded.\\nDisconnecting from DQVC.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Data successfully downloaded.\\nYou have been disconnected from\\nNintendo Wi-Fi Connection.<PAGE>Saving adventure log.\\nDo not turn the power OFF\\nor remove the DS Game Card.<ADD>"
+new = "<CEN>Data successfully downloaded.\\nYou have been disconnected from\\nDQVC.<PAGE>Saving adventure log.\\nDo not close the game!<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Data successfully uploaded.\\nEnding Nintendo Wi-Fi Connection.<ADD>"
+new = "<CEN>Data successfully uploaded.\\nDisconnecting.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Disconnecting from Nintendo\\nWi-Fi Connection.<ADD>"
+new = "<CEN>Disconnecting...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Initialising Nintendo Wi-Fi Connection.<ADD>"
+new = "<CEN>Preparing connection.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Nintendo Wi-Fi Connection ended.<PAGE>You can only connect to Nintendo Wi-Fi Connection once a day. Please try again tomorrow after 8:00am GMT."
+new = "<CEN>DQVC connection ended.<PAGE>You can only connect to DQVC once a day. Please try again tomorrow after 8:00am GMT."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Suspending Nintendo Wi-Fi Connection.\\n(ACCESS LOCK)"
+new = "<CEN>Suspending connection.\\n(ACCESS LOCK)"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Unable to connect to\\nNintendo Wi-Fi Connection."
+new = "<CEN>Unable to connect to\\nDQVC."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>You have been disconnected from\\nNintendo Wi-Fi Connection."
+new = "<CEN>You have been disconnected from\\nDQVC."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>You have been disconnected from\\nNintendo Wi-Fi Connection.<PAGE>Saving adventure log.\\nDo not turn the power OFF\\nor remove the DS Game Card.<ADD>"
+new = "<CEN>You have been disconnected from\\nDQVC.<PAGE>Saving adventure log.\\nDo not close the game!<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>You have been disconnected from\\nNintendo Wi-Fi Connection.<PAGE>You can only connect to Nintendo Wi-Fi Connection once a day. Please try again tomorrow after 8:00am GMT."
+new = "<CEN>You have been disconnected from\\nDQVC.<PAGE>You can only connect to DQVC once a day. Please try again tomorrow after 8:00am GMT."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Your Nintendo Wi-Fi Connection User Information may have been erased.<PAGE>Check your connection settings with the Nintendo Wi-Fi Connection setup.<PAGE>Do you wish to access DQVC\\nwithout connecting to the\\nNintendo Wi-Fi Connection?<YESNO>"
+new = "<CEN>Your connection data may have been erased.<PAGE>Do you wish to access DQVC\\nwithout connecting?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Communication error.\\nFor help<,> visit support.nintendo.com.\\nError code: <val_1><PAD_WAIT>"
+new = "<PAGE>Communication error.\\nError code: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Communication error.\\nYou have been disconnected from Nintendo Wi-Fi Connection.<PAGE>For help<,> visit support.nintendo.com.\\nError code: <val_1><PAD_WAIT>"
+new = "<PAGE>Communication error.\\nYou have been disconnected from DQVC.<PAGE>Error code: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Do you wish to access DQVC\\nwithout connecting to\\nNintendo Wi-Fi Connection?<YESNO>"
+new = "<PAGE>Do you wish to access DQVC\\nwithout connecting?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Download failed.\\nFor help<,> visit support.nintendo.com.\\nError code: <val_1><PAD_WAIT>"
+new = "<PAGE>Download failed.\\nError code: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Either Nintendo Wi-Fi Connection is experiencing high traffic volumes or the service is down.<PAGE>Please try again later. For help<,> visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>Either DQVC is experiencing high traffic volumes or the service is down.<PAGE>Please try again later.\\nError code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Nintendo Wi-Fi Connection User Information for this Nintendo DS has been saved to the Game Card.<PAGE>From now on<,> please use this Nintendo DS to connect to Nintendo Wi-Fi Connection."
+new = "<PAGE>Connection data has been saved to your adventure log."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Nintendo Wi-Fi Connection cannot be used because an error has occurred. Turn off the power and try again."
+new = "<PAGE>DQVC cannot be used because an error has occurred. Close the game and try again."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Nintendo Wi-Fi Connection service for this software has been discontinued.<PAGE>Visit support.nintendo.com for a list of current Nintendo Wi-Fi Connection-compatible software. Error code: <val_1>"
+new = "<PAGE>DQVC is no longer available.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>No access point in range. Please try again when closer to an access point.<PAGE>For help<,> visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>Unable to connect to DQVC.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>No compatible access point in range. Check your connection settings and try again.<PAGE>For help<,> visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>Unable to connect to DQVC.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Saving adventure log.\\nDo not turn the power OFF\\nor remove the DS Game Card."
+new = "<PAGE>Saving adventure log.\\nDo not close the game!"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>The <6>Upload adventure log via Nintendo Wi-Fi Connection<9> option is no longer available on the title screen."
+new = "<PAGE>The <6>Upload adventure log<9> option is no longer available on the title screen."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>The <6>Upload adventure log via Nintendo Wi-Fi Connection<9> option is now available on the title screen."
+new = "<PAGE>The <6>Upload adventure log<9> option is now available on the title screen."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>The access point is busy. Unable to connect. Please try again later.<PAGE>For help<,> visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>DQVC is busy. Unable to connect. Please try again later.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>This Nintendo Wi-Fi Connection ID was removed because it was inactive for a long time. <PAGE>For help<,> visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>Your connection data was removed because it was inactive for a long time.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Unable to connect to Nintendo Wi-Fi Connection. Check your connection settings and try again.<PAGE>For help<,> visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>Unable to connect to DQVC.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Unable to connect to Nintendo Wi-Fi Connection.<PAGE>For help<,> check the software Instruction Booklet<,> or visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>Unable to connect to DQVC.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Unable to connect to the Nintendo Wi-Fi USB Connector.<PAGE>Check your connection settings in the Nintendo Wi-Fi Connection setup.<PAGE>For help<,> visit support.nintendo.com.\\nError code: <val_1>"
+new = "<PAGE>Unable to connect to DQVC.<PAGE>Error code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Nintendo Wi-Fi Connection ended.<PAGE><CEN_OFF>Adventure log successfully uploaded to Square Enix."
+new = "Connection ended.<PAGE><CEN_OFF>Adventure log successfully uploaded to Square Enix."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Nintendo Wi-Fi Connection ended.<PAGE><CEN_OFF>Unfortunately<,> your adventure log could not be uploaded to Square Enix.<PAGE>Please check your network settings and\\ntry again.\\nError code: <val_1>"
+new = "Connection ended.<PAGE><CEN_OFF>Unfortunately, your adventure log could not be uploaded to Square Enix.<PAGE>Please try again later.\\nError code: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Nintendo Wi-Fi Connection treats your Nintendo DS Game Card and Nintendo DS as a set.<PAGE>Save this Nintendo DS system<1>s Nintendo Wi-Fi Connection User Information to this Game Card and...<PAGE>...connect to Nintendo Wi-Fi Connection?<YESNO>"
+new = "Connection data is kept in your adventure log.<PAGE>Save it to this adventure log and...<PAGE>...connect?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Unable to connect to Nintendo Wi-Fi Connection.<PAGE>The Nintendo Wi-Fi Connection User Information from the Nintendo DS and the Game Card do not match.<PAGE>Update Nintendo Wi-Fi Connection User Information saved on the Game Card?<PAGE>When you update your Nintendo Wi-Fi Connection User Information...<PAGE>...you will lose all data that was used to connect to Nintendo Wi-Fi Connection.<PAGE>All data for external services that make use of adventure logs on this Game Card will also no longer be accessible.<PAGE>Are you sure you wish to update the Nintendo Wi-Fi Connection User Information saved on this Game Card?<YESNO><CURSOR=1>"
+new = "Unable to connect to DQVC.<PAGE>The connection data in this adventure log does not match.<PAGE>Update it?<PAGE>When you update your connection data...<PAGE>...you will lose all data that was used to connect to DQVC.<PAGE>All data for external services that make use of this adventure log will also no longer be accessible.<PAGE>Are you sure you wish to update the connection data saved in this adventure log?<YESNO><CURSOR=1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Uploading adventure log to Square Enix. Okay to initialise Nintendo Wi-Fi Connection?<YESNO>"
+new = "Uploading adventure log to Square Enix. Okay to connect?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Your Nintendo Wi-Fi Connection User Information may have been erased.<PAGE>Check your connection settings.\\nFor help<,> visit support.nintendo.com."
+new = "Your connection data may have been erased."
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "An unexpected communication error occured.\\nPlease turn the power OFF in order to protect your adventure log data.<ADD>"
+new = "An unexpected communication error occured.\\nPlease close the game in order to protect your adventure log data.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Recovering previous adventure log...\\nDo not turn the power OFF or remove the DS Game Card.<AUTO=30>"
+new = "Recovering previous adventure log...\\nDo not close the game!<AUTO=30>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "The data could not be accessed.\\nPlease turn the power OFF and\\nreinsert the DS Game Card.<ADD>"
+new = "The data could not be accessed.\\nPlease close the game and\\nstart it again.<ADD>"
+
+[[line]]
+files = ["str_fms_<LG>.bin", "str_rkm_<LG>.nat"]
+old = "Canvassing for guests. You can close your Nintendo DS if you wish."
+new = "Canvassing for guests. You can leave the game running if you wish."
+
+[[line]]
+files = ["str_lav_<LG>.nat"]
+old = "<N_TURN>//Pavo// Very well. I shall commit your story to the adventure log post-haste. Do not switch the power OFF<,> or remove the Game Card.<ADD>"
+new = "<N_TURN>//Pavo// Very well. I shall commit your story to the adventure log post-haste. Do not close the game.<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "<LB_A>This adventure log is corrupted.\\nHowever<,> it might be possible to recover\\nyour previous log. Do you wish to do so?<YESNO><YES>Recovering previous adventure log...\\nDo not turn the power OFF or remove the DS Game Card.<ADD><NO>Are you sure?<NOYES><YES><JP_B><NO><JP_A><LB_B>Returning to the title screen.\\nPlease delete the adventure log and create\\na new one."
+new = "<LB_A>This adventure log is corrupted.\\nHowever<,> it might be possible to recover\\nyour previous log. Do you wish to do so?<YESNO><YES>Recovering previous adventure log...\\nDo not close the game!<ADD><NO>Are you sure?<NOYES><YES><JP_B><NO><JP_A><LB_B>Returning to the title screen.\\nPlease delete the adventure log and create\\na new one."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Configure Nintendo Wi-Fi Connection settings."
+new = "Configure connection."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Creating backup.\\nDo not turn the power OFF or\\nremove the DS Game Card.<ADD>"
+new = "Creating backup.\\nDo not close the game!<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "The data could not be accessed.\\nPlease turn the power OFF and\\nreinsert the DS Game Card."
+new = "The data could not be accessed.\\nPlease close the game and\\nstart it again."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "The data could not be saved.\\nPlease turn the power OFF and\\nreinsert the DS Game Card."
+new = "The data could not be saved.\\nPlease close the game and\\nstart it again."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Upload adventure log via Nintendo Wi-Fi Connection."
+new = "Upload adventure log."
+
+[[line]]
+files = ["str_ren_<LG>.nat"]
+old = "Saving adventure log.\\nDo not turn the power OFF\\nor remove the DS Game Card!"
+new = "Saving adventure log.\\nDo not close the game!"
+
+[[line]]
+files = ["str_rkm_<LG>.nat"]
+old = "//Erinn// Okay<,> I<1>ll make a record of your adventures so far. Don<1>t go turning the power OFF or taking the Game Card out of its slot now!<ADD>"
+new = "//Erinn// Okay<,> I<1>ll make a record of your adventures so far. Don<1>t go closing the game now!<ADD>"
+
+[[line]]
+files = ["str_tm_<LG>.nat"]
+old = "Recording quick save log.\\nDo not turn the power OFF\\nor remove the DS Game Card!"
+new = "Recording quick save log.\\nDo not close the game!"

@@ -503,6 +503,7 @@ def build_runner(args, compilers):
         # The hooks' own text (res/lang/*.toml -> src/hooks/lang.generated.h).
         run([sys.executable, os.path.join("scripts", "gen-lang.py")])
         run([sys.executable, os.path.join("scripts", "gen-monsters.py")])
+        run([sys.executable, os.path.join("scripts", "gen-game-text.py")])
         # English place names for the Discord activity, from the ROM.
         run([sys.executable, os.path.join("scripts", "gen-map-names.py")])
         hooks_dir = os.path.join("src", "hooks")
@@ -678,7 +679,7 @@ def parse_args():
 
 def write_hook_text():
     """The hooks' generated text, for a runner built outside build_runner()."""
-    for script in ("gen-lang.py", "gen-monsters.py", "gen-map-names.py"):
+    for script in ("gen-lang.py", "gen-monsters.py", "gen-game-text.py", "gen-map-names.py"):
         run([sys.executable, os.path.join("scripts", script)])
     write_ja_plan_inc()
 

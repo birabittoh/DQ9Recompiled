@@ -16,7 +16,7 @@ constexpr NdsTitleSetting kSkipIntros = {
     "skip_intros",
     "Skip intros",
     "Skips the boot logos and the opening movie, as the game does after a "
-    "soft reset. Off shows them as on the DS.",
+    "soft reset. Off shows them.",
     0, 1, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     0,

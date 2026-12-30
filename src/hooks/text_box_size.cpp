@@ -41,10 +41,11 @@ constexpr NdsTitleSetting kUiSize = {
     "ui_size",
     "UI size",
     "Shows the text boxes and menus at a fixed size, as big as on a screen "
-    "this many times the DS screen, so a big window shows more of the scene "
-    "around them. Scale with window stretches them with the screen, as on "
-    "the DS. Auto follows the window: half its height, never under 2x or "
-    "over 4x. The 3D text boxes shrink only with a 3D resolution above 1x.",
+    "this many times the original screen, so a big window shows more of the "
+    "scene around them. Scale with window stretches them with the screen, as "
+    "in the original game. Auto follows the window: half its height, never "
+    "under 2x or over 4x. The 3D text boxes shrink only with a 3D resolution "
+    "above 1x.",
     0, 5, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     kAuto,

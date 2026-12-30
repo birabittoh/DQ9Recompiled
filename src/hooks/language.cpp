@@ -37,7 +37,7 @@ constexpr const char* kChoices[] = {"System", "English", "French",
 constexpr NdsTitleSetting kLanguage = {
     "language",
     "Language",
-    "The game's text language. System uses the console language.",
+    "The game's text language. System follows the device's.",
     0, 5, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     0,

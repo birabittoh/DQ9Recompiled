@@ -1,0 +1,312 @@
+# The game's lines about the console, the Game Card and Nintendo Wi-Fi
+# Connection, and what is shown instead (scripts/gen-game-text.py).
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "*: Salve<,> <LEADER>. Sono Brenda<,> ispettrice dell<1>U.L.T.R.A.<,> l<1>Unione Locande Taverne Ristoranti & Affini.<PAGE>//Brenda// Forse hai bisogno di qualche spiegazione sul DQTS<,> il nuovo servizio commerciale che abbiamo introdotto di recente.<PAGE>//Brenda// Allora<,> devi collegarti alla Nintendo Wi-Fi Connection...\\nE il gioco <`e> fatto!<PAGE>//Brenda// Uhm<,> forse <`e> il caso che ti dia qualche spiegazione pi<`u> approfondita...\\nSei d<1>accordo?\\n<YESNO><YES><LB_A>//Brenda// Molto bene.\\nCercher<`o> di spiegarti la procedura nella maniera pi<`u> semplice possibile...<PAGE>//Brenda// Il DQTS <`e> il rivoluzionario servizio di televendita che ti permette di acquistare oggetti rari e incredibili pezzi unici!<PAGE>//Brenda// Ogni giorno vengono messi in vendita prodotti nuovi<,> e tutti hanno prezzi incredibilmente concorrenziali.<PAGE>//Brenda// Oltre a ricevere gli aggiornamenti sugli oggetti presenti in catalogo<,> avrai anche le ultime notizie sulle missioni.<PAGE>//Brenda// Credo di averti detto tutto.\\nVuoi ascoltare nuovamente la mia spiegazione?\\n<YESNO><YES><JP_A>"
+new = "*: Salve<,> <LEADER>. Sono Brenda<,> ispettrice dell<1>U.L.T.R.A.<,> l<1>Unione Locande Taverne Ristoranti & Affini.<PAGE>//Brenda// Forse hai bisogno di qualche spiegazione sul DQTS<,> il nuovo servizio commerciale che abbiamo introdotto di recente.<PAGE>//Brenda// Allora<,> devi collegarti al DQTS...\\nE il gioco <`e> fatto!<PAGE>//Brenda// Uhm<,> forse <`e> il caso che ti dia qualche spiegazione pi<`u> approfondita...\\nSei d<1>accordo?\\n<YESNO><YES><LB_A>//Brenda// Molto bene.\\nCercher<`o> di spiegarti la procedura nella maniera pi<`u> semplice possibile...<PAGE>//Brenda// Il DQTS <`e> il rivoluzionario servizio di televendita che ti permette di acquistare oggetti rari e incredibili pezzi unici!<PAGE>//Brenda// Ogni giorno vengono messi in vendita prodotti nuovi<,> e tutti hanno prezzi incredibilmente concorrenziali.<PAGE>//Brenda// Oltre a ricevere gli aggiornamenti sugli oggetti presenti in catalogo<,> avrai anche le ultime notizie sulle missioni.<PAGE>//Brenda// Credo di averti detto tutto.\\nVuoi ascoltare nuovamente la mia spiegazione?\\n<YESNO><YES><JP_A>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Brenda// Ascoltami bene: se deciderai di collegarti<,> dovr<`o> aggiornare il tuo diario dell<1>avventura.\\nMi confermi che vuoi collegarti al DQTS?<PAGE>//Brenda// Vuoi collegarti alla Nintendo Wi-Fi Connection?<YESNO>"
+new = "//Brenda// Ascoltami bene: se deciderai di collegarti<,> dovr<`o> aggiornare il tuo diario dell<1>avventura.\\nMi confermi che vuoi collegarti al DQTS?<PAGE>//Brenda// Vuoi collegarti ora al DQTS?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Brenda// Salve! Questo <`e> il DQTS<,> il servizio di televendita offerto dall<1>U.L.T.R.A.<,> l<1>Unione Locande Taverne Ristoranti & Affini.<PAGE>//Brenda// Ascoltami bene: se deciderai di collegarti<,> dovr<`o> aggiornare il tuo diario dell<1>avventura.\\nMi confermi che vuoi collegarti al DQTS?<PAGE>//Brenda// Vuoi collegarti alla Nintendo Wi-Fi Connection?<YESNO>"
+new = "//Brenda// Salve! Questo <`e> il DQTS<,> il servizio di televendita offerto dall<1>U.L.T.R.A.<,> l<1>Unione Locande Taverne Ristoranti & Affini.<PAGE>//Brenda// Ascoltami bene: se deciderai di collegarti<,> dovr<`o> aggiornare il tuo diario dell<1>avventura.\\nMi confermi che vuoi collegarti al DQTS?<PAGE>//Brenda// Vuoi collegarti ora al DQTS?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Brenda// Ciao<,> <LEADER>.\\nMi sembra che tu sia in compagnia di visitatori che arrivano da altri mondi...<PAGE>//Brenda// Mi spiace<,> ma non puoi usare la Nintendo Wi-Fi Connection per collegarti al DQTS se ci sono persone provenienti da <66>fuori<99>...<PAGE>//Brenda// Questo vuol dire che non potr<`o> darti le informazioni pi<`u> recenti sui prodotti.\\nVuoi usare gli altri servizi del DQTS?<YESNO><NO>//Brenda// No? Va bene!\\nAllora arrivederci a presto!\\n<END>"
+new = "//Brenda// Ciao<,> <LEADER>.\\nMi sembra che tu sia in compagnia di visitatori che arrivano da altri mondi...<PAGE>//Brenda// Mi spiace<,> ma non puoi collegarti al DQTS se ci sono persone provenienti da <66>fuori<99>...<PAGE>//Brenda// Questo vuol dire che non potr<`o> darti le informazioni pi<`u> recenti sui prodotti.\\nVuoi usare gli altri servizi del DQTS?<YESNO><NO>//Brenda// No? Va bene!\\nAllora arrivederci a presto!\\n<END>"
+
+[[line]]
+files = ["ev29320_<LG>.bin", "str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch3_<LG>.nat", "str_ch4_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "Salvataggio del diario dell<1>avventura.\\nNon spegnere la console e non\\nrimuovere la scheda di gioco DS!<ADD>"
+new = "Salvataggio del diario dell<1>avventura.\\nNon chiudere il gioco!<ADD>"
+
+[[line]]
+files = ["str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch2_<LG>.nat", "str_ch3_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "<CEN>Che il Misericordioso non ti abbandoni mai!\\nOra puoi spegnere la console.<ADD>"
+new = "<CEN>Che il Misericordioso non ti abbandoni mai!\\nOra puoi chiudere il gioco.<ADD>"
+
+[[line]]
+files = ["str_ch2_<LG>.nat"]
+old = "<YES>Salvataggio del diario dell<1>avventura.\\nNon spegnere la console e non\\nrimuovere la scheda di gioco DS!<ADD>\\n<NO><CLOSE>"
+new = "<YES>Salvataggio del diario dell<1>avventura.\\nNon chiudere il gioco!<ADD>\\n<NO><CLOSE>"
+
+[[line]]
+files = ["str_ch4_<LG>.nat"]
+old = "<CEN>Che il Misericordioso non ti abbandoni mai<,> <IF_MALE>caro figliolo<ELSE_NOT_MALE>cara figliola<ENDIF_MALE>!\\nOra puoi spegnere la console.<ADD>"
+new = "<CEN>Che il Misericordioso non ti abbandoni mai<,> <IF_MALE>caro figliolo<ELSE_NOT_MALE>cara figliola<ENDIF_MALE>!\\nOra puoi chiudere il gioco.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "//Brenda// Mi spiace<,> ma temo di non avere le informazioni pi<`u> recenti sui prodotti disponibili su DQTS.<PAGE>//Brenda// Per ottenerle<,> collegati alla Nintendo Wi-Fi Connection."
+new = "//Brenda// Mi spiace<,> ma temo di non avere le informazioni pi<`u> recenti sui prodotti disponibili su DQTS.<PAGE>//Brenda// Per ottenerle<,> collegati al DQTS."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Collegamento alla Nintendo Wi-Fi Connection in corso. Attendi...<ADD>"
+new = "<CEN>Collegamento al DQTS in corso. Attendi...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>I dati sono stati scaricati.\\nScollegamento dalla\\nNintendo Wi-Fi Connection in corso.<ADD>"
+new = "<CEN>I dati sono stati scaricati.\\nScollegamento dal DQTS in corso.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>I dati sono stati scaricati.\\nCollegamento alla\\nNintendo Wi-Fi Connection interrotto.<PAGE>Salvataggio del diario dell<1>avventura.\\nNon spegnere la console e non\\nrimuovere la scheda di gioco DS!<ADD>"
+new = "<CEN>I dati sono stati scaricati.\\nCollegamento al\\nDQTS interrotto.<PAGE>Salvataggio del diario dell<1>avventura.\\nNon chiudere il gioco!<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>I dati sono stati inviati.\\nScollegamento dalla\\nNintendo Wi-Fi Connection in corso.<ADD>"
+new = "<CEN>I dati sono stati inviati.\\nScollegamento in corso.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Scollegamento dalla\\nNintendo Wi-Fi Connection in corso.<ADD>"
+new = "<CEN>Scollegamento in corso...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Avvio della Nintendo Wi-Fi Connection.<ADD>"
+new = "<CEN>Preparazione del collegamento.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Il collegamento alla\\nNintendo Wi-Fi Connection <`e> terminato.<PAGE>Puoi collegarti alla Nintendo Wi-Fi Connection solo una volta al giorno.\\nRiprova domani dopo le 8:00 (GMT)."
+new = "<CEN>Il collegamento al\\nDQTS <`e> terminato.<PAGE>Puoi collegarti al DQTS solo una volta al giorno.\\nRiprova domani dopo le 8:00 (GMT)."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Sospensione del collegamento alla Nintendo Wi-Fi Connection.\\n(ACCESS LOCK)"
+new = "<CEN>Sospensione del collegamento.\\n(ACCESS LOCK)"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Impossibile collegarsi alla Nintendo Wi-Fi Connection."
+new = "<CEN>Impossibile collegarsi al\\nDQTS."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Collegamento alla\\nNintendo Wi-Fi Connection interrotto."
+new = "<CEN>Collegamento al\\nDQTS interrotto."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Collegamento alla\\nNintendo Wi-Fi Connection interrotto.<PAGE>Salvataggio del diario dell<1>avventura.\\nNon spegnere la console e non\\nrimuovere la scheda di gioco DS!<ADD>"
+new = "<CEN>Collegamento al\\nDQTS interrotto.<PAGE>Salvataggio del diario dell<1>avventura.\\nNon chiudere il gioco!<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Collegamento alla\\nNintendo Wi-Fi Connection interrotto.<PAGE>Puoi collegarti alla Nintendo Wi-Fi Connection solo una volta al giorno.\\nRiprova domani dopo le 8:00 (GMT)."
+new = "<CEN>Collegamento al\\nDQTS interrotto.<PAGE>Puoi collegarti al DQTS solo una volta al giorno.\\nRiprova domani dopo le 8:00 (GMT)."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Le tue informazioni utente della Nintendo Wi-Fi Connection potrebbero essere state cancellate.<PAGE>Verifica le impostazioni di connessione nei dati di configurazione della Nintendo Wi-Fi Connection.<PAGE>Vuoi accedere al DQTS senza collegarti alla Nintendo Wi-Fi Connection?<YESNO>"
+new = "<CEN>I tuoi dati di connessione potrebbero essere stati cancellati.<PAGE>Vuoi accedere al DQTS senza collegarti?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Errore di comunicazione. Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1><PAD_WAIT>"
+new = "<PAGE>Errore di comunicazione.\\nCodice errore: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Errore di comunicazione. Collegamento alla Nintendo Wi-Fi Connection interrotto.<PAGE>Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1><PAD_WAIT>"
+new = "<PAGE>Errore di comunicazione.\\nSei stato disconnesso dal DQTS.<PAGE>Codice errore: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Vuoi accedere al DQTS senza collegarti\\nalla Nintendo Wi-Fi Connection?<YESNO>"
+new = "<PAGE>Vuoi accedere al DQTS senza\\ncollegarti?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Il download non <`e> riuscito.<PAGE>Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1><PAD_WAIT>"
+new = "<PAGE>Il download non <`e> riuscito.\\nCodice errore: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>La Nintendo Wi-Fi Connection sta registrando un alto volume di traffico o il servizio <`e> momentaneamente interrotto.<PAGE>Riprova pi<`u> tardi. Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1>"
+new = "<PAGE>Il DQTS sta registrando un alto volume di traffico o il servizio <`e> momentaneamente interrotto.<PAGE>Riprova pi<`u> tardi.\\nCodice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Le informazioni utente della Nintendo Wi-Fi Connection di questa console sono state salvate nella scheda di gioco.<PAGE>Da questo momento<,> per collegarti alla Nintendo Wi-Fi Connection con questa scheda dovrai utilizzare questa console."
+new = "<PAGE>I dati di connessione sono stati salvati nel diario dell<1>avventura."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Si <`e> verificato un errore. Impossibile utilizzare la Nintendo Wi-Fi Connection.<PAGE>Spegni la console e riprova.\\nCodice errore: <val_1>"
+new = "<PAGE>Si <`e> verificato un errore. Impossibile usare il DQTS.<PAGE>Chiudi il gioco e riprova.\\nCodice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Il servizio Nintendo Wi-Fi Connection per questo software non <`e> pi<`u> disponibile.<PAGE>Visita il sito Internet support.nintendo.com per una lista dei software compatibili con la Nintendo Wi-Fi Connection.<PAGE>Codice errore: <val_1>"
+new = "<PAGE>Il DQTS non <`e> pi<`u> disponibile.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Nessun access point nell<1>area di copertura. Riprova quando ti troverai nelle vicinanze di un access point.<PAGE>Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1>"
+new = "<PAGE>Impossibile collegarsi al DQTS.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Nessun access point compatibile nell<1>area di copertura. Verifica le impostazioni di connessione e riprova.<PAGE>Per informazioni<,> visita il sito Internet\\nsupport.nintendo.com\\nCodice errore: <val_1>"
+new = "<PAGE>Impossibile collegarsi al DQTS.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Salvataggio del diario dell<1>avventura.\\nNon spegnere la console e non\\nrimuovere la scheda di gioco DS!"
+new = "<PAGE>Salvataggio del diario dell<1>avventura.\\nNon chiudere il gioco!"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>L<1>opzione <66>Invia il diario con la Nintendo Wi-Fi Connection<99> non <`e> pi<`u> disponibile nella schermata del titolo."
+new = "<PAGE>L<1>opzione <66>Invia il diario<99> non <`e> pi<`u> disponibile nella schermata del titolo."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Nella schermata del titolo <`e> ora disponibile l<1>opzione <66>Invia il diario con la Nintendo Wi-Fi Connection<99>."
+new = "<PAGE>Nella schermata del titolo <`e> ora disponibile l<1>opzione <66>Invia il diario<99>."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>L<1>access point <`e> occupato. Non puoi collegarti. Riprova pi<`u> tardi.<PAGE>Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1>"
+new = "<PAGE>Il DQTS <`e> occupato. Impossibile collegarsi. Riprova pi<`u> tardi.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Questo ID per la Nintendo Wi-Fi Connection <`e> stato cancellato perch<'e> non <`e> stato usato per molto tempo.<PAGE>Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1>"
+new = "<PAGE>I tuoi dati di connessione sono stati cancellati perch<'e> non sono stati usati per molto tempo.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Impossibile collegarsi alla Nintendo Wi-Fi Connection. Verifica le impostazioni di connessione e riprova.<PAGE>Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1>"
+new = "<PAGE>Impossibile collegarsi al DQTS.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Impossibile collegarsi alla Nintendo Wi-Fi Connection.<PAGE>Per informazioni<,> consulta il manuale di istruzioni del software o visita il sito Internet support.nintendo.com<PAGE>Codice errore: <val_1>"
+new = "<PAGE>Impossibile collegarsi al DQTS.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Impossibile collegarsi alla chiave USB Wi-Fi Nintendo.<PAGE>Verifica le impostazioni di connessione nella configurazione della Nintendo Wi-Fi Connection.<PAGE>Per informazioni<,> visita il sito Internet support.nintendo.com\\nCodice errore: <val_1>"
+new = "<PAGE>Impossibile collegarsi al DQTS.<PAGE>Codice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Il collegamento alla Nintendo Wi-Fi Connection <`e> terminato.<PAGE><CEN_OFF>Il diario dell<1>avventura <`e> stato inviato a Square Enix."
+new = "Collegamento terminato.<PAGE><CEN_OFF>Il diario dell<1>avventura <`e> stato inviato a Square Enix."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Il collegamento alla Nintendo Wi-Fi Connection <`e> terminato.<PAGE><CEN_OFF>Non <`e> stato possibile inviare il diario dell<1>avventura a Square Enix.<PAGE>Verifica le impostazioni di connessione e riprova.\\nCodice errore: <val_1>"
+new = "Collegamento terminato.<PAGE><CEN_OFF>Non <`e> stato possibile inviare il diario dell<1>avventura a Square Enix.<PAGE>Riprova pi<`u> tardi.\\nCodice errore: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "La Nintendo Wi-Fi Connection considera la tua scheda di gioco e la console come un<1>unica entit<`a>.<PAGE>Vuoi salvare le informazioni utente della Nintendo Wi-Fi Connection di questa console nella scheda di gioco e... <PAGE>... collegarti alla Nintendo Wi-Fi Connection?<YESNO>"
+new = "I dati di connessione sono conservati nel diario dell<1>avventura.<PAGE>Vuoi salvarli in questo diario dell<1>avventura e...<PAGE>...collegarti al DQTS?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Impossibile collegarsi alla Nintendo Wi-Fi\\nConnection.<PAGE>Le informazioni utente della Nintendo Wi-Fi Connection salvate nella console non corrispondono a quelle della scheda di gioco.<PAGE>Vuoi aggiornare le informazioni utente della Nintendo Wi-Fi Connection salvate nella scheda di gioco?<PAGE>Se aggiorni le informazioni utente<,> tutti i dati usati finora per collegarti alla Nintendo Wi-Fi Connection andranno perduti.<PAGE>I dati relativi a servizi esterni che usano i diari dell<1>avventura salvati su questa scheda di gioco non saranno pi<`u> accessibili.<PAGE>Vuoi davvero aggiornare le informazioni utente della Nintendo Wi-Fi Connection salvate in questa scheda di gioco?<YESNO><CURSOR=1>"
+new = "Impossibile collegarsi al DQTS.<PAGE>I dati di connessione salvati in questo diario dell<1>avventura non corrispondono.<PAGE>Vuoi aggiornarli?<PAGE>Se aggiorni i dati di connessione<,> tutti i dati usati finora per collegarti al DQTS andranno perduti.<PAGE>I dati relativi a servizi esterni che usano questo diario dell<1>avventura non saranno pi<`u> accessibili.<PAGE>Vuoi davvero aggiornare i dati di connessione salvati in questo diario dell<1>avventura?<YESNO><CURSOR=1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Invia il diario dell<1>avventura a Square Enix.\\nVuoi collegarti alla\\nNintendo Wi-Fi Connection?<YESNO>"
+new = "Invia il diario dell<1>avventura a Square Enix.\\nVuoi collegarti?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Le tue informazioni utente della Nintendo Wi-Fi Connection potrebbero essere state cancellate.<PAGE>Verifica la configurazione della connessione. Per informazioni<,> visita il sito Internet support.nintendo.com"
+new = "I tuoi dati di connessione potrebbero essere stati cancellati."
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Si <`e> verificato un errore di comunicazione.\\nSpegni la console per proteggere i dati del diario dell<1>avventura.<ADD>"
+new = "Si <`e> verificato un errore di comunicazione.\\nChiudi il gioco per proteggere i dati del diario dell<1>avventura.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Sto recuperando il precedente diario dell<1>avventura. Non spegnere la console e non rimuovere la scheda di gioco DS.<AUTO=30>"
+new = "Sto recuperando il precedente diario dell<1>avventura. Non chiudere il gioco!<AUTO=30>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "Impossibile accedere ai dati.\\nSpegni la console e inserisci nuovamente\\nla scheda di gioco DS.<ADD>"
+new = "Impossibile accedere ai dati.\\nChiudi il gioco e\\nriavvialo.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "Impossibile accedere ai dati salvati.\\nSpegni la console e inserisci nuovamente\\nla scheda di gioco DS.<ADD>"
+new = "Impossibile accedere ai dati salvati.\\nChiudi il gioco e\\nriavvialo.<ADD>"
+
+[[line]]
+files = ["str_fms_<LG>.bin"]
+old = "<`E> iniziata l<1>attivit<`a> di pubblicit<`a> per trovare nuovi ospiti per la locanda.\\nSe vuoi<,> puoi chiudere la console."
+new = "<`E> iniziata l<1>attivit<`a> di pubblicit<`a> per trovare nuovi ospiti per la locanda.\\nSe vuoi<,> lascia il gioco aperto."
+
+[[line]]
+files = ["str_lav_<LG>.nat"]
+old = "<N_TURN>//Paloma// Salver<`o> i tuoi progressi nel diario dell<1>avventura. Non spegnere la console e non rimuovere la scheda di gioco.<ADD>"
+new = "<N_TURN>//Paloma// Salver<`o> i tuoi progressi nel diario dell<1>avventura. Non chiudere il gioco.<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "<LB_A>Questo diario dell<1>avventura <`e> danneggiato.\\n<`E> possibile provare a recuperare il diario precedente. Vuoi procedere?<YESNO><YES>Sto recuperando il precedente diario dell<1>avventura. Non spegnere la console e non rimuovere la scheda di gioco DS.<ADD><NO>Confermi?<NOYES><YES><JP_B><NO><JP_A><LB_B>Ritorno alla schermata del titolo.\\nCancella il diario dell<1>avventura e creane uno nuovo."
+new = "<LB_A>Questo diario dell<1>avventura <`e> danneggiato.\\n<`E> possibile provare a recuperare il diario precedente. Vuoi procedere?<YESNO><YES>Sto recuperando il precedente diario dell<1>avventura. Non chiudere il gioco!<ADD><NO>Confermi?<NOYES><YES><JP_B><NO><JP_A><LB_B>Ritorno alla schermata del titolo.\\nCancella il diario dell<1>avventura e creane uno nuovo."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Configurazione Nintendo Wi-Fi Connection."
+new = "Configura la connessione."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Creazione del backup in corso.\\nNon spegnere la console e non\\nrimuovere la scheda di gioco DS!<ADD>"
+new = "Creazione del backup in corso.\\nNon chiudere il gioco!<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Impossibile accedere ai dati.\\nSpegni la console e inserisci nuovamente\\nla scheda di gioco DS."
+new = "Impossibile accedere ai dati.\\nChiudi il gioco e\\nriavvialo."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Impossibile salvare i dati.\\nSpegni la console e inserisci nuovamente\\nla scheda di gioco DS."
+new = "Impossibile salvare i dati.\\nChiudi il gioco e\\nriavvialo."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Invia il diario con la Nintendo Wi-Fi Connection."
+new = "Invia il diario."
+
+[[line]]
+files = ["str_ren_<LG>.nat"]
+old = "Salvataggio del diario dell<1>avventura.\\nNon spegnere la console\\ne non rimuovere la scheda di gioco DS!"
+new = "Salvataggio del diario dell<1>avventura.\\nNon chiudere il gioco!"
+
+[[line]]
+files = ["str_rkm_<LG>.nat"]
+old = "//Nadine// Sto per salvare i progressi che hai ottenuto finora. Non spegnere la console e non rimuovere la scheda di gioco!<ADD>"
+new = "//Nadine// Sto per salvare i progressi che hai ottenuto finora. Non chiudere il gioco!<ADD>"
+
+[[line]]
+files = ["str_rkm_<LG>.nat"]
+old = "L<1>attivit<`a> di pubblicit<`a> per la locanda <`e> iniziata.\\nSe vuoi<,> puoi chiudere la tua console."
+new = "L<1>attivit<`a> di pubblicit<`a> per la locanda <`e> iniziata.\\nSe vuoi<,> lascia il gioco aperto."
+
+[[line]]
+files = ["str_tm_<LG>.nat"]
+old = "Salvataggio rapido in corso.\\nNon spegnere la console e non\\nrimuovere la scheda di gioco DS!"
+new = "Salvataggio rapido in corso.\\nNon chiudere il gioco!"

@@ -33,7 +33,7 @@ constexpr NdsTitleSetting kMouseFriendly = {
     "Mouse-friendly menus",
     "Highlights the menu entry under the mouse and chooses it with one "
     "click. Off, the first click highlights and the second chooses, as "
-    "with the stylus on the DS.",
+    "in the original game.",
     0, 1, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
     0,

@@ -1,0 +1,322 @@
+# The game's lines about the console, the Game Card and Nintendo Wi-Fi
+# Connection, and what is shown instead (scripts/gen-game-text.py).
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "*<:> Bonjour<,> <LEADER>. Quelle joie de vous rencontrer<!> Je suis Vanda du Cercle des restaurants<,> auberges et bars.<PAGE>//Vanda// Je suis venue vous pr<'e>senter la VPC DQ<,> le service de vente extraordinaire que nous proposons d<'e>sormais.<PAGE>//Vanda// Vous devez tout d<1>abord vous connecter <`a> la connexion Wi-Fi Nintendo et ensuite<,> ce n<1>est qu<1>une question de...<PAGE>//Vanda// Oh l<`a> l<`a>. Je comprends que <,c>a puisse <^e>tre un peu difficile. Voulez-vous que je vous explique un peu mieux<?>\\n<YESNO><YES><LB_A>//Vanda// Vous avez raison. Voyons si je peux vous fournir une explication un peu plus claire...<PAGE>//Vanda// La VPC DQ est un service de vente incroyable qui donne acc<`e>s <`a> une s<'e>rie d<1>articles exclusifs et souvent uniques.<PAGE>//Vanda// Nous recevons de nouveaux produits fantastiques tous les jours<,> mais soyez sans inqui<'e>tude<:> les prix ne changent jamais<!><PAGE>//Vanda// <`A> chaque connexion<,> vous d<'e>couvrirez les nouveaux produits<,> mais aussi les toutes derni<`e>res informations sur les qu<^e>tes<!><PAGE>//Vanda// Voil<`a>. Est-ce un peu plus clair maintenant<,> m<IF_MALE>on<ELSE_NOT_MALE>a<ENDIF_MALE> ch<IF_MALE>er<ELSE_NOT_MALE><`e>re<ENDIF_MALE><?>\\nVous voulez que je vous r<'e>p<`e>te tout<?>\\n<YESNO><YES><JP_A>"
+new = "*<:> Bonjour<,> <LEADER>. Quelle joie de vous rencontrer<!> Je suis Vanda du Cercle des restaurants<,> auberges et bars.<PAGE>//Vanda// Je suis venue vous pr<'e>senter la VPC DQ<,> le service de vente extraordinaire que nous proposons d<'e>sormais.<PAGE>//Vanda// Vous devez tout d<1>abord vous connecter <`a> la VPC DQ et ensuite<,> ce n<1>est qu<1>une question de...<PAGE>//Vanda// Oh l<`a> l<`a>. Je comprends que <,c>a puisse <^e>tre un peu difficile. Voulez-vous que je vous explique un peu mieux<?>\\n<YESNO><YES><LB_A>//Vanda// Vous avez raison. Voyons si je peux vous fournir une explication un peu plus claire...<PAGE>//Vanda// La VPC DQ est un service de vente incroyable qui donne acc<`e>s <`a> une s<'e>rie d<1>articles exclusifs et souvent uniques.<PAGE>//Vanda// Nous recevons de nouveaux produits fantastiques tous les jours<,> mais soyez sans inqui<'e>tude<:> les prix ne changent jamais<!><PAGE>//Vanda// <`A> chaque connexion<,> vous d<'e>couvrirez les nouveaux produits<,> mais aussi les toutes derni<`e>res informations sur les qu<^e>tes<!><PAGE>//Vanda// Voil<`a>. Est-ce un peu plus clair maintenant<,> m<IF_MALE>on<ELSE_NOT_MALE>a<ENDIF_MALE> ch<IF_MALE>er<ELSE_NOT_MALE><`e>re<ENDIF_MALE><?>\\nVous voulez que je vous r<'e>p<`e>te tout<?>\\n<YESNO><YES><JP_A>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Vanda// Derni<`e>re chose<:> une fois en ligne<,> je devrai mettre votre journal <`a> jour.<PAGE>//Vanda// Se connecter <`a> la connexion Wi-Fi Nintendo<?><YESNO>"
+new = "//Vanda// Derni<`e>re chose<:> une fois la connexion faite<,>\\nje mettrai votre journal <`a> jour.<PAGE>//Vanda// Se connecter <`a> la VPC DQ maintenant<?><YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Vanda// Bonjour et bienvenue <`a> la VPC DQ<,> le service de vente fantastique propos<'e> par le Cercle des restaurants<,> auberges et bars<!><PAGE>//Vanda// Derni<`e>re chose<:> une fois en ligne<,> je devrai mettre votre journal <`a> jour.<PAGE>//Vanda// Se connecter <`a> la connexion Wi-Fi Nintendo<?><YESNO>"
+new = "//Vanda// Bonjour et bienvenue <`a> la VPC DQ<,> le service de vente fantastique propos<'e> par le Cercle des restaurants<,> auberges et bars<!><PAGE>//Vanda// Derni<`e>re chose<:> une fois la connexion faite<,>\\nje mettrai votre journal <`a> jour.<PAGE>//Vanda// Se connecter <`a> la VPC DQ maintenant<?><YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Vanda// Tiens donc<!> Bonjour<,> <LEADER>.\\nVous m<1>avez l<1>air bien occup<'e><IF_MALE><ELSE_NOT_MALE>e<ENDIF_MALE> avec tous ces visiteurs <'e>trangers.<PAGE>//Vanda// D<'e>sol<'e>e<,> mais je ne peux pas vous connecter <`a> la VPC DQ <`a> l<1>aide de la connexion Wi-Fi Nintendo tant que vos visiteurs sont ici.<PAGE>//Vanda// Je ne pourrai donc pas vous proposer les articles les plus r<'e>cents. Voulez-vous tout de m<^e>me utiliser la VPC DQ<?>\\n<YESNO><NO>//Vanda// Non<?> Tr<`e>s bien<,> m<IF_MALE>on<ELSE_NOT_MALE>a<ENDIF_MALE> ch<IF_MALE>er<ELSE_NOT_MALE><`e>re<ENDIF_MALE>. J<1>esp<`e>re que vous repasserez bient<^o>t<?>\\n<END>"
+new = "//Vanda// Tiens donc<!> Bonjour<,> <LEADER>.\\nVous m<1>avez l<1>air bien occup<'e><IF_MALE><ELSE_NOT_MALE>e<ENDIF_MALE> avec tous ces visiteurs <'e>trangers.<PAGE>//Vanda// D<'e>sol<'e>e<,> mais je ne peux pas vous connecter <`a> la VPC DQ tant que vos visiteurs sont ici.<PAGE>//Vanda// Je ne pourrai donc pas vous proposer les articles les plus r<'e>cents. Voulez-vous tout de m<^e>me utiliser la VPC DQ<?>\\n<YESNO><NO>//Vanda// Non<?> Tr<`e>s bien<,> m<IF_MALE>on<ELSE_NOT_MALE>a<ENDIF_MALE> ch<IF_MALE>er<ELSE_NOT_MALE><`e>re<ENDIF_MALE>. J<1>esp<`e>re que vous repasserez bient<^o>t<?>\\n<END>"
+
+[[line]]
+files = ["ev29320_<LG>.bin"]
+old = "Sauvegarde du journal en cours.\\nNe pas <'e>teindre la console ni retirer la carte de jeu DS.<ADD>"
+new = "Sauvegarde du journal en cours.\\nNe pas fermer le jeu<!><ADD>"
+
+[[line]]
+files = ["questmsg_<LG>.bin"]
+old = "Merci de jouer depuis si longtemps<!> Nous esp<'e>rons que DQIX et toutes ses nouvelles fonctions vous plaisent<!> Continuez <`a> jouer aux jeux de r<^o>le<,> en vrai comme sur console<,> et surtout<:> continuez de jouer <`a> Dragon Quest<!> Yuji Horii et toute l<1><'e>quipe vous font part de leurs meilleurs v<oe>ux<!>"
+new = "Merci de jouer depuis si longtemps<!> Nous esp<'e>rons que DQIX et toutes ses nouvelles fonctions vous plaisent<!> Continuez <`a> jouer aux jeux de r<^o>le<,> dans la vie comme en jeu<,> et surtout<:> continuez de jouer <`a> Dragon Quest<!> Yuji Horii et toute l<1><'e>quipe vous font part de leurs meilleurs v<oe>ux<!>"
+
+[[line]]
+files = ["str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch2_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "<CEN>Allez en paix<,> mon enfant.\\nVeuillez <'e>teindre la console.<ADD>"
+new = "<CEN>Allez en paix<,> mon enfant.\\nVous pouvez quitter le jeu.<ADD>"
+
+[[line]]
+files = ["str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch3_<LG>.nat", "str_ch4_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "Sauvegarde du journal en cours.\\nNe pas <'e>teindre la console\\nni retirer la carte de jeu DS<!><ADD>"
+new = "Sauvegarde du journal en cours.\\nNe pas fermer le jeu<!><ADD>"
+
+[[line]]
+files = ["str_ch2_<LG>.nat"]
+old = "<YES>Sauvegarde du journal en cours.\\nNe pas <'e>teindre la console\\nni retirer la carte de jeu DS<!><ADD>\\n<NO><CLOSE>"
+new = "<YES>Sauvegarde du journal en cours.\\nNe pas fermer le jeu<!><ADD>\\n<NO><CLOSE>"
+
+[[line]]
+files = ["str_ch3_<LG>.nat", "str_ch5_<LG>.nat"]
+old = "<CEN>Va en paix<,> mon enfant.\\nTu peux <'e>teindre ta console.<ADD>"
+new = "<CEN>Va en paix<,> mon enfant.\\nTu peux quitter le jeu.<ADD>"
+
+[[line]]
+files = ["str_ch4_<LG>.nat"]
+old = "<CEN>Sois b<'e>ni<IF_MALE><ELSE_NOT_MALE>e<ENDIF_MALE><,> mon enfant.\\nTu peux <'e>teindre la console.<ADD>"
+new = "<CEN>Sois b<'e>ni<IF_MALE><ELSE_NOT_MALE>e<ENDIF_MALE><,> mon enfant.\\nTu peux quitter le jeu.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "//Vanda// Oh<,> quel dommage. Je ne crois pas avoir les derniers renseignements concernant les produits de VPC DQ sous la main.<PAGE>//Vanda// Pour les obtenir<,> il suffit de vous connecter <`a> la connexion Wi-Fi Nintendo."
+new = "//Vanda// Oh<,> quel dommage. Je ne crois pas avoir les derniers renseignements concernant les produits de VPC DQ sous la main.<PAGE>//Vanda// Pour les obtenir<,> il suffit de vous connecter <`a> la VPC DQ."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Acc<`e>s <`a> la connexion Wi-Fi Nintendo...\\nVeuillez patienter...<ADD>"
+new = "<CEN>Connexion <`a> la VPC DQ...\\nVeuillez patienter...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Le t<'e>l<'e>chargement a r<'e>ussi.\\nD<'e>connexion de la connexion Wi-Fi Nintendo.<ADD>"
+new = "<CEN>Le t<'e>l<'e>chargement a r<'e>ussi.\\nD<'e>connexion de la VPC DQ.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Le t<'e>l<'e>chargement a r<'e>ussi.\\nVous avez <'e>t<'e> d<'e>connect<'e> de la connexion\\nWi-Fi Nintendo.<PAGE>Sauvegarde du journal en cours.\\nNe pas <'e>teindre la console ni retirer la carte de jeu DS.<ADD>"
+new = "<CEN>Le t<'e>l<'e>chargement a r<'e>ussi.\\nVous avez <'e>t<'e> d<'e>connect<'e> de la VPC DQ.<PAGE>Sauvegarde du journal en cours.\\nNe pas fermer le jeu<!><ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Transmission des donn<'e>es r<'e>ussie.\\nFin de la connexion Wi-Fi.<ADD>"
+new = "<CEN>Transmission des donn<'e>es r<'e>ussie.\\nD<'e>connexion.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>D<'e>connexion de la connexion Wi-Fi Nintendo.<ADD>"
+new = "<CEN>D<'e>connexion...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Initialisation de la connexion Wi-Fi Nintendo.<ADD>"
+new = "<CEN>Pr<'e>paration de la connexion.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Connexion Wi-Fi termin<'e>e. Vous ne pouvez vous connecter <`a> la connexion Wi-Fi Nintendo qu<1>une seule fois par jour.<PAGE>Veuillez r<'e>essayer demain apr<`e>s 8:00 G.M.T."
+new = "<CEN>Connexion <`a> la VPC DQ termin<'e>e. Vous ne pouvez vous connecter <`a> la VPC DQ qu<1>une seule fois par jour.<PAGE>Veuillez r<'e>essayer demain apr<`e>s 8:00 G.M.T."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Suspension de la connexion Wi-Fi Nintendo.\\n(ACC<`E>S REFUS<'E>)"
+new = "<CEN>Suspension de la connexion.\\n(ACC<`E>S REFUS<'E>)"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Impossible de se connecter <`a> la connexion\\nWi-Fi Nintendo."
+new = "<CEN>Impossible de se connecter <`a>\\nla VPC DQ."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Vous avez <'e>t<'e> d<'e>connect<'e> de la connexion\\nWi-Fi Nintendo."
+new = "<CEN>Vous avez <'e>t<'e> d<'e>connect<'e>\\nde la VPC DQ."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Vous avez <'e>t<'e> d<'e>connect<'e> de la connexion\\nWi-Fi Nintendo.<PAGE>Sauvegarde du journal en cours.\\nNe pas <'e>teindre la console ni retirer\\nla carte de jeu DS.<ADD>"
+new = "<CEN>Vous avez <'e>t<'e> d<'e>connect<'e>\\nde la VPC DQ.<PAGE>Sauvegarde du journal en cours.\\nNe pas fermer le jeu<!><ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Vous avez <'e>t<'e> d<'e>connect<'e> de la connexion Wi-Fi Nintendo.<PAGE>Vous ne pouvez vous connecter <`a> la connexion Wi-Fi Nintendo qu<1>une seule fois par jour.<PAGE>Veuillez r<'e>essayer demain apr<`e>s 8:00 G.M.T."
+new = "<CEN>Vous avez <'e>t<'e> d<'e>connect<'e> de la\\nVPC DQ.<PAGE>Vous ne pouvez vous connecter <`a> la VPC DQ qu<1>une seule fois par jour.<PAGE>Veuillez r<'e>essayer demain apr<`e>s 8:00 G.M.T."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Vos informations d<1>utilisateur de la connexion Wi-Fi Nintendo peuvent avoir <'e>t<'e> effac<'e>es.<PAGE>V<'e>rifiez vos param<`e>tres de la connexion Wi-Fi Nintendo.<PAGE>Souhaitez-vous acc<'e>der <`a> la VPC DQ sans vous connecter <`a> la connexion Wi-Fi Nintendo<?><YESNO>"
+new = "<CEN>Vos donn<'e>es de connexion peuvent avoir <'e>t<'e> effac<'e>es.<PAGE>Souhaitez-vous acc<'e>der <`a> la VPC DQ\\nsans vous connecter<?><YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Erreur de communication. Pour toute assistance<,> visitez le site support.nintendo.com. Code d<1>erreur<:> <val_1><PAD_WAIT>"
+new = "<PAGE>Erreur de communication.\\nCode d<1>erreur<:> <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Erreur de communication. Vous n<1><^e>tes plus connect<'e> <`a> la connexion Wi-Fi Nintendo.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com.\\nCode d<1>erreur<:> <val_1><PAD_WAIT>"
+new = "<PAGE>Erreur de communication.\\nVous avez <'e>t<'e> d<'e>connect<'e> de la VPC DQ.<PAGE>Code d<1>erreur<:> <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Souhaitez-vous acc<'e>der <`a> la VPC DQ sans utiliser la connexion Wi-Fi Nintendo<?><YESNO>"
+new = "<PAGE>Souhaitez-vous acc<'e>der <`a> la VPC DQ\\nsans vous connecter<?><YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Le t<'e>l<'e>chargement a <'e>chou<'e>. Pour toute assistance<,> visitez le site support.nintendo.com. Code d<1>erreur<:> <val_1><PAD_WAIT>"
+new = "<PAGE>Le t<'e>l<'e>chargement a <'e>chou<'e>.\\nCode d<1>erreur<:> <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Soit la connexion Wi-Fi Nintendo conna<^i>t un trafic trop important<,> soit le service est interrompu.<PAGE>Veuillez r<'e>essayer ult<'e>rieurement. Pour toute assistance<,> visitez le site support.nintendo.com. Code d<1>erreur<:> <val_1>"
+new = "<PAGE>Soit la VPC DQ conna<^i>t un trafic trop important<,> soit le service est interrompu.<PAGE>Veuillez r<'e>essayer ult<'e>rieurement.\\nCode d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Les informations d<1>utilisateur Wi-Fi de cette Nintendo DS ont <'e>t<'e> sauvegard<'e>es sur la carte DS.<PAGE><`A> partir de maintenant<,> utilisez cette Nintendo DS pour vous connecter <`a> la connexion Wi-Fi Nintendo."
+new = "<PAGE>Les donn<'e>es de connexion ont <'e>t<'e> sauvegard<'e>es dans votre journal."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>La connexion Wi-Fi Nintendo ne peut <^e>tre utilis<'e>e car une erreur s<1>est produite.<PAGE><'E>teignez la console et r<'e>essayez.\\nCode d<1>erreur<:> <val_1>"
+new = "<PAGE>La VPC DQ ne peut <^e>tre utilis<'e>e car une erreur s<1>est produite.<PAGE>Fermez le jeu et r<'e>essayez.\\nCode d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Le service de connexion Wi-Fi Nintendo pour ce logiciel a <'e>t<'e> interrompu. Visitez le site support.nintendo.com <PAGE>pour une liste actuelle des logiciels compatibles avec la connexion Wi-Fi Nintendo. Code d<1>erreur<:> <val_1>"
+new = "<PAGE>La VPC DQ n<1>est plus disponible.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Aucun point d<1>acc<`e>s ne se trouve <`a> proximit<'e>. Veuillez r<'e>essayer en vous rapprochant d<1>un point d<1>acc<`e>s.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com.\\nCode d<1>erreur<:> <val_1>"
+new = "<PAGE>Impossible de se connecter <`a> la VPC DQ.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Aucun point d<1>acc<`e>s compatible ne se trouve <`a> proximit<'e>. Veuillez v<'e>rifier vos param<`e>tres de connexion et r<'e>essayer.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com.\\nCode d<1>erreur<:> <val_1>"
+new = "<PAGE>Impossible de se connecter <`a> la VPC DQ.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Sauvegarde du journal en cours.\\nNe pas <'e>teindre la console ni retirer la carte de jeu DS."
+new = "<PAGE>Sauvegarde du journal en cours.\\nNe pas fermer le jeu<!>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>L<1>option <66>Transmettre un journal via la connexion Wi-Fi Nintendo<99> n<1>est plus disponible <`a> l<1><'e>cran titre."
+new = "<PAGE>L<1>option <66>Transmettre un journal<99> n<1>est plus disponible <`a> l<1><'e>cran titre."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>L<1>option <66>Transmettre un journal via la connexion Wi-Fi Nintendo<99> est maintenant disponible <`a> l<1><'e>cran titre."
+new = "<PAGE>L<1>option <66>Transmettre un journal<99> est maintenant disponible <`a> l<1><'e>cran titre."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Le point d<1>acc<`e>s n<1>est pas disponible.\\nVous ne pouvez pas vous connecter.\\nVeuillez r<'e>essayer ult<'e>rieurement.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com.\\nCode d<1>erreur<:> <val_1>"
+new = "<PAGE>La VPC DQ est occup<'e>e. Impossible de se connecter.\\nVeuillez r<'e>essayer ult<'e>rieurement.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>L<1>identifiant de connexion Wi-Fi Nintendo a <'e>t<'e> effac<'e> parce qu<1>il est rest<'e> inutilis<'e> pendant une p<'e>riode prolong<'e>e.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com.\\nCode d<1>erreur<:> <val_1>"
+new = "<PAGE>Vos donn<'e>es de connexion ont <'e>t<'e> effac<'e>es parce qu<1>elles sont rest<'e>es inutilis<'e>es pendant une p<'e>riode prolong<'e>e.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Impossible de se connecter <`a> la connexion Wi-Fi Nintendo. V<'e>rifiez les param<`e>tres de la connexion puis r<'e>essayez.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com.\\nCode d<1>erreur<:> <val_1>"
+new = "<PAGE>Impossible de se connecter <`a> la VPC DQ.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Impossible de se connecter <`a> la connexion Wi-Fi Nintendo.<PAGE>Pour toute assistance<,> consultez le mode d<1>emploi ou visitez le site support.nintendo.com. Code d<1>erreur<:> <val_1>"
+new = "<PAGE>Impossible de se connecter <`a> la VPC DQ.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Impossible de se connecter au connecteur\\nWi-Fi USB Nintendo.<PAGE>V<'e>rifiez les param<`e>tres\\nde la connexion Wi-Fi Nintendo.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com.\\nCode d<1>erreur<:> <val_1>"
+new = "<PAGE>Impossible de se connecter <`a> la VPC DQ.<PAGE>Code d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Connexion Wi-Fi termin<'e>e.<PAGE><CEN_OFF>Transmission du journal <`a> Square Enix r<'e>ussie."
+new = "Connexion termin<'e>e.<PAGE><CEN_OFF>Transmission du journal <`a> Square Enix r<'e>ussie."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Connexion Wi-Fi termin<'e>e.<PAGE><CEN_OFF>Malheureusement<,> votre journal n<1>a pas pu <^e>tre transmis <`a> Square Enix.<PAGE>V<'e>rifiez vos param<`e>tres r<'e>seau et r<'e>essayez.\\nCode d<1>erreur<:> <val_1>"
+new = "Connexion termin<'e>e.<PAGE><CEN_OFF>Malheureusement<,> votre journal n<1>a pas pu <^e>tre transmis <`a> Square Enix.<PAGE>Veuillez r<'e>essayer ult<'e>rieurement.\\nCode d<1>erreur<:> <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "La connexion Wi-Fi Nintendo consid<`e>re votre carte DS et votre Nintendo DS comme un ensemble.<PAGE>Se connecter <`a> la connexion Wi-Fi en sauvegardant les informations de cette Nintendo DS sur cette carte DS<?><YESNO>"
+new = "Les donn<'e>es de connexion sont conserv<'e>es dans votre journal.<PAGE>Les sauvegarder dans ce journal et vous connecter<?><YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Les informations d<1>utilisateur Wi-Fi de la Nintendo DS et de la carte DS ne correspondent pas.<PAGE>Impossible de se connecter <`a> la connexion Wi-Fi Nintendo.<PAGE>Mettre <`a> jour les informations d<1>utilisateur Wi-Fi sauvegard<'e>es sur la carte DS<?><PAGE>Vous perdrez toutes les donn<'e>es utilis<'e>es pour vous connecter <`a> la connexion Wi-Fi Nintendo si vous continuez.<PAGE>Vous ne pourrez plus acc<'e>der aux donn<'e>es de cette carte DS utilisant les journaux pour des services externes.<PAGE><^E>tes-vous s<^u>r de vouloir mettre <`a> jour les informations d<1>utilisateur Wi-Fi sauvegard<'e>es sur cette carte DS<?><YESNO><CURSOR=1>"
+new = "Impossible de se connecter <`a> la VPC DQ.<PAGE>Les donn<'e>es de connexion de ce journal ne correspondent pas.<PAGE>Mettre <`a> jour<?><PAGE>Vous perdrez toutes les donn<'e>es utilis<'e>es pour vous connecter <`a> la VPC DQ si vous continuez.<PAGE>Vous ne pourrez plus acc<'e>der aux donn<'e>es des services externes utilisant ce journal.<PAGE><^E>tes-vous s<^u>r de vouloir mettre <`a> jour les donn<'e>es de connexion sauvegard<'e>es dans ce journal<?><YESNO><CURSOR=1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Transmission du journal <`a> Square Enix. D<1>accord pour initialiser la connexion Wi-Fi<?><YESNO>"
+new = "Transmission du journal <`a> Square Enix. D<1>accord pour vous connecter<?><YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Vos informations d<1>utilisateur Wi-Fi peuvent avoir <'e>t<'e> effac<'e>es. V<'e>rifiez vos param<`e>tres de connexion.<PAGE>Pour toute assistance<,> visitez le site support.nintendo.com."
+new = "Vos donn<'e>es de connexion peuvent avoir <'e>t<'e> effac<'e>es."
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Une erreur de communication inattendue est survenue. Veuillez <'e>teindre la console pour prot<'e>ger votre journal.<ADD>"
+new = "Une erreur de communication inattendue est survenue. Veuillez fermer le jeu pour prot<'e>ger votre journal.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "R<'e>cup<'e>ration du journal pr<'e>c<'e>dent...\\nNe pas <'e>teindre la console ni retirer\\nla carte de jeu DS.<AUTO=30>"
+new = "R<'e>cup<'e>ration du journal pr<'e>c<'e>dent...\\nNe pas fermer le jeu<!><AUTO=30>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "Impossible d<1>acc<'e>der aux donn<'e>es.\\nVeuillez <'e>teindre la console et\\nr<'e>ins<'e>rer la carte de jeu DS.<ADD>"
+new = "Impossible d<1>acc<'e>der aux donn<'e>es.\\nVeuillez fermer le jeu et\\nle relancer.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "Impossible d<1>acc<'e>der aux donn<'e>es sauvegard<'e>es. Veuillez <'e>teindre la console\\net r<'e>ins<'e>rer la carte de jeu DS.<ADD>"
+new = "Impossible d<1>acc<'e>der aux donn<'e>es sauvegard<'e>es. Veuillez fermer le jeu\\net le relancer.<ADD>"
+
+[[line]]
+files = ["str_fms_<LG>.bin", "str_rkm_<LG>.nat"]
+old = "D<'e>marchage de clients. Vous pouvez fermer votre Nintendo DS si vous le souhaitez."
+new = "D<'e>marchage de clients. Vous pouvez laisser le jeu en marche si vous voulez."
+
+[[line]]
+files = ["str_lav_<LG>.nat"]
+old = "<N_TURN>//Paona// Bien. Je vais consigner vos aventures dans un journal. N<1><'e>teignez pas la console et ne retirez pas la carte de jeu DS.<ADD>"
+new = "<N_TURN>//Paona// Bien. Je vais consigner vos aventures dans un journal. Ne fermez pas le jeu.<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "<LB_A>Ce journal est corrompu. Toutefois<,> il est peut-<^e>tre possible de r<'e>cup<'e>rer votre journal pr<'e>c<'e>dent. Voulez-vous essayer<?><YESNO><YES>R<'e>cup<'e>ration du journal pr<'e>c<'e>dent...\\nNe pas <'e>teindre la console ni retirer\\nla carte de jeu DS.<ADD><NO>Confirmer<?><NOYES><YES><JP_B><NO><JP_A><LB_B>Retour <`a> l<1><'e>cran titre. Veuillez effacer le journal pr<'e>c<'e>dent et en cr<'e>er un nouveau."
+new = "<LB_A>Ce journal est corrompu. Toutefois<,> il est peut-<^e>tre possible de r<'e>cup<'e>rer votre journal pr<'e>c<'e>dent. Voulez-vous essayer<?><YESNO><YES>R<'e>cup<'e>ration du journal pr<'e>c<'e>dent...\\nNe pas fermer le jeu<!><ADD><NO>Confirmer<?><NOYES><YES><JP_B><NO><JP_A><LB_B>Retour <`a> l<1><'e>cran titre. Veuillez effacer le journal pr<'e>c<'e>dent et en cr<'e>er un nouveau."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Modifier la configuration de la CWF Nintendo."
+new = "Configurer la connexion."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Cr<'e>ation de la sauvegarde en cours.\\nNe pas <'e>teindre la console ni retirer\\nla carte de jeu DS.<ADD>"
+new = "Cr<'e>ation de la sauvegarde en cours.\\nNe pas fermer le jeu<!><ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Impossible d<1>acc<'e>der aux donn<'e>es.\\nVeuillez <'e>teindre la console et\\nr<'e>ins<'e>rer la carte de jeu DS."
+new = "Impossible d<1>acc<'e>der aux donn<'e>es.\\nVeuillez fermer le jeu et\\nle relancer."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Impossible de sauvegarder les donn<'e>es.\\nVeuillez <'e>teindre la console et\\nr<'e>ins<'e>rer la carte de jeu DS."
+new = "Impossible de sauvegarder les donn<'e>es.\\nVeuillez fermer le jeu et\\nle relancer."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Transmettre un journal via la CWF Nintendo."
+new = "Transmettre un journal."
+
+[[line]]
+files = ["str_ren_<LG>.nat"]
+old = "Sauvegarde du journal en cours.\\nNe pas <'e>teindre la console\\nni retirer la carte de jeu DS<!>"
+new = "Sauvegarde du journal en cours.\\nNe pas fermer le jeu<!>"
+
+[[line]]
+files = ["str_rkm_<LG>.nat"]
+old = "//B<'e>rang<`e>re// Bon<,> je vais sauvegarder tes aventures. Surtout<,> n<1><'e>teins pas la console et ne\\nretire pas la carte de jeu DS<!><ADD>"
+new = "//B<'e>rang<`e>re// Bon<,> je vais sauvegarder tes aventures. Surtout<,> ne ferme pas le jeu<!><ADD>"
+
+[[line]]
+files = ["str_tm_<LG>.nat"]
+old = "Enregistrement de la sauvegarde rapide.\\nNe pas <'e>teindre la console ni retirer\\nla carte de jeu DS<!>"
+new = "Enregistrement de la sauvegarde rapide.\\nNe pas fermer le jeu<!>"

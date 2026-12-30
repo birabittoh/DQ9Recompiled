@@ -1,0 +1,322 @@
+# The game's lines about the console, the Game Card and Nintendo Wi-Fi
+# Connection, and what is shown instead (scripts/gen-game-text.py).
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "*: Vaya<,> hola<,> <LEADER>. Mucho gusto en conocer<IF_MALE>lo<ELSE_NOT_MALE>la<ENDIF_MALE>. Soy de la Aposaci<'o>n de Pubs<,> Posadas y Pensiones.<PAGE>*: Me llamo Almoneda.<PAGE>//Almoneda// Estoy aqu<'i> para hablarle sobre DQTV<,> el fant<'a>stico servicio de compras que ofrecemos.<PAGE>//Almoneda// Primero deber<'a> poder conectarse a la Conexi<'o>n Wi-Fi de Nintendo. Despu<'e>s es solo cuesti<'o>n de...<PAGE>//Almoneda// Vaya<,> ya veo que no me estoy explicando. <^?>Quiere que le d<'e> m<'a>s detalles?\\n<YESNO><YES><LB_A>//Almoneda// Muy razonable. Vamos a ver si puedo explicarle el proceso de forma que lo entienda mejor...<PAGE>//Almoneda// DQTV es un servicio de ventas que te proporciona acceso a todo un abanico de productos exclusivos.<PAGE>//Almoneda// La informaci<'o>n se actualiza con nuevos productos<,> pero los precios no var<'i>an.<PAGE>//Almoneda// Y junto a la <'u>ltima informaci<'o>n sobre productos<,> cada vez que se conecte recibir<'a> las <'u>ltimas novedades sobre misiones.<PAGE>//Almoneda// Bueno<,> ya est<'a> todo m<'a>s claro<,> <^?>verdad<,> querid<IF_MALE>o<ELSE_NOT_MALE>a<ENDIF_MALE>?\\n<^?>O quiere que lo volvamos a repasar?\\n<YESNO><YES><JP_A>"
+new = "*: Vaya<,> hola<,> <LEADER>. Mucho gusto en conocer<IF_MALE>lo<ELSE_NOT_MALE>la<ENDIF_MALE>. Soy de la Aposaci<'o>n de Pubs<,> Posadas y Pensiones.<PAGE>*: Me llamo Almoneda.<PAGE>//Almoneda// Estoy aqu<'i> para hablarle sobre DQTV<,> el fant<'a>stico servicio de compras que ofrecemos.<PAGE>//Almoneda// Primero deber<'a> poder conectarse a DQTV. Despu<'e>s es solo cuesti<'o>n de...<PAGE>//Almoneda// Vaya<,> ya veo que no me estoy explicando. <^?>Quiere que le d<'e> m<'a>s detalles?\\n<YESNO><YES><LB_A>//Almoneda// Muy razonable. Vamos a ver si puedo explicarle el proceso de forma que lo entienda mejor...<PAGE>//Almoneda// DQTV es un servicio de ventas que te proporciona acceso a todo un abanico de productos exclusivos.<PAGE>//Almoneda// La informaci<'o>n se actualiza con nuevos productos<,> pero los precios no var<'i>an.<PAGE>//Almoneda// Y junto a la <'u>ltima informaci<'o>n sobre productos<,> cada vez que se conecte recibir<'a> las <'u>ltimas novedades sobre misiones.<PAGE>//Almoneda// Bueno<,> ya est<'a> todo m<'a>s claro<,> <^?>verdad<,> querid<IF_MALE>o<ELSE_NOT_MALE>a<ENDIF_MALE>?\\n<^?>O quiere que lo volvamos a repasar?\\n<YESNO><YES><JP_A>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Almoneda// Una advertencia: una vez que se realice la conexi<'o>n<,> tendr<'e> que actualizar su registro de aventuras.<PAGE>//Almoneda// <^?>Quiere acceder a la Conexi<'o>n Wi-Fi de Nintendo?<YESNO>"
+new = "//Almoneda// Una advertencia: una vez que se realice la conexi<'o>n<,> tendr<'e> que actualizar su registro de aventuras.<PAGE>//Almoneda// <^?>Quiere conectarse a DQTV ahora?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Almoneda// Hola y <IF_MALE>bienvenido<ELSE_NOT_MALE>bienvenida<ENDIF_MALE> a DQTV<,> el fant<'a>stico servicio de ventas que le trae la Aposaci<'o>n de Pubs<,> Posadas y Pensiones.<PAGE>//Almoneda// Una advertencia: una vez que se realice la conexi<'o>n<,> tendr<'e> que actualizar su registro de aventuras.<PAGE>//Almoneda// <^?>Quiere acceder a la Conexi<'o>n Wi-Fi de Nintendo?<YESNO>"
+new = "//Almoneda// Hola y <IF_MALE>bienvenido<ELSE_NOT_MALE>bienvenida<ENDIF_MALE> a DQTV<,> el fant<'a>stico servicio de ventas que le trae la Aposaci<'o>n de Pubs<,> Posadas y Pensiones.<PAGE>//Almoneda// Una advertencia: una vez que se realice la conexi<'o>n<,> tendr<'e> que actualizar su registro de aventuras.<PAGE>//Almoneda// <^?>Quiere conectarse a DQTV ahora?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Almoneda// <^!>Maravilloso! Hola<,> <LEADER>.\\nVaya<,> parece estar muy ocupad<IF_MALE>o<ELSE_NOT_MALE>a<ENDIF_MALE> agasajando a tus hu<'e>spedes extranjeros.<PAGE>//Almoneda// Me temo que no puedo utilizar la Conexi<'o>n Wi-Fi de Nintendo para conectarme a DQTV mientras haya visitantes de fuera.<PAGE>//Almoneda// As<'i> que no podr<'e> ofrecerle la informaci<'o>n sobre productos m<'a>s actualizada. Lo siento. <^?>Quiere utilizar DQTV de todos modos?<YESNO><NO>//Almoneda// <^?>No? Muy bien<,> querid<IF_MALE>o<ELSE_NOT_MALE>a<ENDIF_MALE>. Volver<'a> a venir pronto por aqu<'i><,> de todos modos<,> <^?>verdad?\\n<END>"
+new = "//Almoneda// <^!>Maravilloso! Hola<,> <LEADER>.\\nVaya<,> parece estar muy ocupad<IF_MALE>o<ELSE_NOT_MALE>a<ENDIF_MALE> agasajando a tus hu<'e>spedes extranjeros.<PAGE>//Almoneda// Me temo que no puedo conectarme a DQTV mientras haya visitantes de fuera.<PAGE>//Almoneda// As<'i> que no podr<'e> ofrecerle la informaci<'o>n sobre productos m<'a>s actualizada. Lo siento. <^?>Quiere utilizar DQTV de todos modos?<YESNO><NO>//Almoneda// <^?>No? Muy bien<,> querid<IF_MALE>o<ELSE_NOT_MALE>a<ENDIF_MALE>. Volver<'a> a venir pronto por aqu<'i><,> de todos modos<,> <^?>verdad?\\n<END>"
+
+[[line]]
+files = ["Clear_<LG>.bin"]
+old = "<^!>Vamos<,> espabila! <^?>Te has dormido con la consola encendida? No veo otra explicaci<'o>n para que hayas tardado tanto<,> t<'u>."
+new = "<^!>Vamos<,> espabila! <^?>Te has dormido con el juego abierto? No veo otra explicaci<'o>n para que hayas tardado tanto<,> t<'u>."
+
+[[line]]
+files = ["ev29320_<LG>.bin", "str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch3_<LG>.nat", "str_ch4_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "Guardando registro de aventuras.\\nNo apagues la consola\\nni extraigas la tarjeta DS.<ADD>"
+new = "Guardando registro de aventuras.\\nNo cierres el juego.<ADD>"
+
+[[line]]
+files = ["questmsg_<LG>.bin"]
+old = "<^!>Gracias por jugar todo este tiempo! <^!>Esperamos que hayas disfrutado de DQIX y de todas sus novedades! <^!>Sigue jugando as<'i><,> en la vida y en la consola<,> y no te olvides de Dragon Quest! Un gran saludo de Yuji Horii y de todo el equipo (traductores y testers incluidos)."
+new = "<^!>Gracias por jugar todo este tiempo! <^!>Esperamos que hayas disfrutado de DQIX y de todas sus novedades! <^!>Sigue jugando as<'i><,> en la vida y en los juegos<,> y no te olvides de Dragon Quest! Un gran saludo de Yuji Horii y de todo el equipo (traductores y testers incluidos)."
+
+[[line]]
+files = ["str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch2_<LG>.nat", "str_ch3_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "<CEN><IF_SOLO>Te doy mi bendici<'o>n<,> <IF_MALE>hijo m<'i>o<ELSE_NOT_MALE>hija m<'i>a<ENDIF_MALE><ELSE_NOT_SOLO>Os doy mi bendici<'o>n<,> <IF_FEMALE_PARTY>hijas m<'i>as<ELSE_NOT_FEMALE_PARTY>hijos m<'i>os<ENDIF_FEMALE_PARTY><ENDIF_SOLO>.\\nApaga la consola.<ADD>"
+new = "<CEN><IF_SOLO>Te doy mi bendici<'o>n<,> <IF_MALE>hijo m<'i>o<ELSE_NOT_MALE>hija m<'i>a<ENDIF_MALE><ELSE_NOT_SOLO>Os doy mi bendici<'o>n<,> <IF_FEMALE_PARTY>hijas m<'i>as<ELSE_NOT_FEMALE_PARTY>hijos m<'i>os<ENDIF_FEMALE_PARTY><ENDIF_SOLO>.\\nCierra el juego.<ADD>"
+
+[[line]]
+files = ["str_ch2_<LG>.nat"]
+old = "<YES>Guardando registro de aventuras.\\nNo apagues la consola\\nni extraigas la tarjeta DS.<ADD>\\n<NO><CLOSE>"
+new = "<YES>Guardando registro de aventuras.\\nNo cierres el juego.<ADD>\\n<NO><CLOSE>"
+
+[[line]]
+files = ["str_ch4_<LG>.nat"]
+old = "<CEN><IF_SOLO>Te<ELSE_NOT_SOLO>Os<ENDIF_SOLO> doy mi bendici<'o>n<,> <IF_SOLO><IF_MALE>hijo m<'i>o<ELSE_NOT_MALE>hija m<'i>a<ENDIF_MALE><ELSE_NOT_SOLO><IF_FEMALE_PARTY>hijas m<'i>as<ELSE_NOT_FEMALE_PARTY>hijos m<'i>os<ENDIF_FEMALE_PARTY><ENDIF_SOLO>.\\nApaga la consola.<ADD>"
+new = "<CEN><IF_SOLO>Te<ELSE_NOT_SOLO>Os<ENDIF_SOLO> doy mi bendici<'o>n<,> <IF_SOLO><IF_MALE>hijo m<'i>o<ELSE_NOT_MALE>hija m<'i>a<ENDIF_MALE><ELSE_NOT_SOLO><IF_FEMALE_PARTY>hijas m<'i>as<ELSE_NOT_FEMALE_PARTY>hijos m<'i>os<ENDIF_FEMALE_PARTY><ENDIF_SOLO>.\\nCierra el juego.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "//Almoneda// <^!>Vaya<,> qu<'e> l<'a>stima! Parece que no tengo la <'u>ltima informaci<'o>n del producto DQTV en estos momentos.<PAGE>//Almoneda// Si quiere obtenerla<,> tendr<'a> que conectarse a la Conexi<'o>n Wi-Fi de Nintendo."
+new = "//Almoneda// <^!>Vaya<,> qu<'e> l<'a>stima! Parece que no tengo la <'u>ltima informaci<'o>n del producto DQTV en estos momentos.<PAGE>//Almoneda// Si quiere obtenerla<,> tendr<'a> que conectarse a DQTV."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Accediendo a la Conexi<'o>n Wi-Fi de Nintendo...\\nEspera unos instantes...<ADD>"
+new = "<CEN>Conectando con DQTV...\\nEspera unos instantes...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Datos descargados con <'e>xito.\\nSaliendo de la Conexi<'o>n Wi-Fi de Nintendo...<ADD>"
+new = "<CEN>Datos descargados con <'e>xito.\\nSaliendo de DQTV...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Datos descargados con <'e>xito.\\nTe has desconectado de la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>Guardando registro de aventuras.\\nNo apagues la consola\\nni extraigas la tarjeta DS.<ADD>"
+new = "<CEN>Datos descargados con <'e>xito.\\nTe has desconectado de DQTV.<PAGE>Guardando registro de aventuras.\\nNo cierres el juego.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Datos cargados con <'e>xito.\\nDesconectando de la Conexi<'o>n Wi-Fi de Nintendo.<ADD>"
+new = "<CEN>Datos cargados con <'e>xito.\\nDesconectando.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Saliendo de la Conexi<'o>n Wi-Fi de Nintendo...<ADD>"
+new = "<CEN>Desconectando...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Inicializando Conexi<'o>n Wi-Fi de Nintendo.<ADD>"
+new = "<CEN>Preparando la conexi<'o>n.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Te has desconectado de la Conexi<'o>n Wi-Fi\\nde Nintendo.<PAGE>Solo puedes conectarte a la Conexi<'o>n Wi-Fi de Nintendo una vez al d<'i>a. Vuelve a intentarlo ma<~n>ana a partir de las 5:00."
+new = "<CEN>Conexi<'o>n con DQTV terminada.<PAGE>Solo puedes conectarte a DQTV una vez al d<'i>a. Vuelve a intentarlo ma<~n>ana a partir de las 5:00."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Saliendo de la Conexi<'o>n Wi-Fi de Nintendo...\\n(ACCESO BLOQUEADO)"
+new = "<CEN>Suspendiendo la conexi<'o>n.\\n(ACCESO BLOQUEADO)"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>No se ha podido acceder a la\\nConexi<'o>n Wi-Fi de Nintendo."
+new = "<CEN>No se ha podido conectar a\\nDQTV."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Has salido de la Conexi<'o>n Wi-Fi de Nintendo."
+new = "<CEN>Te has desconectado de\\nDQTV."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Te has desconectado de la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>Guardando registro de aventuras.\\nNo apagues la consola\\nni extraigas la tarjeta DS.<ADD>"
+new = "<CEN>Te has desconectado de\\nDQTV.<PAGE>Guardando registro de aventuras.\\nNo cierres el juego.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Te has desconectado de la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>Solo puedes conectarte a la Conexi<'o>n Wi-Fi de Nintendo una vez al d<'i>a. Vuelve a intentarlo ma<~n>ana a partir de las 8:00 GMT."
+new = "<CEN>Te has desconectado de\\nDQTV.<PAGE>Solo puedes conectarte a DQTV una vez al d<'i>a. Vuelve a intentarlo ma<~n>ana a partir de las 8:00 GMT."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Es posible que tu informaci<'o>n de usuario de la Conexi<'o>n Wi-Fi de Nintendo se haya borrado.<PAGE>Comprueba tus ajustes de conexi<'o>n en el programa de la configuraci<'o>n de la Conexi<'o>n Wi-Fi de Nintendo.<PAGE><^?>Quieres acceder a DQTV sin acceder a la\\nConexi<'o>n Wi-Fi de Nintendo?<YESNO>"
+new = "<CEN>Es posible que tus datos de conexi<'o>n se hayan borrado.<PAGE><^?>Quieres acceder a DQTV sin conectarte?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Error de conexi<'o>n.\\nPara obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1><PAD_WAIT>"
+new = "<PAGE>Error de conexi<'o>n.\\nC<'o>digo de error: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Error de conexi<'o>n.\\nTe has desconectado de la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1><PAD_WAIT>"
+new = "<PAGE>Error de conexi<'o>n.\\nTe has desconectado de DQTV.<PAGE>C<'o>digo de error: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE><^?>Quieres acceder a DQTV\\nsin acceder a la\\nConexi<'o>n Wi-Fi de Nintendo?<YESNO>"
+new = "<PAGE><^?>Quieres acceder a DQTV\\nsin conectarte?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Error de descarga.\\nPara obtener ayuda<,> visita el sitio web support.nintendo.com<PAGE>C<'o>digo de error: <val_1><PAD_WAIT>"
+new = "<PAGE>Error de descarga.\\nC<'o>digo de error: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>La Conexi<'o>n Wi-Fi de Nintendo tiene un volumen de tr<'a>fico demasiado elevado o el servicio se ha interrumpido.<PAGE>Vuelve a intentar conectarte m<'a>s tarde. Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>DQTV tiene un volumen de tr<'a>fico demasiado elevado o el servicio se ha interrumpido.<PAGE>Vuelve a intentarlo m<'a>s tarde.\\nC<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>La informaci<'o>n de usuario de la Conexi<'o>n Wi-Fi de Nintendo de esta consola se ha guardado en la tarjeta DS.<PAGE>A partir de ahora<,> usa esta consola Nintendo DS para acceder a la Conexi<'o>n Wi-Fi de Nintendo."
+new = "<PAGE>Los datos de conexi<'o>n se han guardado en tu registro de aventuras."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Se ha producido un error y no se puede usar la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>Apaga la consola y vuelve a intentarlo.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>Se ha producido un error y no se puede usar DQTV.<PAGE>Cierra el juego y vuelve a intentarlo.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>El servicio de Conexi<'o>n Wi-Fi de Nintendo ya no est<'a> disponible para este programa.<PAGE>Visita support.nintendo.com para ver la lista completa de t<'i>tulos actualmente compatibles con la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>DQTV ya no est<'a> disponible.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>No hay ning<'u>n punto de acceso cerca. Ac<'e>rcate a uno y vuelve a intentarlo.<PAGE>Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>No se puede conectar a DQTV.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>No se ha podido encontrar ning<'u>n punto de acceso compatible cerca. Comprueba tus ajustes de conexi<'o>n y vuelve a intentarlo.<PAGE>Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>No se puede conectar a DQTV.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Guardando registro de aventuras.\\nNo apagues la consola\\nni extraigas la tarjeta DS."
+new = "<PAGE>Guardando registro de aventuras.\\nNo cierres el juego."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE><66>Cargar un registro de aventuras a trav<'e>s de la Conexi<'o>n Wi-Fi de Nintendo<99> ya no est<'a> disponible en la pantalla de t<'i>tulo."
+new = "<PAGE><66>Cargar reg. de aventuras<99> ya no est<'a> disponible en la pantalla de t<'i>tulo."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>La opci<'o>n <66>Cargar un registro de aventuras a trav<'e>s de la Conexi<'o>n Wi-Fi de Nintendo<99> ya est<'a> disponible en la pantalla de t<'i>tulo."
+new = "<PAGE>La opci<'o>n <66>Cargar reg. de aventuras<99> ya est<'a> disponible en la pantalla de t<'i>tulo."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>El punto de acceso est<'a> ocupado. No se puede establecer la conexi<'o>n. Int<'e>ntalo m<'a>s tarde.<PAGE>Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>DQTV est<'a> ocupado. No se puede establecer la conexi<'o>n. Int<'e>ntalo m<'a>s tarde.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Se ha borrado este ID de la CWF de Nintendo porque ha permanecido inactivo durante demasiado tiempo. <PAGE>Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>Tus datos de conexi<'o>n se han borrado porque han permanecido inactivos durante demasiado tiempo.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>No se ha podido acceder a la Conexi<'o>n\\nWi-Fi de Nintendo. Comprueba tus ajustes de conexi<'o>n y vuelve a intentarlo.<PAGE>Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>No se puede conectar a DQTV.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>No se ha podido acceder a la Conexi<'o>n\\nWi-Fi de Nintendo.<PAGE>Para obtener ayuda<,> consulta el manual de instrucciones de este programa o visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>\\n"
+new = "<PAGE>No se puede conectar a DQTV.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>No se ha podido detectar el Conector USB Wi-Fi de Nintendo.<PAGE>Comprueba los ajustes de conexi<'o>n usados en la configuraci<'o>n de la CWF de Nintendo.<PAGE>Para obtener ayuda<,> visita el sitio web support.nintendo.com.<PAGE>C<'o>digo de error: <val_1>"
+new = "<PAGE>No se puede conectar a DQTV.<PAGE>C<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Has salido de la Conexi<'o>n Wi-Fi de Nintendo.<PAGE><CEN_OFF>Registro de aventuras cargado con <'e>xito en Square Enix."
+new = "Conexi<'o>n terminada.<PAGE><CEN_OFF>Registro de aventuras cargado con <'e>xito en Square Enix."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Te has desconectado de la Conexi<'o>n Wi-Fi\\nde Nintendo.<PAGE><CEN_OFF>No se ha podido cargar tu registro de aventuras en Square Enix.<PAGE>Comprueba tus ajustes de red y vuelve a intentarlo.\\nC<'o>digo de error: <val_1>"
+new = "Conexi<'o>n terminada.<PAGE><CEN_OFF>No se ha podido cargar tu registro de aventuras en Square Enix.<PAGE>Int<'e>ntalo m<'a>s tarde.\\nC<'o>digo de error: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "La Conexi<'o>n Wi-Fi de Nintendo requiere que la informaci<'o>n de usuario Wi-Fi de la consola y la de la tarjeta DS coincidan.<PAGE>Guarda la informaci<'o>n de usuario de la Conexi<'o>n Wi-Fi de Nintendo de esta consola en esta tarjeta DS y...<PAGE>... accede a la Conexi<'o>n Wi-Fi de Nintendo.<YESNO>"
+new = "Los datos de conexi<'o>n se guardan en tu registro de aventuras.<PAGE>Gu<'a>rdalos en este registro y...<PAGE>...con<'e>ctate a DQTV.<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "No se ha podido acceder a la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>La informaci<'o>n de usuario de la Conexi<'o>n Wi-Fi de Nintendo guardada en la consola no coincide con la de la tarjeta DS.<PAGE><^?>Quieres actualizar la informaci<'o>n de usuario de la Conexi<'o>n Wi-Fi de Nintendo guardada en la tarjeta DS?<PAGE>Si la actualizas<,><PAGE>perder<'a>s todos los datos usados hasta ahora para acceder a la Conexi<'o>n Wi-Fi de Nintendo.<PAGE>Tampoco podr<'a>s acceder a los datos de servicios externos que se refieran a los registros de aventuras de esta tarjeta DS.<PAGE><^?>Seguro que quieres realizar la actualizaci<'o>n de la informaci<'o>n de usuario de la Conexi<'o>n Wi-Fi de Nintendo guardada en esta tarjeta DS?<YESNO><CURSOR=1>"
+new = "No se puede conectar a DQTV.<PAGE>Los datos de conexi<'o>n de este registro de aventuras no coinciden.<PAGE><^?>Quieres actualizarlos?<PAGE>Si los actualizas<,><PAGE>perder<'a>s todos los datos usados hasta ahora para conectarte a DQTV.<PAGE>Tampoco podr<'a>s acceder a los datos de servicios externos que usen este registro de aventuras.<PAGE><^?>Seguro que quieres actualizar los datos de conexi<'o>n guardados en este registro de aventuras?<YESNO><CURSOR=1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Cargando registro de aventuras en Square Enix. <^?>Acceder a la Conexi<'o>n Wi-Fi de Nintendo?<YESNO>"
+new = "Cargando registro de aventuras en Square Enix. <^?>Conectarse?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Es posible que tu informaci<'o>n de usuario de la Conexi<'o>n Wi-Fi de Nintendo se haya borrado<PAGE>Comprueba tus ajustes de conexi<'o>n.\\nPara obtener ayuda<,> visita el sitio web support.nintendo.com."
+new = "Es posible que tus datos de conexi<'o>n se hayan borrado."
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Se ha producido un error de comunicaci<'o>n inesperado.<PAGE>Apaga la consola para proteger tus datos de registro de aventuras.<ADD>"
+new = "Se ha producido un error de comunicaci<'o>n inesperado.<PAGE>Cierra el juego para proteger tus datos de registro de aventuras.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Recuperando registro de aventuras anterior...\\nNo apagues la consola ni extraigas la tarjeta DS.<AUTO=30>"
+new = "Recuperando registro de aventuras anterior...\\nNo cierres el juego.<AUTO=30>"
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "No se puede acceder a los datos.\\nApaga la consola y vuelve a\\ninsertar la tarjeta DS.<ADD>"
+new = "No se puede acceder a los datos.\\nCierra el juego y vuelve a\\nabrirlo.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "No se puede acceder a los datos\\nguardados. Apaga la consola y\\nvuelve a insertar la tarjeta DS.<ADD>"
+new = "No se puede acceder a los datos\\nguardados. Cierra el juego y\\nvuelve a abrirlo.<ADD>"
+
+[[line]]
+files = ["str_fms_<LG>.bin", "str_rkm_<LG>.nat"]
+old = "Buscando hu<'e>spedes. Puedes cerrar la consola Nintendo DS si lo deseas."
+new = "Buscando hu<'e>spedes. Puedes dejar el juego en marcha si quieres."
+
+[[line]]
+files = ["str_lav_<LG>.nat"]
+old = "<N_TURN>//<'A>ngela// Bien. Ahora guardar<'e> tu historia en un registro de aventuras.<PAGE>//<'A>ngela// No apagues la consola ni extraigas la tarjeta DS.<ADD>"
+new = "<N_TURN>//<'A>ngela// Bien. Ahora guardar<'e> tu historia en un registro de aventuras.<PAGE>//<'A>ngela// No cierres el juego.<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "<LB_A>Este registro de aventuras est<'a> da<~n>ado.\\nPero<,> quiz<'a>s sea posible recuperar tu registro anterior. <^?>Quieres hacerlo?<YESNO><YES>Recuperando registro de aventuras anterior... No apagues la consola ni extraigas la tarjeta DS.<ADD><NO><^?>Est<'a>s seguro?<NOYES><YES><JP_B><NO><JP_A><LB_B>Volviendo a la pantalla de t<'i>tulo. Borra el registro de aventuras y crea uno nuevo."
+new = "<LB_A>Este registro de aventuras est<'a> da<~n>ado.\\nPero<,> quiz<'a>s sea posible recuperar tu registro anterior. <^?>Quieres hacerlo?<YESNO><YES>Recuperando registro de aventuras anterior... No cierres el juego.<ADD><NO><^?>Est<'a>s seguro?<NOYES><YES><JP_B><NO><JP_A><LB_B>Volviendo a la pantalla de t<'i>tulo. Borra el registro de aventuras y crea uno nuevo."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Configuraci<'o>n Conexi<'o>n Wi-Fi de Nintendo"
+new = "Configurar conexi<'o>n"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Creando copia de seguridad.\\nNo apagues la consola\\nni extraigas la tarjeta DS.<ADD>"
+new = "Creando copia de seguridad.\\nNo cierres el juego.<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "No se puede acceder a los datos.\\nApaga la consola y vuelve a insertar la tarjeta DS."
+new = "No se puede acceder a los datos.\\nCierra el juego y vuelve a\\nabrirlo."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "No se puede acceder a los datos.\\nApaga la consola y vuelve a insertar la tarjeta DS.<ADD>"
+new = "No se puede acceder a los datos.\\nCierra el juego y vuelve a\\nabrirlo.<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "No se ha podido guardar los datos.\\nApaga la consola y vuelve a insertar la tarjeta DS."
+new = "No se ha podido guardar los datos.\\nCierra el juego y vuelve a\\nabrirlo."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Cargar reg. de aventuras mediante la CWF de Nintendo."
+new = "Cargar reg. de aventuras."
+
+[[line]]
+files = ["str_ren_<LG>.nat"]
+old = "Guardando registro de aventuras.\\nNo apagues la consola\\nni extraigas la tarjeta DS."
+new = "Guardando registro de aventuras.\\nNo cierres el juego."
+
+[[line]]
+files = ["str_rkm_<LG>.nat"]
+old = "//Sada// Vale<,> guardar<'e> un registro de tus aventuras hasta este momento. No apagues la consola ni extraigas la tarjeta DS.<ADD>"
+new = "//Sada// Vale<,> guardar<'e> un registro de tus aventuras hasta este momento. No cierres el juego.<ADD>"
+
+[[line]]
+files = ["str_tm_<LG>.nat"]
+old = "Guardando registro de guardado r<'a>pido.\\nNo apagues la consola ni\\nextraigas la tarjeta DS."
+new = "Guardando registro de guardado r<'a>pido.\\nNo cierres el juego."

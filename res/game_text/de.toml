@@ -1,0 +1,307 @@
+# The game's lines about the console, the Game Card and Nintendo Wi-Fi
+# Connection, and what is shown instead (scripts/gen-game-text.py).
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "*: <Cap><LEADER>! Freut mich. Ich bin Tinnef-Tina von GAST<,> der Gewerk[-]schaft der Absteigen<,> Schenken und Tavernen.<PAGE>//Tinnef-Tina// Heute m<:o>chte ich Euch alles <:u>ber DQVC<,> die neue<,> fantastische Einkaufsm<:o>glichkeit<,> erz<:a>hlen.<PAGE>//Tinnef-Tina// Dazu ben<:o>tigt Ihr zun<:a>chst eine Nintendo Wi-Fi Connection. Und dann ist es nur noch eine Frage von ...<PAGE>//Tinnef-Tina// Ojemine. Ich sehe schon<,> das alles ist ein wenig verwirrend. Soll ich es noch einmal etwas genauer wiederholen?\\n<YESNO><YES><LB_A>//Tinnef-Tina// Sehr klug von Euch. Also<,> wollen wir mal sehen<,> ob ich den Ablauf nicht ein wenig verst<:a>ndlicher erkl<:a>ren kann ...<PAGE>//Tinnef-Tina// DQVC ist ein revolution<:a>rer Einkaufsdienst<,> der direkten Zugriff auf viele exklusive und oftmals einzigartige Gegenst<:a>nde bietet.<PAGE>//Tinnef-Tina// Unser Produktkatalog wird zwar t<:a>glich um aufregende neue Angebote erg<:a>nzt<,> aber die Preise bleiben immer gleich! Toll<,> oder?<PAGE>//Tinnef-Tina// Und wenn Ihr Euch mit DQVC verbindet<,> erhaltet Ihr nicht nur den neuesten Katalog<,> sondern auch aktuelle Missionsinfos!<PAGE>//Tinnef-Tina// So. Ist es Euch nun alles etwas klarer geworden<,> <IF_MALE>mein Lieber<ELSE_NOT_MALE>Liebes<ENDIF_MALE>? Oder soll ich es lieber noch einmal erkl<:a>ren?\\n<YESNO><YES><JP_A>"
+new = "*: <Cap><LEADER>! Freut mich. Ich bin Tinnef-Tina von GAST<,> der Gewerk[-]schaft der Absteigen<,> Schenken und Tavernen.<PAGE>//Tinnef-Tina// Heute m<:o>chte ich Euch alles <:u>ber DQVC<,> die neue<,> fantastische Einkaufsm<:o>glichkeit<,> erz<:a>hlen.<PAGE>//Tinnef-Tina// Dazu ben<:o>tigt Ihr zun<:a>chst eine Verbindung zu DQVC. Und dann ist es nur noch eine Frage von ...<PAGE>//Tinnef-Tina// Ojemine. Ich sehe schon<,> das alles ist ein wenig verwirrend. Soll ich es noch einmal etwas genauer wiederholen?\\n<YESNO><YES><LB_A>//Tinnef-Tina// Sehr klug von Euch. Also<,> wollen wir mal sehen<,> ob ich den Ablauf nicht ein wenig verst<:a>ndlicher erkl<:a>ren kann ...<PAGE>//Tinnef-Tina// DQVC ist ein revolution<:a>rer Einkaufsdienst<,> der direkten Zugriff auf viele exklusive und oftmals einzigartige Gegenst<:a>nde bietet.<PAGE>//Tinnef-Tina// Unser Produktkatalog wird zwar t<:a>glich um aufregende neue Angebote erg<:a>nzt<,> aber die Preise bleiben immer gleich! Toll<,> oder?<PAGE>//Tinnef-Tina// Und wenn Ihr Euch mit DQVC verbindet<,> erhaltet Ihr nicht nur den neuesten Katalog<,> sondern auch aktuelle Missionsinfos!<PAGE>//Tinnef-Tina// So. Ist es Euch nun alles etwas klarer geworden<,> <IF_MALE>mein Lieber<ELSE_NOT_MALE>Liebes<ENDIF_MALE>? Oder soll ich es lieber noch einmal erkl<:a>ren?\\n<YESNO><YES><JP_A>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Tinnef-Tina// Achtung: Wenn ich Euch mit DQVC verbinde<,> muss ich Euer Abenteuertagebuch aktualisieren.<PAGE>//Tinnef-Tina// Eine Verbindung zur Nintendo Wi-Fi Connection herstellen?<YESNO>"
+new = "//Tinnef-Tina// Achtung: Wenn ich Euch mit DQVC verbinde<,> muss ich Euer Abenteuertagebuch aktualisieren.<PAGE>//Tinnef-Tina// Jetzt mit DQVC verbinden?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Tinnef-Tina// Hallo! Willkommen bei DQVC<,> dem Einkaufsservice der Gewerkschaft f<:u>r Absteigen<,> Sch<:a>nken und Tavernen!<PAGE>//Tinnef-Tina// Achtung: Wenn ich Euch mit DQVC verbinde<,> muss ich Euer Abenteuertagebuch aktualisieren.<PAGE>//Tinnef-Tina// Eine Verbindung zur Nintendo Wi-Fi Connection herstellen?<YESNO>"
+new = "//Tinnef-Tina// Hallo! Willkommen bei DQVC<,> dem Einkaufsservice der Gewerkschaft f<:u>r Absteigen<,> Sch<:a>nken und Tavernen!<PAGE>//Tinnef-Tina// Achtung: Wenn ich Euch mit DQVC verbinde<,> muss ich Euer Abenteuertagebuch aktualisieren.<PAGE>//Tinnef-Tina// Jetzt mit DQVC verbinden?<YESNO>"
+
+[[line]]
+files = ["211_<LG>.bin"]
+old = "//Tinnef-Tina// Ah<,> wie sch<:o>n! Hallo<,> <LEADER>. Ihr scheint ja sehr damit besch<:a>ftigt<,> Euch um Eure ausl<:a>ndischen G<:a>ste zu k<:u>mmern.<PAGE>//Tinnef-Tina// Ich kann die Nintendo Wi-Fi Connection nicht benutzen<,> um eine Verbindung zum DQVC herzustellen<,> solange Ihr Besuch habt.<PAGE>//Tinnef-Tina// Darum kann ich Euch nicht die neuesten Produktinfos geben. Wollt Ihr DQVC trotzdem benutzen?<YESNO><NO>//Tinnef-Tina// Nein? Nun<,> wie Ihr w<:u>nscht. Ihr schaut aber doch sicher bald mal wieder vorbei<,> ja?\\n<END>"
+new = "//Tinnef-Tina// Ah<,> wie sch<:o>n! Hallo<,> <LEADER>. Ihr scheint ja sehr damit besch<:a>ftigt<,> Euch um Eure ausl<:a>ndischen G<:a>ste zu k<:u>mmern.<PAGE>//Tinnef-Tina// Ich kann keine Verbindung zum DQVC herstellen<,> solange Ihr Besuch habt.<PAGE>//Tinnef-Tina// Darum kann ich Euch nicht die neuesten Produktinfos geben. Wollt Ihr DQVC trotzdem benutzen?<YESNO><NO>//Tinnef-Tina// Nein? Nun<,> wie Ihr w<:u>nscht. Ihr schaut aber doch sicher bald mal wieder vorbei<,> ja?\\n<END>"
+
+[[line]]
+files = ["Clear_<LG>.bin"]
+old = "Bist du etwa auf deiner DS eingepennt? Anders kann ich mir das gar nicht erkl<:a>ren. Oder wieso hat das sonst so lange gedauert?"
+new = "Bist du etwa beim Spielen eingepennt? Anders kann ich mir das gar nicht erkl<:a>ren. Oder wieso hat das sonst so lange gedauert?"
+
+[[line]]
+files = ["ev29320_<LG>.bin", "str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch3_<LG>.nat", "str_ch4_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "Das Abenteuertagebuch wird gespeichert.\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen!<ADD>"
+new = "Das Abenteuertagebuch wird gespeichert.\\nBitte das Spiel nicht schlie<ss>en!<ADD>"
+
+[[line]]
+files = ["str_ch0_<LG>.nat", "str_ch1_<LG>.nat", "str_ch2_<LG>.nat", "str_ch3_<LG>.nat", "str_ch4_<LG>.nat", "str_ch5_<LG>.nat", "str_ch6_<LG>.nat", "str_ch7_<LG>.nat"]
+old = "<CEN>Der Allm<:a>chtige sei mit Euch<,> mein Kind.\\nBitte schaltet Euer System aus.<ADD>"
+new = "<CEN>Der Allm<:a>chtige sei mit Euch<,> mein Kind.\\nIhr k<:o>nnt das Spiel beenden.<ADD>"
+
+[[line]]
+files = ["str_ch2_<LG>.nat"]
+old = "<YES>Das Abenteuertagebuch wird gespeichert.\\nBitte das System nicht abschalten und\\ndie DS-Karte nicht entfernen!<ADD>\\n<NO><CLOSE>"
+new = "<YES>Das Abenteuertagebuch wird gespeichert.\\nBitte das Spiel nicht schlie<ss>en!<ADD>\\n<NO><CLOSE>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "//Tinnef-Tina// Herrje<,> leider habe ich die neuesten Produktinformationen von DQVC gerade nicht zur Hand.<PAGE>//Tinnef-Tina// Bitte stellt sicher<,> dass eine Verbindung zur\\nNintendo Wi-Fi Connection besteht."
+new = "//Tinnef-Tina// Herrje<,> leider habe ich die neuesten Produktinformationen von DQVC gerade nicht zur Hand.<PAGE>//Tinnef-Tina// Daf<:u>r m<:u>sst Ihr Euch mit DQVC verbinden."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Verbinde mit Nintendo Wi-Fi Connection ...\\nBitte warten!<ADD>"
+new = "<CEN>Verbinde mit DQVC ...\\nBitte warten!<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Daten erfolgreich heruntergeladen.<PAGE>Verbindung zur\\nNintendo Wi-Fi Connection\\nwird abgebrochen.<ADD>"
+new = "<CEN>Daten erfolgreich heruntergeladen.<PAGE>Verbindung zu DQVC\\nwird abgebrochen.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Daten erfolgreich heruntergeladen.<PAGE>Die Verbindung zur\\nNintendo Wi-Fi Connection\\nwurde unterbrochen.<PAGE>Speichere Abenteuertagebuch.\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen.<ADD>"
+new = "<CEN>Daten erfolgreich heruntergeladen.<PAGE>Die Verbindung zu\\nDQVC\\nwurde unterbrochen.<PAGE>Speichere Abenteuertagebuch.\\nBitte das Spiel nicht schlie<ss>en!<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Daten erfolgreich hochgeladen. Verbindung zur Nintendo Wi-Fi Connection wird abgebrochen.<ADD>"
+new = "<CEN>Daten erfolgreich hochgeladen.\\nVerbindung wird getrennt.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Verbindung zur\\nNintendo Wi-Fi Connection\\nwird abgebrochen.<ADD>"
+new = "<CEN>Verbindung wird getrennt...<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Initialisiere Nintendo Wi-Fi Connection.<ADD>"
+new = "<CEN>Verbindung wird vorbereitet.<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Nintendo Wi-Fi Connection beendet.<PAGE>Man kann sich nur einmal pro Tag mit der Nintendo Wi-Fi Connection verbinden. Versuche es morgen nach 8:00 GMT erneut."
+new = "<CEN>Verbindung zu DQVC beendet.<PAGE>Man kann sich nur einmal pro Tag mit DQVC verbinden. Versuche es morgen nach 8:00 GMT erneut."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Unterbreche Nintendo Wi-Fi Connection. (ZUGANGSSPERRE)"
+new = "<CEN>Verbindung wird unterbrochen.\\n(ZUGANGSSPERRE)"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Keine Verbindung zur\\nNintendo Wi-Fi Connection\\nm<:o>glich."
+new = "<CEN>Keine Verbindung zu\\nDQVC m<:o>glich."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Die Verbindung zur Nintendo Wi-Fi Connection wurde unterbrochen."
+new = "<CEN>Die Verbindung zu\\nDQVC wurde unterbrochen."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Die Verbindung zur\\nNintendo Wi-Fi Connection\\nwurde unterbrochen.<PAGE>Speichere Abenteuertagebuch.\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen.<ADD>"
+new = "<CEN>Die Verbindung zu\\nDQVC wurde unterbrochen.<PAGE>Speichere Abenteuertagebuch.\\nBitte das Spiel nicht schlie<ss>en!<ADD>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Die Verbindung zur\\nNintendo Wi-Fi Connection\\nwurde unterbrochen.<PAGE>Man kann sich nur einmal pro Tag mit der Nintendo Wi-Fi Connection verbinden. Versuche es morgen nach 8:00 GMT erneut."
+new = "<CEN>Die Verbindung zu\\nDQVC wurde unterbrochen.<PAGE>Man kann sich nur einmal pro Tag mit DQVC verbinden. Versuche es morgen nach 8:00 GMT erneut."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<CEN>Deine Nintendo Wi-Fi Connection-Nutzerdaten wurden eventuell gel<:o>scht.<PAGE><:U>berpr<:u>fe bitte das Setup der\\nNintendo Wi-Fi Connection.<PAGE>M<:o>chtest du DQVC ohne Verbindung zur\\nNintendo Wi-Fi Connection starten?<YESNO>"
+new = "<CEN>Deine Verbindungsdaten wurden eventuell gel<:o>scht.<PAGE>M<:o>chtest du DQVC ohne Verbindung starten?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Fehler bei der Daten<:u>bertragung.\\nBesuche support.nintendo.com<,> um weitere Hilfe zu erhalten. Fehlercode: <val_1><PAD_WAIT>"
+new = "<PAGE>Fehler bei der Daten<:u>bertragung.\\nFehlercode: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Fehler bei der Daten<:u>bertragung.\\n<PAGE>Die Verbindung zur\\nNintendo Wi-Fi Connection\\nwurde unterbrochen.<PAGE>Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten.\\nFehlercode: <val_1><PAD_WAIT>"
+new = "<PAGE>Fehler bei der Daten<:u>bertragung.\\nDie Verbindung zu DQVC wurde unterbrochen.<PAGE>Fehlercode: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>M<:o>chtest du DQVC ohne Verbindung zur\\nNintendo Wi-Fi Connection starten?<YESNO>"
+new = "<PAGE>M<:o>chtest du DQVC ohne\\nVerbindung starten?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Download fehlgeschlagen. Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten. Fehlercode: <val_1><PAD_WAIT>"
+new = "<PAGE>Download fehlgeschlagen.\\nFehlercode: <val_1><PAD_WAIT>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Entweder ist die Nintendo Wi-Fi Connection ausgelastet oder der Service steht momentan nicht zur Verf<:u>gung.<PAGE>Versuche es sp<:a>ter noch einmal. Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten. Fehlercode: <val_1>"
+new = "<PAGE>Entweder ist DQVC ausgelastet oder der Service steht momentan nicht zur Verf<:u>gung.<PAGE>Versuche es sp<:a>ter noch einmal.\\nFehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Die Nintendo Wi-Fi Connection-Nutzerdaten f<:u>r dieses System wurden auf der DS-Karte gespeichert.<PAGE>Verwende von jetzt an bitte ausschlie<ss>lich dieses System<,> ...<PAGE>... um eine Verbindung zur\\nNintendo Wi-Fi Connection\\nherzustellen."
+new = "<PAGE>Die Verbindungsdaten wurden im Abenteuertagebuch gespeichert."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Aufgrund eines Fehlers kann keine Verbindung zur Nintendo Wi-Fi Connection hergestellt werden.<PAGE>Bitte schalte das System aus und versuche es erneut.\\nFehlercode: <val_1>"
+new = "<PAGE>Aufgrund eines Fehlers kann DQVC nicht verwendet werden.<PAGE>Bitte schlie<ss>e das Spiel und versuche es erneut.\\nFehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Der Nintendo Wi-Fi Connection Service f<:u>r diesen Titel wurde eingestellt.<PAGE>Besuche support.nintendo.com<,> um eine Liste der Titel einzusehen<,> die\\nNintendo Wi-Fi Connection unterst<:u>tzen.<PAGE>Fehlercode: <val_1>"
+new = "<PAGE>DQVC ist nicht mehr verf<:u>gbar.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Kein Access Point in Reichweite. Versuche es bitte n<:a>her an einem Access Point noch einmal.<PAGE>Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten.\\nFehlercode: <val_1>"
+new = "<PAGE>Keine Verbindung zu DQVC m<:o>glich.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Kein kompatibler Access Point in Reich[-]weite. <:U>berpr<:u>fe bitte deine Verbindungs[-]einstellungen und versuche es noch einmal.<PAGE>Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten.\\nFehlercode: <val_1>"
+new = "<PAGE>Keine Verbindung zu DQVC m<:o>glich.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Speichere Abenteuertagebuch.\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen."
+new = "<PAGE>Speichere Abenteuertagebuch.\\nBitte das Spiel nicht schlie<ss>en!"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Die Option <DE99>Abenteuertagebuch via\\nNintendo Wi-Fi Connection hochladen<DE66> ist nicht mehr im Titelmen<:u> verf<:u>gbar."
+new = "<PAGE>Die Option <DE99>Tagebuch hochladen<DE66> ist nicht mehr im\\nTitelmen<:u> verf<:u>gbar."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Die Option <DE99>Abenteuertagebuch via\\nNintendo Wi-Fi Connection hochladen<DE66> ist jetzt im Titelmen<:u> verf<:u>gbar."
+new = "<PAGE>Die Option <DE99>Tagebuch hochladen<DE66> ist jetzt im\\nTitelmen<:u> verf<:u>gbar."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Der Access Point ist ausgelastet. Derzeit ist keine Verbindung m<:o>glich. Bitte versuche es sp<:a>ter noch einmal.<PAGE>Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten.\\nFehlercode: <val_1>"
+new = "<PAGE>DQVC ist ausgelastet. Derzeit ist keine Verbindung m<:o>glich. Bitte versuche es sp<:a>ter noch einmal.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Diese Nintendo Wi-Fi Connection ID war l<:a>ngere Zeit inaktiv und wurde daher gel<:o>scht. <PAGE>Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten.\\nFehlercode: <val_1>"
+new = "<PAGE>Deine Verbindungsdaten wurden entfernt, weil sie lange Zeit inaktiv waren.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Keine Verbindung zur Nintendo Wi-Fi Connection m<:o>glich.<PAGE>Best<:a>tige die Verbindungseinstellungen und versuche es erneut.<PAGE>Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten. Fehlercode: <val_1>"
+new = "<PAGE>Keine Verbindung zu DQVC m<:o>glich.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Keine Verbindung zur\\nNintendo Wi-Fi Connection\\nm<:o>glich.<PAGE>Besuche support.nintendo.com oder lies die Software-Anleitung<,> um weitere Hilfe zu erhalten. Fehlercode: <val_1>"
+new = "<PAGE>Keine Verbindung zu DQVC m<:o>glich.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "<PAGE>Keine Verbindung zum\\nNintendo Wi-Fi USB Connector\\nm<:o>glich.<PAGE>Best<:a>tige die Verbindungseinstellungen im Setup der Nintendo Wi-Fi Connection.<PAGE>Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten.\\nFehlercode: <val_1>"
+new = "<PAGE>Keine Verbindung zu DQVC m<:o>glich.<PAGE>Fehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Wi-Fi Connection beendet.<PAGE><CEN_OFF>Abenteuertagebuch erfolgreich zu\\nSquare Enix hochgeladen."
+new = "Verbindung beendet.<PAGE><CEN_OFF>Abenteuertagebuch erfolgreich zu\\nSquare Enix hochgeladen."
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Wi-Fi Connection beendet.<PAGE><CEN_OFF>Leider konnte dein Abenteuertagebuch nicht zu Square Enix hochgeladen werden.<PAGE>Bitte <:u>berpr<:u>fe deine Netzwerkeinstellungen und versuche es dann noch einmal. Fehlercode: <val_1>"
+new = "Verbindung beendet.<PAGE><CEN_OFF>Leider konnte dein Abenteuertagebuch nicht zu Square Enix hochgeladen werden.<PAGE>Bitte versuche es sp<:a>ter erneut.\\nFehlercode: <val_1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Die Nintendo Wi-Fi Connection sieht dein System und die DS-Karte als Einheit an.<PAGE>Sollen die Nintendo Wi-Fi Connection-Nutzerdaten dieses Systems auf der DS-Karte gespeichert werden und ...<PAGE>... soll eine Verbindung zur\\nNintendo Wi-Fi Connection\\nhergestellt werden?<YESNO>"
+new = "Die Verbindungsdaten werden im Abenteuertagebuch aufbewahrt.<PAGE>Sollen sie in diesem Abenteuertagebuch gespeichert werden und ...<PAGE>... soll eine Verbindung zu DQVC hergestellt werden?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Keine Verbindung zur\\nNintendo Wi-Fi Connection\\nm<:o>glich.<PAGE>Nintendo Wi-Fi Connection-Nutzerdaten des Systems und der DS-Karte stimmen nicht <:u>berein.<PAGE>Sollen die Nintendo Wi-Fi Connection-Nutzerdaten<,> die auf dieser DS-Karte gespeichert sind<,> aktualisiert werden?<PAGE>Durch Aktualisierung der Nintendo Wi-Fi Connection-Nutzerdaten ...<PAGE>... gehen vorherige<,> zur Nutzung der Nintendo Wi-Fi Connection verwendete Einstellungen verloren.<PAGE>Auf Daten f<:u>r externe Dienste<,> die die Abenteuertageb<:u>cher auf dieser DS-Karte nutzen<,> ist kein Zugriff mehr m<:o>glich.<PAGE>Die auf dieser DS-Karte gespeicherten Nintendo Wi-Fi Connection-Nutzerdaten wirklich aktualisieren?<YESNO><CURSOR=1>"
+new = "Keine Verbindung zu DQVC m<:o>glich.<PAGE>Die Verbindungsdaten in diesem Abenteuertagebuch stimmen nicht <:u>berein.<PAGE>Sollen sie aktualisiert werden?<PAGE>Durch Aktualisierung der Verbindungsdaten ...<PAGE>... gehen alle Daten verloren<,> die zur Verbindung mit DQVC verwendet wurden.<PAGE>Auf Daten f<:u>r externe Dienste<,> die dieses Abenteuertagebuch nutzen<,> ist kein Zugriff mehr m<:o>glich.<PAGE>Die in diesem Abenteuertagebuch gespeicherten Verbindungsdaten wirklich aktualisieren?<YESNO><CURSOR=1>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Lade Abenteuertagebuch zu Square Enix hoch. Wi-Fi Connection initialisieren?<YESNO>"
+new = "Lade Abenteuertagebuch zu Square Enix hoch. Verbindung herstellen?<YESNO>"
+
+[[line]]
+files = ["str_da12_<LG>.bin"]
+old = "Deine Nintendo Wi-Fi Connection-Nutzerdaten wurden eventuell gel<:o>scht.<PAGE><:U>berpr<:u>fe bitte deine Verbindungs-\\neinstellungen. Besuche support.nintendo.com<,> um weitere Hilfe zu erhalten."
+new = "Deine Verbindungsdaten wurden eventuell gel<:o>scht."
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Fehler bei der Daten<:u>bertragung.\\nBitte schalte das System aus<,> um die Daten deines Abenteuertagebuchs zu sch<:u>tzen.<ADD>"
+new = "Fehler bei der Daten<:u>bertragung.\\nBitte schlie<ss>e das Spiel, um die Daten deines Abenteuertagebuchs zu sch<:u>tzen.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat"]
+old = "Abenteuertagebuch wird wiederhergestellt ...\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen!<AUTO=30>"
+new = "Abenteuertagebuch wird wiederhergestellt ...\\nBitte das Spiel nicht schlie<ss>en!<AUTO=30>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "Kein Zugriff auf die Daten.\\nBitte schalte das System aus und stecke\\ndie DS-Karte erneut ein.<ADD>"
+new = "Kein Zugriff auf die Daten.\\nBitte schlie<ss>e das Spiel und\\nstarte es neu.<ADD>"
+
+[[line]]
+files = ["str_err_<LG>.nat", "str_op_<LG>.bin"]
+old = "Kein Zugriff auf die Speicherdaten.\\nBitte schalte das System aus und stecke\\ndie DS-Karte erneut ein.<ADD>"
+new = "Kein Zugriff auf die Speicherdaten.\\nBitte schlie<ss>e das Spiel und\\nstarte es neu.<ADD>"
+
+[[line]]
+files = ["str_fms_<LG>.bin", "str_rkm_<LG>.nat"]
+old = "Es wird versucht<,> G<:a>ste zu werben. Du kannst deinen Nintendo DS schlie<ss>en<,> wenn du willst."
+new = "Es wird versucht<,> G<:a>ste zu werben. Du kannst das Spiel laufen lassen<,> wenn du willst."
+
+[[line]]
+files = ["str_lav_<LG>.nat"]
+old = "<N_TURN>//Pavo// Ich verzeichne deine Taten im Abenteuer[-]tagebuch. Schalte das System nicht ab\\nund entferne nicht die DS-Karte!<ADD>"
+new = "<N_TURN>//Pavo// Ich verzeichne deine Taten im Abenteuer[-]tagebuch. Schlie<ss>e das Spiel nicht.<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "<LB_A>Dieses Abenteuertagebuch ist besch<:a>digt. Aber evtl. kann dein vorheriges Tagebuch wiederhergestellt werden. Versuchen?<YESNO><YES>Abenteuertagebuch wird wiederhergestellt ...\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen!<ADD><NO>Bist du sicher?<NOYES><YES><JP_B><NO><JP_A><LB_B>Zur<:u>ck zum Titelbildschirm. Bitte l<:o>sche das Abenteuertagebuch und erstelle ein neues."
+new = "<LB_A>Dieses Abenteuertagebuch ist besch<:a>digt. Aber evtl. kann dein vorheriges Tagebuch wiederhergestellt werden. Versuchen?<YESNO><YES>Abenteuertagebuch wird wiederhergestellt ...\\nBitte das Spiel nicht schlie<ss>en!<ADD><NO>Bist du sicher?<NOYES><YES><JP_B><NO><JP_A><LB_B>Zur<:u>ck zum Titelbildschirm. Bitte l<:o>sche das Abenteuertagebuch und erstelle ein neues."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Nintendo Wi-Fi Connection konfigurieren."
+new = "Verbindung konfigurieren."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Sicherung wird erstellt.\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen.<ADD>"
+new = "Sicherung wird erstellt.\\nBitte das Spiel nicht schlie<ss>en!<ADD>"
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Kein Zugriff auf die Daten.\\nBitte schalte das System aus und stecke\\ndie DS-Karte erneut ein."
+new = "Kein Zugriff auf die Daten.\\nBitte schlie<ss>e das Spiel und\\nstarte es neu."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Daten konnten nicht gespeichert werden.\\nBitte schalte das System aus und stecke\\ndie DS-Karte erneut ein."
+new = "Daten konnten nicht gespeichert werden.\\nBitte schlie<ss>e das Spiel und\\nstarte es neu."
+
+[[line]]
+files = ["str_op_<LG>.bin"]
+old = "Tagebuch via Nintendo Wi-Fi Connection hochladen."
+new = "Tagebuch hochladen."
+
+[[line]]
+files = ["str_ren_<LG>.nat"]
+old = "Speichere Abenteuertagebuch.\\nBitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen."
+new = "Speichere Abenteuertagebuch.\\nBitte das Spiel nicht schlie<ss>en!"
+
+[[line]]
+files = ["str_rkm_<LG>.nat"]
+old = "//Thekla// Gut<,> ich werde Eure bisherigen Abenteuer aufzeichnen. Schaltet das System nicht\\naus und entfernt nicht die DS-Karte!<ADD>"
+new = "//Thekla// Gut<,> ich werde Eure bisherigen Abenteuer aufzeichnen.\\nSchlie<ss>t das Spiel nicht!<ADD>"
+
+[[line]]
+files = ["str_tm_<LG>.nat"]
+old = "Speichere Schnellspeicherungs-Tagebuch. Bitte das System nicht ausschalten und\\ndie DS-Karte nicht entfernen!"
+new = "Speichere Schnellspeicherungs-Tagebuch. Bitte das Spiel nicht schlie<ss>en!"

@@ -1634,3 +1634,14 @@ address = 0x0209A688      # function entry
 mode = "arm"
 name = "Dq9RespecSkills"
 registers = ["r1"]
+
+# The game's lines about the console, the Game Card and Nintendo Wi-Fi
+# Connection. Handler: src/hooks/game_text.cpp. 0x020D9548(archive, stream,
+# to, size out, room, name) extracts a member of a GPC2 archive for every
+# loader, the background one in ov33 / ov34 included; its body 0x020D9590
+# takes the name's CRC-32 (sp+36 in its frame) and ends here.
+[[hook]]
+address = 0x020D9600      # add sp, sp, #8 (r0 = done, r5 = size out, r6 = to)
+mode = "arm"
+name = "Dq9GameText"
+registers = ["r0", "r5", "r6", "sp"]
