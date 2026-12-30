@@ -47,7 +47,8 @@
 // last of each skill line: Gigagash, Big Banga...) or a Co-op de Grace, all of
 // that fades out and comes back when the animation is over
 // (ShowcaseActionPlaying). They are not there either until the battle's
-// opening message is gone (OpeningMessage).
+// opening message is gone (OpeningMessage), nor while a beaten legacy boss may
+// level up (LegacyBossLevelling).
 //
 // The panels come from the battle's panel manager, ctrl+14176 (ov000
 // 0x02160F08), ctrl being *(*(*(0x020F33D8) + 0x3718) + 1708) (as ov000
@@ -530,10 +531,33 @@ bool OpeningMessage() {
     return overlay == kCommandOverlay && dq9::PlainMessageUp();
 }
 
+// A beaten legacy boss is back on screen, to take the battle's experience for
+// a level: the battle is over, so the party's stats are in the way. Overlay 23
+// runs the end of a battle (0x021ED9F8), ctrl+3756 being the step: 4 the boss's
+// (0x021EF6F4, a legacy boss's battle only), 5 the experience's sharing, 6 to
+// 10 the results and the level-ups, which are on the commands screen, 11 on the
+// gold, the items and the rest, in the main screen's messages. With the
+// experience given, 5 goes straight to 11: the stats stay hidden to the end.
+// Called at every swap.
+bool LegacyBossLevelling() {
+    constexpr uint32_t kBattleSlot = 3;
+    constexpr int kEndOverlay = 23;
+    constexpr uint32_t kStep = 3756;
+    constexpr uint32_t kBoss = 4, kShare = 5, kGold = 11;
+    static bool levelling = false;
+    const uint32_t ctrl = dq9::LoadedOverlay(kBattleSlot) == kEndOverlay
+        ? BattleCtrl(kStep + 4) : 0;
+    const uint32_t step = ctrl ? bus_read_u32(ctrl + kStep) : 0;
+    if (step == kBoss || step == kShare) levelling = true;
+    else if (step < kGold) levelling = false;
+    return levelling;
+}
+
 std::atomic<bool> g_hide_hud_at_swap{false};
 
 // How much of the battle's panels to show, 0..255: fades out while a
-// ShowcaseAction plays or the opening message is up, and back in after it.
+// ShowcaseAction plays, the opening message is up or a legacy boss levels up,
+// and back in after it.
 // Once per presented frame, on the frontend thread.
 struct Fade {
     using Clock = std::chrono::steady_clock;
@@ -1142,7 +1166,8 @@ void SampleScreenLayout() {
         g_field_map_at_swap.store(field_map, std::memory_order_relaxed);
     }
     const BattleHud hud = battle ? ReadBattleHud() : BattleHud{};
-    g_hide_hud_at_swap.store(battle && (OpeningMessage() ||
+    const bool boss_levelling = LegacyBossLevelling();
+    g_hide_hud_at_swap.store(battle && (boss_levelling || OpeningMessage() ||
                                         (!hud.tall && ShowcaseActionPlaying())),
                              std::memory_order_relaxed);
     std::lock_guard<std::mutex> lock(g_hud_mutex);
