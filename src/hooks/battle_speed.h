@@ -15,4 +15,8 @@ uint32_t BattleSpeedHalves();
 uint32_t BattleSpeedSetting();
 uint32_t BattleSpeedInUse();
 
+// The battle's panel manager (control + 14176) while a command menu takes
+// input, 0 otherwise. CPU thread only.
+uint32_t BattleCommandMenu();
+
 }  // namespace dq9

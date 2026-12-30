@@ -1186,11 +1186,15 @@ void Dq9PowerOffScreenInput(uint32_t keys);
 // on the frontend's thread, which cannot read guest RAM.
 void Dq9CloseGuard(bool box_up);
 
+// Holding A confirms a battle's commands in sequence (battle_hold_confirm.cpp).
+void Dq9BattleHoldConfirm(uint32_t* held);
+
 // Before `strh r0, [r5]` at 0x0201232C (the pad update): r0 = keys held this
 // frame. A fresh click on the top screen while a message box is up adds A for
 // this one frame (the next frame's update drops it again).
 NDS_TITLE_HOOK void Dq9MessageTopClick(uint32_t* held) {
     Dq9PowerOffScreenInput(*held);
+    Dq9BattleHoldConfirm(held);
     g_top_click_free = false;
     NoteTopClick();
     const uint32_t owner = bus_read_u32(kMessageOwner);

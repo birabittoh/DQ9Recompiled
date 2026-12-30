@@ -84,32 +84,32 @@ void Scale(uint32_t address, uint32_t halves, uint32_t limit, uint32_t& carry) {
                                     std::max(value, limit)));
 }
 
-// Whether a command menu is on screen: one of the panel manager's windows is
-// open, or a party member's panel is the tall one, choosing commands (the
-// layout is described in screen_layouts.cpp).
-bool CommandMenuOpen() {
+// The panel manager while a command menu is on screen, otherwise 0: one of its
+// windows is open, or a party member's panel is the tall one, choosing
+// commands (the layout is described in screen_layouts.cpp).
+uint32_t CommandMenuOpen() {
     constexpr uint32_t kControl = 1708u, kPanelManager = 14176u;
     constexpr uint32_t kWindows = 644u, kWindowSize = 224u, kWindowFlags = 197u;
     constexpr uint32_t kPanels = 2392u, kPanelSize = 1096u;
     constexpr uint32_t kPanelMember = 76u, kPanelFlags = 36u;
     constexpr uint8_t kOpen = 1u, kTall = 4u;
     const uint32_t task = dq9::BattleTask();
-    if (!task || task + kControl + 4u > 0x02400000u) return false;
+    if (!task || task + kControl + 4u > 0x02400000u) return 0;
     const uint32_t control = bus_read_u32(task + kControl);
     if (control < 0x02000000u ||
         control + kPanelManager + kPanels + 4u * kPanelSize > 0x02400000u)
-        return false;
+        return 0;
     const uint32_t manager = control + kPanelManager;
     for (uint32_t i = 0; i < 7u; ++i)
         if (bus_read_u8(manager + kWindows + i * kWindowSize + kWindowFlags) & kOpen)
-            return true;
+            return manager;
     for (uint32_t i = 0; i < 4u; ++i) {
         const uint32_t panel = manager + kPanels + i * kPanelSize;
         if (bus_read_u32(panel + kPanelMember) < 4u &&
             (bus_read_u8(panel + kPanelFlags) & kTall))
-            return true;
+            return manager;
     }
-    return false;
+    return 0;
 }
 
 // Whether a message is on screen, other than one asking to choose from a list.
@@ -126,11 +126,7 @@ bool MessageUp() {
 
 // Whether a menu takes input now.
 bool MenuActive() {
-    constexpr uint32_t kBattleSlot = 3;
-    constexpr int kCommandOverlay = 26;
-    if (dq9::BattleSkillPoints()) return true;
-    return dq9::LoadedOverlay(kBattleSlot) == kCommandOverlay &&
-           CommandMenuOpen() && !MessageUp();
+    return dq9::BattleSkillPoints() || dq9::BattleCommandMenu() != 0u;
 }
 
 // ---- The Misc. list -----------------------------------------------------
@@ -198,6 +194,13 @@ void Show(uint32_t menu, bool page, uint32_t cursor) {
 }
 
 }  // namespace
+
+uint32_t dq9::BattleCommandMenu() {
+    constexpr uint32_t kBattleSlot = 3;
+    constexpr int kCommandOverlay = 26;
+    if (LoadedOverlay(kBattleSlot) != kCommandOverlay || MessageUp()) return 0;
+    return CommandMenuOpen();
+}
 
 uint32_t dq9::BattleSpeedSetting() {
     return Valid(nds_title_setting_value(kBattleSpeedId));
