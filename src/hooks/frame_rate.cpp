@@ -165,6 +165,56 @@ NDS_TITLE_HOOK void Dq9BattleSlowMotionElapsed(uint32_t* r0, uint32_t* r4) {
               dq9::kNormalBattleSpeed;
 }
 
+namespace {
+
+// ctx + 0x3C4: the VBlanks the last pass took, at most 3 (0x02010160).
+constexpr uint32_t kPassVblanks = 0x020F33D8u + 0x3C4u;
+// A menu scene's script (0x021D4CE4): the address it goes on from after a
+// yield, and its file in memory.
+constexpr uint32_t kSceneScriptPc = 0xB8u + 0x38u;
+constexpr uint32_t kSceneScriptFile = 0xB8u + 0x44u;
+// menu/medal.stb's wait(n), at 0x8A0 in the file, yields n times; each time it
+// goes on from here, with `i += 1`: {op, a, b} per instruction.
+constexpr uint32_t kMedalWaitResume = 0x950u;
+constexpr uint32_t kMedalWaitCode[] = {2, 1, 1, 1, 1, 1, 3, 1, 1, 7, 0, 0};
+// VBlanks between two of its counts, as at 30 images a second.
+constexpr uint32_t kMedalWaitVblanks = 2u;
+
+uint32_t g_medal_wait_vblanks = 0;  // since its last count
+
+bool InMedalWait(uint32_t scene) {
+    const uint32_t pc = bus_read_u32(scene + kSceneScriptPc);
+    if (pc == 0u ||
+        pc != bus_read_u32(scene + kSceneScriptFile) + kMedalWaitResume)
+        return false;
+    uint32_t at = pc;
+    for (uint32_t word : kMedalWaitCode) {
+        if (bus_read_u32(at) != word) return false;
+        at += 4u;
+    }
+    return true;
+}
+
+}  // namespace
+
+// Cap'n Max Meddlin turns round to the party before his first message and away
+// after the last (clip `fr`, 80 VBlanks), while his script waits for 48 and 40
+// passes of the main loop: at 60 FPS the wait ended halfway through the clip
+// and he snapped to the next one.
+//
+// Before `add r0, r5, #0xB8` at 0x0218498C, where a menu scene (r5) goes on
+// with its script, once per pass. True leaves it waiting for this pass.
+NDS_TITLE_HOOK bool Dq9MedalShopWait(uint32_t* r5) {
+    if (!Draw60() || !InMedalWait(*r5)) {
+        g_medal_wait_vblanks = 0;
+        return false;
+    }
+    g_medal_wait_vblanks += bus_read_u32(kPassVblanks);
+    if (g_medal_wait_vblanks < kMedalWaitVblanks) return true;
+    g_medal_wait_vblanks = 0;
+    return false;
+}
+
 // Before `beq 0x02043E94` at 0x020439DC: r2 != 0 while the 2D message window
 // is up, r10 = the window manager, lr = the caller. True takes the branch past
 // the window's redraw. Never two passes in a row, so the window is at most one

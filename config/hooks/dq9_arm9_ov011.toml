@@ -27,3 +27,15 @@ address = 0x0218743C      # mov r0, r4 (r1 = the text, r6 = its id)
 mode = "arm"
 name = "Dq9MedalShopMessage"
 registers = ["r1", "r6"]
+
+# A menu scene's script step (0x021848A8, once per pass of the main loop) goes
+# on from the script's last yield. At 60 FPS the hook holds Cap'n Max
+# Meddlin's script in the waits for his turning animation, which count passes.
+# Handler: src/hooks/frame_rate.cpp.
+[[hook]]
+address = 0x0218498C      # add r0, r5, #0xB8 ; bl 0x021D4CCC (r5 = scene)
+mode = "arm"
+name = "Dq9MedalShopWait"
+registers = ["r5"]
+on_true = "jump"
+jump_address = 0x0218497C # pop {r3, r4, r5, pc}
