@@ -17,6 +17,7 @@
 // * Either way it says how much play would be lost: the emulated time since
 //   the last save (any of them: the church's, a quick save, an autosave), or
 //   since the game was started from the title.
+// * On the church's "turn the power OFF" screen: nothing is asked, it closes.
 //
 // The autosave makes a quick save after a battle, when the story or a quest
 // moves on and on entering another area (see Autosave), while the game plays
@@ -385,6 +386,7 @@ std::string Fill(std::string out, const std::string& value) {
 struct Sample {
     std::atomic<bool> running{false};
     std::atomic<bool> idle{false};
+    std::atomic<bool> power_off{false};  // the church's "turn the power OFF"
 };
 
 Sample& sample() {
@@ -428,6 +430,7 @@ bool OverworldIdle() {
 bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
     const Sample& s = sample();
     if (!s.running.load(std::memory_order_acquire)) return false;
+    if (s.power_off.load(std::memory_order_acquire)) return false;
 
     const uint32_t language = dq9::TextLanguage();
     const std::string unsaved =
@@ -585,7 +588,8 @@ const bool kRegistered = (nds_close_prompt_set(&Dq9ClosePrompt),
 
 }  // namespace
 
-void Dq9FieldCallsDrop();  // language.cpp
+void Dq9FieldCallsDrop();    // language.cpp
+bool Dq9PowerOffScreenUp();  // quit_to_title.cpp
 
 // Every frame's guest state (the pad update's hook, mouse_menus.cpp, with
 // whether a message box is up), for the prompter above and the autosave.
@@ -600,6 +604,7 @@ void Dq9CloseGuard(bool box_up) {
     const uint64_t unsaved = now - g_saved_at;
     g_unsaved.store(unsaved, std::memory_order_release);
     sample().running.store(running, std::memory_order_release);
+    sample().power_off.store(Dq9PowerOffScreenUp(), std::memory_order_release);
     const bool idle = OverworldIdle();
     const bool was_idle = sample().idle.exchange(idle, std::memory_order_acq_rel);
     // A battle started behind the prompt: its save is no longer offered.

@@ -50,6 +50,12 @@ NDS_TITLE_HOOK void Dq9PowerOffScreen(uint32_t* scene) {
     g_up = true;
 }
 
+// Whether the screen is up, for the close prompt (close_guard.cpp); on the
+// CPU thread, as the hooks here.
+bool Dq9PowerOffScreenUp() {
+    return g_up && Clock::now() - g_seen <= std::chrono::milliseconds(200);
+}
+
 // From the pad update, every frame: keys = the keys held this frame.
 void Dq9PowerOffScreenInput(uint32_t keys) {
     static uint32_t previous_keys = 0;
