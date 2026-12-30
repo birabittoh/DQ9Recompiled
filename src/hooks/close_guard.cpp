@@ -649,8 +649,6 @@ constexpr uint32_t kCardPresent = 0x020F0DC8u;
 // to the card itself: whenever no other job holds the card, and always during
 // a step of the quick save. The game's callers either wait for the transfer
 // or poll it done and release the lock, which a finished one satisfies.
-// Resuming a quick save copies the whole save to its second bank first
-// (0x020AB7B8), seconds of emulated card writes.
 bool NativeBackupAccess(uint32_t offset, uint32_t size, const uint8_t** save) {
     if (g_run != SaveRun::StepQueued && bus_read_u8(kBackupIdle) == 0u) return false;
     if (bus_read_u32(kBackupImage) != 0u || bus_read_u8(kCardPresent) == 0u) return false;

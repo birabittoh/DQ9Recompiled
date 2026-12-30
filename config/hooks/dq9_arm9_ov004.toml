@@ -113,41 +113,31 @@ mode = "arm"
 name = "Dq9SaveRowLayout"
 registers = ["r1", "r5", "r7", "sp"]
 
-# The quick save prompt (opening.stb label 201, at boot while there is a
-# quick save: message 1100 and grid 1100). Handler 48 (0x0216E638) makes its
-# rows in panel 1000 with 0x0216AFB0: cell 1200 "Load quick save data." (text
-# 35) and cell 1201 "Cancel" (text 53), which the script then gives actions
-# 13 (load) and 51 (0x0216E8B4: back to the logos, as B on the grid), and
-# opens the panel with 0x0216B7BC (x 12, y 11, 20 x 4 tiles). Cell 1201
-# becomes "Quit game" (Dq9OptionsRowText), and an Options row goes between
-# them, running handler 10 (the options pages, which go back to label 201).
-#
-# At the handler's entry the hook first calls 0x0216AFB0 for the Options
-# row's cell (1202, group 2, layer 1000) and, when a newer release is out,
-# the update row's (1203) through the `bx r12` veneer, with lr = 0x0216E638,
-# then lets the handler run.
+# The quick save. Resuming one keeps it: only a church save, which writes both
+# banks of the backup, replaces it. Handler 19 (0x0216DAD0) picks the title's
+# mode from the state of the two banks (0x020AB9D0: r5 the first's, r0 the
+# second's): 4, a quick save in the second, gave mode 0, the quick save prompt
+# (opening.stb label 201), whose way in cleared the quick save (handlers 46 and
+# 43). The hook makes it mode 1, the main menu with a save to continue, and
+# marks it in 0x02171034+0.
 [[hook]]
-address = 0x0216E638      # push (handler 48, r0 = scene)
+address = 0x0216DB20      # cmp r0, #4
 mode = "arm"
-name = "Dq9PromptOptionsCell"
-registers = ["r0", "r1", "r2", "r3", "r12", "sp", "lr"]
-on_true = "jump"
-jump_address = 0x0216FA40 # bx r12
+name = "Dq9QuickSaveMenu"
+registers = ["r0", "r5"]
 
-# 0x0216B7BC opening panel 1000 for the prompt (0x021F7EB8(panel, scene,
-# vram, 12, [sp] 11, [sp+4] 20, [sp+8] 4, ...)), after handler 48 laid its
-# rows out: three or four rows, the grid's order, a panel two tiles taller
-# upwards per added row.
+# The Continue row, handler 8 (0x0216D504): 0x020AAF94(ctx, 0, bank, 0) loads
+# the save, then 0x0200FBA4(mgr, mode) sets the main loop's mode, 0. With the
+# quick save: bank 1 and mode 5, as handler 46 did. The menu's summary read
+# from the same bank (0x020AB5E4, dq9_arm9.toml).
 [[hook]]
-address = 0x0216BA50      # bl 0x021F7EB8 (panel 1000, menu +2 == 1)
+address = 0x0216D520      # bl 0x020AAF94 (r2 = the bank)
 mode = "arm"
-name = "Dq9PromptLayout"
-registers = ["r1", "sp"]
+name = "Dq9QuickSaveBank"
+registers = ["r2"]
 
-# Handler 51 on the Quit game row (not B): close the game; true returns 0.
 [[hook]]
-address = 0x0216E8B4      # push (handler 51, r0 = scene)
+address = 0x0216D57C      # bl 0x0200FBA4 (r1 = the mode)
 mode = "arm"
-name = "Dq9PromptQuit"
-registers = ["r0"]
-on_true = "return"
+name = "Dq9QuickSaveMode"
+registers = ["r1"]

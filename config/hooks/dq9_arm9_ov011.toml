@@ -3,10 +3,8 @@
 # 0x021F8120; when that is the summary (211), as before the delete prompt,
 # whose message window covers the bottom of the screen, the hook also closes
 # panel 212, the version line's window in the bottom-left corner, which
-# would overlap it. The quick save prompt's panel (1000), closed when its
-# save is loaded, takes the version line with it too. It calls 0x021F8120
-# through the `bx r12` of 0x021845F8 with lr = the hooked return site, which
-# runs the hook again.
+# would overlap it. It calls 0x021F8120 through the `bx r12` of 0x021845F8
+# with lr = the hooked return site, which runs the hook again.
 version = 1
 
 [program]
@@ -18,18 +16,5 @@ address = 0x02185544      # mov r0, #1 (after bl 0x021F8120; r4 = the panel)
 mode = "arm"
 name = "Dq9VersionLineClose"
 registers = ["r0", "r4", "r12", "lr"]
-on_true = "jump"
-jump_address = 0x021845FC # bx r12
-
-# The quick save prompt's message (text 1100 of opening.stb label 201). The
-# script command 0x021873C4 starts a message (r6 = the text id); at its
-# return the hook shows the version line for that one, in the top-left
-# corner, as the prompt's rows only come when the message is all out. Its
-# calls go through the same `bx r12`, with lr = this instruction.
-[[hook]]
-address = 0x0218745C      # pop {r4, r5, r6, pc}
-mode = "arm"
-name = "Dq9PromptMessage"
-registers = ["r0", "r1", "r2", "r3", "r6", "r12", "sp", "lr"]
 on_true = "jump"
 jump_address = 0x021845FC # bx r12

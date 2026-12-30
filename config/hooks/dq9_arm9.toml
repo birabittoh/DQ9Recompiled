@@ -904,8 +904,8 @@ on_false = "continue"
 # r3 = 1 asynchronous) and write 0x02075ADC (r0 = offset, r1 = source,
 # r2 = size, r3 = 1): done at once on the save memory, r0 = 1, when no other
 # job holds the card. The caller's next poll finds no job running, so a save,
-# or the copy to the second bank a resume makes, takes a few frames instead
-# of seconds of emulated card transfers. Handlers: src/hooks/close_guard.cpp.
+# takes a few frames instead of seconds of emulated card transfers.
+# Handlers: src/hooks/close_guard.cpp.
 [[hook]]
 address = 0x02075920      # function entry
 mode = "arm"
@@ -969,6 +969,20 @@ registers = ["r0"]
 address = 0x020AB494      # bl 0x020A95B4 (r0 = the save section)
 mode = "arm"
 name = "Dq9LoadMatchGender"
+registers = ["r0"]
+
+# The title menu's summary of the save, 0x020AB5E4: with a quick save it reads
+# the second bank, where that is. Handler: src/hooks/options_row.cpp.
+[[hook]]
+address = 0x020AB5FC      # bl 0x020AAF94 (r2 = the bank)
+mode = "arm"
+name = "Dq9QuickSaveBank"
+registers = ["r2"]
+
+[[hook]]
+address = 0x020AB76C      # bl 0x020AC874 (r0 = the bank)
+mode = "arm"
+name = "Dq9QuickSaveBank"
 registers = ["r0"]
 
 # Gathering spots after a Continue. The spots live in the save (100 words at

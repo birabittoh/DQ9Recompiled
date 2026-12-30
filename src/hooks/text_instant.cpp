@@ -6,7 +6,6 @@
 // Off, the text prints as on the DS. A right click advances the text as B
 // does either way. See "Instant text" in config/hooks/dq9_arm9.toml for the
 // guest code behind the site.
-#include "dq9_scene.h"
 #include "title_hooks.h"
 #include "title_settings.h"
 
@@ -39,20 +38,13 @@ namespace {
 // The right button as of the last frame a text hook saw it, so a click is
 // one advance and holding it while a box prints does not skip the next one.
 bool g_right_was_down = false;
-
-// The title's message being shown prints whole, whatever the setting.
-bool g_at_once = false;
 }  // namespace
-
-void Dq9TextAtOnce(bool on) { g_at_once = on; }
 
 // Before `add r2, r3, r4, lsl #4` at 0x02065D14: r4 is the number of
 // characters to print this frame.
 NDS_TITLE_HOOK void Dq9TextInstant(uint32_t* chars) {
     const bool right = nds_title_right_mouse_held();
     g_right_was_down = right;
-    if (g_at_once && !dq9::TitleScreen()) g_at_once = false;
-    if (g_at_once) *chars = 0x1000u;
     if (nds_title_setting_value(kSkipTextId) != 0 &&
         ((bus_read_u16(kKeys) & kKeyB) != 0u || right))
         *chars = 0x1000u;
