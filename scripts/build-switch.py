@@ -17,6 +17,8 @@ import os
 import subprocess
 import sys
 
+from build import ASSET_FORMAT, UPDATE_REPO  # beside this script
+
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNNER_DIR = os.path.join(REPO_ROOT, "ext", "ndsrecomp", "runner")
 BANK_DIR = os.path.join(REPO_ROOT, "generated", "recomp")
@@ -134,6 +136,8 @@ def main():
          f"-DNDS_ONLINE={'ON' if args.online else 'OFF'}",
          f"-DNDS_RECOMP_NET_ROOT={os.path.abspath(args.recomp_net)}",
          "-DNDS_COMPANION=ON",
+         f"-DNDS_UPDATE_REPO={UPDATE_REPO}",
+         f"-DNDS_UPDATE_ASSET_FORMAT={ASSET_FORMAT}",
          f"-DNDSRECOMP_COMPILE_JOBS={args.jobs}"], env)
     run(["cmake", "--build", build, "--parallel", str(args.jobs),
          "--target", "nds_runner"], env)

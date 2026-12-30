@@ -66,7 +66,7 @@ RECIPE_OPTIONS = [
 
 # The self-updater checks UPDATE_REPO's latest GitHub release for an asset
 # named ASSET_FORMAT ({tag} the release tag, {platform} platform_id()) plus
-# .zip (Windows), .tar.gz (Linux), .dmg (macOS) or .apk (Android); the
+# .zip (Windows), .tar.gz (Linux), .dmg (macOS), .apk (Android) or .nro (Switch); the
 # release workflow uploads them under these names.
 UPDATE_REPO = "birabittoh/DQ9Recompiled"
 ASSET_FORMAT = PROJECT_NAME + "-{tag}-{platform}"
