@@ -282,13 +282,29 @@ inline bool RecordsPage() {
 // The Attributes page (camp menu > Attributes) loads overlay 4 in slot 0,
 // the title's overlay, with BG1CNT 0x1D00 (BG2 0x1E09/0x1E0A, BG3 0x1F0B);
 // the title screen has 0x0004 / 0x0104 / 0x0105 there.
+//
+// Cap'n Max Meddlin's mini medal shop (menu/medal.stb) has overlay 4 and
+// BG1CNT 0x1D00 too, but it is a menu over the field, as the camp menu, not
+// a page. Its script sets BG2 to screen base 30, character base 0 (0x1E01
+// once the priorities are set, in a later step), where the Attributes page
+// has character base 2. The DQVC (menu/auction.stb) has the shop's BG1 and
+// BG2 but a BG3 of another size (bits 14-15), and stays a page.
+inline bool MedalShopBgs() {
+    constexpr uint32_t kBg2cntA = 0x0400000C;
+    constexpr uint32_t kBg3cntA = 0x0400000E;
+    constexpr uint16_t kNoPriority = 0xFFFC;
+    constexpr uint16_t kSize = 0xC000;
+    return (bus_read_u16(kBg2cntA) & kNoPriority) == 0x1E00 &&
+           (bus_read_u16(kBg3cntA) & kSize) == 0;
+}
+
 inline bool AttributesPage() {
     constexpr uint32_t kFieldSlot = 0;
     constexpr int kAttributesOverlay = 4;
     constexpr uint32_t kBg1cntA = 0x0400000A;
     constexpr uint16_t kAttributesBg1 = 0x1D00;
     return bus_read_u16(kBg1cntA) == kAttributesBg1 &&
-           LoadedOverlay(kFieldSlot) == kAttributesOverlay;
+           LoadedOverlay(kFieldSlot) == kAttributesOverlay && !MedalShopBgs();
 }
 
 inline bool CharacterPage() {
