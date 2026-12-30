@@ -723,13 +723,16 @@ def main():
 
     if args.nx:
         write_hook_text()
-        run([ensure_venv(), NX_SCRIPT, "--jobs", str(args.jobs)])
-        return
-
-    write_ja_plan_inc()
+    else:
+        write_ja_plan_inc()
     patched = args.online and not args.recomp_net
     with recomp_net_patches() if patched else contextlib.nullcontext():
-        build_runner(args, compilers)
+        if args.nx:
+            run([ensure_venv(), NX_SCRIPT, "--jobs", str(args.jobs),
+                 "--online" if args.online else "--no-online",
+                 "--recomp-net", args.recomp_net or RECOMP_NET_DIR])
+        else:
+            build_runner(args, compilers)
 
 
 if __name__ == "__main__":

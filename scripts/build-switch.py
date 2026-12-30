@@ -21,6 +21,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNNER_DIR = os.path.join(REPO_ROOT, "ext", "ndsrecomp", "runner")
 BANK_DIR = os.path.join(REPO_ROOT, "generated", "recomp")
 HOOKS_DIR = os.path.join(REPO_ROOT, "src", "hooks")
+RECOMP_NET_DIR = os.path.join(REPO_ROOT, "ext", "recomp-net")
 ROM_SHA1 = "ff761d349709f329c8ac4bd0023fdce21861e8a1"
 # The game's busiest functions side by side, if a profile was taken for it:
 # ndsrecomp/tools/switch_hot_order.py. Local, not in the repository.
@@ -93,6 +94,10 @@ def main():
                         help="prefix with SDL3 and Mesa NVK built for the Switch")
     parser.add_argument("--jobs", "-j", type=int,
                         default=min(os.cpu_count() or 1, 6))
+    parser.add_argument("--online", action=argparse.BooleanOptionalAction,
+                        default=True, help="build Netplay (online lobbies)")
+    parser.add_argument("--recomp-net", default=RECOMP_NET_DIR,
+                        help="the recomp-net checkout Netplay uses")
     parser.add_argument("--check", action="store_true",
                         help="only check that the toolchain is there")
     args = parser.parse_args()
@@ -126,7 +131,9 @@ def main():
          "-DNDS_INTERPRETER=OFF", "-DNDS_RETAIL_BIOS_BANKS=OFF",
          "-DNDS_REGIONS=ON", "-DNDS_LEAN_DIAGNOSTICS=ON",
          f"-DNDS_SWITCH_HOT_ORDER={HOT_ORDER if os.path.exists(HOT_ORDER) else ''}",
-         "-DNDS_ONLINE=OFF", "-DNDS_COMPANION=ON",
+         f"-DNDS_ONLINE={'ON' if args.online else 'OFF'}",
+         f"-DNDS_RECOMP_NET_ROOT={os.path.abspath(args.recomp_net)}",
+         "-DNDS_COMPANION=ON",
          f"-DNDSRECOMP_COMPILE_JOBS={args.jobs}"], env)
     run(["cmake", "--build", build, "--parallel", str(args.jobs),
          "--target", "nds_runner"], env)

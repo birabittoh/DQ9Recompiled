@@ -83,7 +83,7 @@ For a console that runs homebrew:
 
 The first launch unpacks the ROM, after which `dq9.nds` can be deleted.
 Settings and saves live in the same folder, and so does the log, `switch.log`.
-There is no online play or self-updater there yet.
+There is no self-updater there yet.
 
 ### Multiplayer
 
