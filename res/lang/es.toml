@@ -300,3 +300,6 @@ music = "M<'u>sica"
 jingles = "Sinton<'i>as"
 field_effects = "SFX campo"
 battle_effects = "SFX combate"
+
+[medal_shop]
+how_many = "<^?>Qu<'e> cantidad?"

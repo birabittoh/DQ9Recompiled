@@ -300,3 +300,6 @@ music = "Musik"
 jingles = "Jingles"
 field_effects = "Feld-SFX"
 battle_effects = "Kampf-SFX"
+
+[medal_shop]
+how_many = "Wie viele?"

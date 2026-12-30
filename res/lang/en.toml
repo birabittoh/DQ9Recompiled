@@ -342,3 +342,7 @@ music = "Music"
 jingles = "Jingles"
 field_effects = "Field SFX"
 battle_effects = "Battle SFX"
+
+# The mini medal shop's amount window (src/hooks/medal_shop.cpp).
+[medal_shop]
+how_many = "How many?"

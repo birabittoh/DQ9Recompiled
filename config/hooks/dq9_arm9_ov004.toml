@@ -141,3 +141,47 @@ address = 0x0216D57C      # bl 0x0200FBA4 (r1 = the mode)
 mode = "arm"
 name = "Dq9QuickSaveMode"
 registers = ["r1"]
+
+# An amount per item in Cap'n Max Meddlin's mini medal swaps
+# (menu/medal.stb). Handler: src/hooks/medal_shop.cpp, which describes the
+# shop's handlers; the message text is in dq9_arm9_ov011.toml.
+[[hook]]
+address = 0x021680E4      # mov r2, r0 (handler 16: r0 = medals held)
+mode = "arm"
+name = "Dq9MedalShopList"
+registers = ["r0"]
+
+# Handler 33, an item chosen, is replaced: the hook shows the amount window and
+# calls guest functions through the same `bx r12` as the options pages.
+[[hook]]
+address = 0x02168670      # push {r3, lr} (handler 33, r0 = scene)
+mode = "arm"
+name = "Dq9MedalShopChosen"
+registers = ["r0", "r1", "r2", "r3", "r12", "sp", "lr"]
+on_true = "jump"
+jump_address = 0x0216FA40 # bx r12
+on_false = "return"
+
+[[hook]]
+address = 0x02167C38      # bl 0x020465D0 (r1 = 3: <val_4>, r2 = its value, r5 = the swap)
+mode = "arm"
+name = "Dq9MedalShopAmount"
+registers = ["r2", "r5"]
+
+[[hook]]
+address = 0x02167CEC      # bl 0x020465D0 (r1 = 2: <val_3>, r2 = the price, r5 = the swap)
+mode = "arm"
+name = "Dq9MedalShopPrice"
+registers = ["r2", "r5"]
+
+[[hook]]
+address = 0x02168458      # bl 0x02167A0C (handler 24: r1 = medals to take)
+mode = "arm"
+name = "Dq9MedalShopPay"
+registers = ["r1"]
+
+[[hook]]
+address = 0x02167ACC      # bl 0x0207D310 (r1 = the item, r2 = how many)
+mode = "arm"
+name = "Dq9MedalShopGive"
+registers = ["r2"]

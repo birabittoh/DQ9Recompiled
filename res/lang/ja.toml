@@ -298,3 +298,6 @@ music = "おんがく"
 jingles = "ジングル"
 field_effects = "移動音"
 battle_effects = "戦闘音"
+
+[medal_shop]
+how_many = "いくつ？"

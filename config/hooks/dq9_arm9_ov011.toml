@@ -18,3 +18,12 @@ name = "Dq9VersionLineClose"
 registers = ["r0", "r4", "r12", "lr"]
 on_true = "jump"
 jump_address = 0x021845FC # bx r12
+
+# The mini medal swaps' messages, for more than one of an item. The script
+# command 0x021873C4 shows message r6 of a text table through
+# 0x0204501C(manager, text, 0, 0xE3). Handler: src/hooks/medal_shop.cpp.
+[[hook]]
+address = 0x0218743C      # mov r0, r4 (r1 = the text, r6 = its id)
+mode = "arm"
+name = "Dq9MedalShopMessage"
+registers = ["r1", "r6"]
