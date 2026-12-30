@@ -1,0 +1,17 @@
+# The cutscenes' scripts (event/*.gp2). 0x02153994, once per pass of the main
+# loop, goes on with the script from its last yield (0x021D4CCC), then steps the
+# characters and the camera (0x0215A9B4). At 60 FPS the hook holds the script in
+# its waits, which count passes. Handler: src/hooks/frame_rate.cpp.
+version = 1
+
+[program]
+bank = "dq9_arm9_ov001"
+sha1 = "4a1b3ae4b6db92fbdb21488195a83f84d1969c4f"
+
+[[hook]]
+address = 0x0215399C      # bl 0x021D4CCC (r0 = the interpreter)
+mode = "arm"
+name = "Dq9EventWait"
+registers = ["r0"]
+on_true = "jump"
+jump_address = 0x021539A0 # past it

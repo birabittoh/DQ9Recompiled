@@ -525,9 +525,9 @@ on_true = "jump"
 jump_address = 0x02043E94
 on_false = "continue"
 
-# Part 3: while a choice list is up the block must run on every pass (it places
-# the hand cursor sprite), so on every other such pass only the tile upload is
-# skipped (18 requests through 0x020DC0F0, the costly part):
+# Part 3: while a choice list or a "!" or "?" balloon is up the block must run
+# on every pass (it places their sprites), so on every other such pass only the
+# tile upload is skipped (18 requests through 0x020DC0F0, the costly part):
 #   0x02043C24  ldr  r3, [r10, #0x34]   ; the tile buffer's descriptor
 #   0x02043C28  cmp  r3, #0
 #   0x02043C2C  beq  0x02043C98         ; past the upload loop

@@ -57,14 +57,16 @@
 // whole window on every pass, which at 60 FPS still cost about 2 ms a frame
 // on that host. Dq9TextWindowHalfRate skips that redraw on every other pass
 // of the main loop, so the window is redrawn 30 times a second as in the
-// original while 3D stays at 60 (except while a choice list is shown, and
-// in a new game's opening).
+// original while 3D stays at 60 (except while a choice list or a "!"
+// or "?" balloon is shown, and in a new game's opening).
 //
 // The hooks that only do the guest's work natively (heap lookup, kerning,
 // 4bpp blit, GXFIFO send, geometry command buffer, box-test wait) run in
 // every mode: Off in a town needed 20 ms a frame on a Snapdragon 7s Gen 3
 // without them. The pacing, the ARM9's clock and the half-rate text window stay
 // Accurate-only.
+#include <cstddef>
+
 #include "gpu3d.h"
 #include "io.h"
 #include "title_hooks.h"
@@ -110,9 +112,12 @@ constexpr uint32_t kMainLoopTextDraw = 0x0218C914u;
 constexpr uint32_t kWindowState = 0x9A0u;
 constexpr uint32_t kChoiceState = 6u;
 constexpr uint32_t kChoiceShown = 0x19BAu;
+// Set while the "!" or "?" of a line (its <EXC> and <QES> tags) is over the
+// head of who says it. 0x0206760C, also called from the redraw, draws it.
+constexpr uint32_t kBalloonShown = 0x19B7u;
 
 // The last main-loop pass skipped the 2D window's redraw (or, with a choice
-// list up, its tile upload).
+// list or a balloon up, its tile upload).
 bool g_text_window_skipped = false;
 // This call of 0x020439C0 runs the block but skips the tile upload.
 bool g_skip_tile_upload = false;
@@ -177,22 +182,52 @@ constexpr uint32_t kSceneScriptFile = 0xB8u + 0x44u;
 // goes on from here, with `i += 1`: {op, a, b} per instruction.
 constexpr uint32_t kMedalWaitResume = 0x950u;
 constexpr uint32_t kMedalWaitCode[] = {2, 1, 1, 1, 1, 1, 3, 1, 1, 7, 0, 0};
-// VBlanks between two of its counts, as at 30 images a second.
-constexpr uint32_t kMedalWaitVblanks = 2u;
+// The event scripts' interpreter (ov1's, at 0x02165828): the address it goes on
+// from and its script's code, which starts with wait(n), the same in every
+// event. It yields n times and each time goes on from its `jump to the top`.
+constexpr uint32_t kEventScriptPc = 0x38u, kEventScriptCode = 0x48u;
+constexpr uint32_t kEventWaitResume = 0xC8u;
+constexpr uint32_t kEventWaitCount = 0x74u;  // `i += 1`, the yield, the jump
+constexpr uint32_t kEventWaitCode[] = {2,  0, 1, 1, 0, 1, 3,  1, 1, 7,  0, 0,
+                                       5,  0, 0, 4, 0, 0, 23, 0, 0, 16, 56, 0};
 
-uint32_t g_medal_wait_vblanks = 0;  // since its last count
+// VBlanks between two counts of a script's wait, as at 30 images a second.
+constexpr uint32_t kWaitVblanks = 2u;
+
+uint32_t g_medal_wait_vblanks = 0;  // since the wait's last count
+uint32_t g_event_wait_vblanks = 0;
+
+// Whether a script in a wait (`waiting`) is left there for this pass.
+bool HoldWait(bool waiting, uint32_t* vblanks) {
+    if (waiting) {
+        *vblanks += bus_read_u32(kPassVblanks);
+        if (*vblanks < kWaitVblanks) return true;
+    }
+    *vblanks = 0;
+    return false;
+}
+
+template <size_t N>
+bool CodeAt(uint32_t address, const uint32_t (&code)[N]) {
+    for (uint32_t word : code) {
+        if (bus_read_u32(address) != word) return false;
+        address += 4u;
+    }
+    return true;
+}
+
+bool InEventWait(uint32_t script) {
+    const uint32_t pc = bus_read_u32(script + kEventScriptPc);
+    const uint32_t code = bus_read_u32(script + kEventScriptCode);
+    return pc != 0u && pc == code + kEventWaitResume &&
+           CodeAt(code + kEventWaitCount, kEventWaitCode);
+}
 
 bool InMedalWait(uint32_t scene) {
     const uint32_t pc = bus_read_u32(scene + kSceneScriptPc);
-    if (pc == 0u ||
-        pc != bus_read_u32(scene + kSceneScriptFile) + kMedalWaitResume)
-        return false;
-    uint32_t at = pc;
-    for (uint32_t word : kMedalWaitCode) {
-        if (bus_read_u32(at) != word) return false;
-        at += 4u;
-    }
-    return true;
+    return pc != 0u &&
+           pc == bus_read_u32(scene + kSceneScriptFile) + kMedalWaitResume &&
+           CodeAt(pc, kMedalWaitCode);
 }
 
 }  // namespace
@@ -205,14 +240,18 @@ bool InMedalWait(uint32_t scene) {
 // Before `add r0, r5, #0xB8` at 0x0218498C, where a menu scene (r5) goes on
 // with its script, once per pass. True leaves it waiting for this pass.
 NDS_TITLE_HOOK bool Dq9MedalShopWait(uint32_t* r5) {
-    if (!Draw60() || !InMedalWait(*r5)) {
-        g_medal_wait_vblanks = 0;
-        return false;
-    }
-    g_medal_wait_vblanks += bus_read_u32(kPassVblanks);
-    if (g_medal_wait_vblanks < kMedalWaitVblanks) return true;
-    g_medal_wait_vblanks = 0;
-    return false;
+    return HoldWait(Draw60() && InMedalWait(*r5), &g_medal_wait_vblanks);
+}
+
+// The cutscenes' scripts wait the same way for what they start: turns, moves
+// and the camera take 2 VBlanks per frame they are given, wait(n) n passes, so
+// at 60 FPS a script went on halfway through them.
+//
+// Before `bl 0x021D4CCC` at 0x0215399C, where an event goes on with its script
+// (r0 = the interpreter), once per pass. True skips that, but not the step of
+// the characters and the camera after it.
+NDS_TITLE_HOOK bool Dq9EventWait(uint32_t* r0) {
+    return HoldWait(Draw60() && InEventWait(*r0), &g_event_wait_vblanks);
 }
 
 // Before `beq 0x02043E94` at 0x020439DC: r2 != 0 while the 2D message window
@@ -221,9 +260,10 @@ NDS_TITLE_HOOK bool Dq9MedalShopWait(uint32_t* r5) {
 // pass (16 ms) late. While a choice list is shown the block runs on every
 // pass, since it places the hand cursor (a sprite) and skipping it made the
 // cursor vanish on every other frame; on those passes only the tile upload is
-// skipped (Dq9TextWindowSkipUpload). A new game's opening also runs it on
-// every pass: its 2D prologue shows its lines through this window, and with
-// the block skipped every other pass most of them never appeared.
+// skipped (Dq9TextWindowSkipUpload). The same goes for the "!" and "?"
+// balloons, which flashed. A new game's opening also runs it on every
+// pass: its 2D prologue shows its lines through this window, and with the
+// block skipped every other pass most of them never appeared.
 NDS_TITLE_HOOK bool Dq9TextWindowHalfRate(uint32_t* r2, uint32_t* r10,
                                           uint32_t* lr) {
     g_skip_tile_upload = false;
@@ -236,7 +276,7 @@ NDS_TITLE_HOOK bool Dq9TextWindowHalfRate(uint32_t* r2, uint32_t* r10,
     g_text_window_skipped = true;
     const bool choice = bus_read_u32(*r10 + kWindowState) == kChoiceState &&
                         bus_read_u8(*r10 + kChoiceShown) != 0u;
-    if (choice) {
+    if (choice || bus_read_u8(*r10 + kBalloonShown) != 0u) {
         g_skip_tile_upload = true;
         return false;
     }
