@@ -39,6 +39,10 @@
 //   and its boss's), then cleared: the 28-byte record of its treasure map, in
 //   the save's layout (rank at +23, seed at +26), which the grotto's info keeps
 //   at ctx + 25680. The app makes the floors from it and shows the party there.
+//   After it, for the app's chests and their timer (GrottoBlob): the floor's
+//   chests, only with the Chest contents setting on, and the moment the clock
+//   they are drawn by was at 0. That clock (0x020105B8) is the whole seconds of
+//   the OS ticks now less those of the stamp at ctx + 1000.
 // * Relayed document "monsters", once: the monsters a mod adds to the Defeated
 //   Monster List with their data (monster_report.h). The pack is the same for
 //   every player and only knows the original game's; what a game adds, the app
@@ -65,12 +69,14 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <mutex>
 #include <string>
 #include <vector>
 
+#include "chest_labels.h"
 #include "close_prompt.h"
 #include "companion.h"
 #include "dq9_scene.h"
@@ -431,15 +437,165 @@ void TickBattle(Clock::time_point now) {
     }
 }
 
+// ---- Grotto ----------------------------------------------------------------
+
+// OS_GetTick (0x020C8D6C) is this count of a 16-bit timer's overflows and the
+// timer, at 33513984 / 64 a second. The count alone moves every 0.125 s, and
+// reading the timer's register from this thread would move it on.
+constexpr uint32_t kTickCount = 0x02111640u;
+constexpr uint32_t kClockStamp = kCtx + 1000u;  // u64, in ticks
+constexpr uint64_t kTicksPerSecond64 = 33513984u;  // times 64
+constexpr uint32_t kKeyInput = 0x04000130u;  // low while held
+constexpr uint16_t kKeyB = 2u;
+
+int64_t UnixMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::system_clock::now().time_since_epoch())
+        .count();
+}
+
+// The Unix time in ms at which the chests' clock was at 0, or 0 while unknown.
+// It stays the same as long as the game runs at its speed, so it is only given
+// anew once it has moved by kClockSlack (the stamp set again, a pause, fast
+// forward), at most once a second.
+class GrottoClock {
+public:
+    // Once per host frame: the count's steps give the time to a frame.
+    void Tick(Clock::time_point now) {
+        const uint32_t count = bus_read_u32(kTickCount);
+        const bool stepped = count == count_ + 1u;
+        count_ = count;
+        if (!stepped) return;
+        const uint64_t stamp = bus_read_u32(kClockStamp) |
+                               uint64_t{bus_read_u32(kClockStamp + 4u)} << 32;
+        const uint64_t ticks = uint64_t{count} << 16;
+        if (!stamp || stamp > ticks) {
+            last_ = 0;
+            return;
+        }
+        // The game takes whole seconds of each before it subtracts them.
+        const uint64_t from = (stamp << 6) / kTicksPerSecond64;
+        const int64_t zero = UnixMs() - static_cast<int64_t>(
+                                            (ticks << 6) * 1000u / kTicksPerSecond64 -
+                                            from * 1000u);
+        // Two steps that agree: the stamp was not being written.
+        const bool agreed = last_ && std::llabs(zero - last_) < kClockSlack;
+        last_ = zero;
+        if (!agreed || (zero_ && (std::llabs(zero - zero_) <= kClockSlack ||
+                                  now - given_ < std::chrono::seconds(1))))
+            return;
+        zero_ = zero;
+        given_ = now;
+    }
+    int64_t zero() const { return zero_; }
+
+private:
+    static constexpr int64_t kClockSlack = 250;
+    uint32_t count_ = 0;
+    int64_t last_ = 0, zero_ = 0;
+    Clock::time_point given_{};
+};
+
+GrottoClock& grotto_clock() {
+    static GrottoClock clock;
+    return clock;
+}
+
+bool SameChests(const std::vector<Dq9GrottoChest>& a, const std::vector<Dq9GrottoChest>& b) {
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(),
+                      [](const Dq9GrottoChest& x, const Dq9GrottoChest& y) {
+                          return x.closed == y.closed && x.holds == y.holds && x.value == y.value;
+                      });
+}
+
+// A line in the log each time the closed chests hold something else: what the
+// clock said, and how long after the last press of B, which closes a menu.
+// Once per host frame.
+void LogChests() {
+    static std::vector<Dq9GrottoChest> last, told;
+    static int64_t since = 0, pressed = 0;
+    static uint16_t keys = 0xFFFFu;
+    static uint16_t told_map = 0;
+    const int64_t wall = UnixMs();
+    const uint16_t held = bus_read_u16(kKeyInput);
+    if (!(held & kKeyB) && (keys & kKeyB)) pressed = wall;
+    keys = held;
+    const uint16_t map = bus_read_u16(kMapId);
+    std::vector<Dq9GrottoChest> chests;
+    if (map <= 40000u || map >= 41000u || !Dq9ReadGrottoChests(&chests) || chests.empty()) {
+        last.clear();
+        return;
+    }
+    if (!SameChests(chests, last)) {
+        last = chests;
+        since = wall;
+        return;  // the next frame must agree
+    }
+    if (map == told_map && SameChests(chests, told)) return;
+    // Opening one is not a draw.
+    bool drawn = map != told_map || chests.size() != told.size();
+    for (size_t i = 0; !drawn && i < chests.size(); ++i)
+        drawn = chests[i].closed && (chests[i].holds != told[i].holds || chests[i].value != told[i].value);
+    told = chests;
+    told_map = map;
+    if (!drawn) return;
+    const int64_t zero = grotto_clock().zero();
+    std::string text;
+    for (const Dq9GrottoChest& c : chests)
+        text += " " + std::to_string(c.holds) + ":" + std::to_string(c.value) + (c.closed ? "" : "(open)");
+    std::fprintf(stderr, "[companion] grotto seed %04X floor %u chests at t=%.2f, %.2f s after B:%s\n",
+                 bus_read_u16(kGrottoMap + 26u), map % 20u, zero ? (since - zero) / 1000.0 : -1.0,
+                 pressed ? (since - pressed) / 1000.0 : -1.0, text.c_str());
+}
+
+// The map's record, then: u8 version (1), u8 floor (0 the boss's), u8 chests,
+// u8 flags (bit 0: the clock is known), i64 the clock's zero in Unix ms, and
+// per chest u8 opened, u8 Dq9ChestHolds, u16 value. Nothing here may move by
+// itself: equal bytes are not sent.
+constexpr uint8_t kGrottoVersion = 1;
+
+std::vector<uint8_t> GrottoBlob(uint16_t map) {
+    // As two readings agree on them; while the floor's memory is another's (a
+    // menu, a battle), what they were.
+    static std::vector<Dq9GrottoChest> last, chests;
+    static uint16_t chests_map = 0;
+    if (chests_map != map) {
+        chests_map = map;
+        chests.clear();
+        last.clear();
+    }
+    const bool floor = map < 41000u;
+    std::vector<Dq9GrottoChest> now;
+    if (floor && Dq9ReadGrottoChests(&now)) {
+        if (SameChests(now, last)) chests = now;
+        last = std::move(now);
+    }
+    std::vector<uint8_t> out(kMapBytes);
+    for (uint32_t i = 0; i < kMapBytes; ++i) out[i] = bus_read_u8(kGrottoMap + i);
+    const bool tell = Dq9ChestContents();
+    const int64_t zero = grotto_clock().zero();
+    out.push_back(kGrottoVersion);
+    out.push_back(floor ? static_cast<uint8_t>(map % 20u) : 0);
+    out.push_back(tell ? static_cast<uint8_t>(chests.size()) : 0);
+    out.push_back(zero ? 1 : 0);
+    Put32(&out, static_cast<uint32_t>(zero));
+    Put32(&out, static_cast<uint32_t>(static_cast<uint64_t>(zero) >> 32));
+    if (tell)
+        for (const Dq9GrottoChest& c : chests) {
+            out.push_back(c.closed ? 0 : 1);
+            out.push_back(static_cast<uint8_t>(c.holds));
+            Put16(&out, c.value);
+        }
+    return out;
+}
+
 // `map` as two readings agree on it.
 void TickGrotto(uint16_t map) {
     // As in TickBattle: the last run may have ended in one.
     static bool shown = true;
     if (map > 40000u && map < 42000u) {
-        uint8_t record[kMapBytes];
-        for (uint32_t i = 0; i < kMapBytes; ++i)
-            record[i] = bus_read_u8(kGrottoMap + i);
-        shown = rcomp_set_blob("grotto", record, sizeof record) == RCOMP_OK || shown;
+        const std::vector<uint8_t> blob = GrottoBlob(map);
+        shown = rcomp_set_blob("grotto", blob.data(), blob.size()) == RCOMP_OK || shown;
     } else if (shown && rcomp_clear_blob("grotto") == RCOMP_OK) {
         shown = false;
     }
@@ -524,6 +680,8 @@ void Tick() {
     }
     static Clock::time_point next{};
     const Clock::time_point now = Clock::now();
+    grotto_clock().Tick(now);
+    LogChests();
     if (now < next) return;
     next = now + kSamplePeriod;
 

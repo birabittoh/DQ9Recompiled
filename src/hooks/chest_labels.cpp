@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "chat_overlay.h"
+#include "chest_labels.h"
 #include "dq9_scene.h"
 #include "dq9_text.h"
 #include "gpu3d.h"
@@ -61,11 +62,8 @@ constexpr uint32_t kChestKind = 23u;   // 2 a grotto's
 constexpr uint32_t kChestIndex = 28u;  // in the table
 constexpr uint32_t kEntrySize = 20u;
 constexpr uint32_t kEntryValue = 2u;
-constexpr uint32_t kEntryBits = 4u;    // bits 2-3: a Holds
+constexpr uint32_t kEntryBits = 4u;    // bits 2-3: a Dq9ChestHolds
 constexpr uint32_t kMaxChests = 32u;
-
-// 0 once the chest has been opened.
-enum Holds : uint32_t { kNothing = 0, kGold = 1, kItem = 2, kMonster = 3 };
 
 bool InMainRam(uint32_t at, uint32_t size) {
     return at >= 0x02000000u && at < 0x02400000u && size <= 0x02400000u - at;
@@ -124,7 +122,7 @@ struct Names {
 
 std::string ContentsText(uint32_t holds, uint32_t value, uint32_t language) {
     static Names names;
-    if (holds == kGold) {
+    if (holds == kChestGold) {
         std::string text = Utf8(dq9::Tr("grotto_chests", "gold", language));
         const size_t at = text.find("{}");
         if (at != std::string::npos) text.replace(at, 2, std::to_string(value));
@@ -132,7 +130,7 @@ std::string ContentsText(uint32_t holds, uint32_t value, uint32_t language) {
     }
     names.Load(language);
     // An item: {name, plural, flags, id}; a monster: {name, model, u16 id}.
-    const bool item = holds == kItem;
+    const bool item = holds == kChestItem;
     const dq9::report::Nat& table = item ? names.items : names.monsters;
     const uint8_t* record = table.Find(item ? 12 : 8, value, item ? 16 : 12);
     return record ? Capitalised(Utf8(table.Raw(l5::U32(record)))) : std::string();
@@ -365,13 +363,9 @@ struct Shown {
 
 std::vector<Shown> ChestsInView(double scale) {
     std::vector<Shown> out;
-    const uint32_t count = bus_read_u8(kMap + kMapChestCount);
-    const uint32_t chests = bus_read_u32(kMap + kMapChests);
-    const uint32_t table = bus_read_u32(kMap + kMapContents);
+    std::vector<Dq9GrottoChest> chests;
     const uint32_t hero = Hero();
-    if (count == 0 || count > kMaxChests || !hero ||
-        !InMainRam(chests, count * kChestSize) || !InMainRam(table, count * kEntrySize))
-        return out;
+    if (!hero || !Dq9ReadGrottoChests(&chests)) return out;
     constexpr uint32_t kActorPos = 0x44u, kActorHeight = 0x68u;
     const double hx = Projector::Fixed(hero + kActorPos);
     const double hz = Projector::Fixed(hero + kActorPos + 8u);
@@ -384,29 +378,22 @@ std::vector<Shown> ChestsInView(double scale) {
     const double above = (nds_title_wide_height() - 192) / 2.0;
     const uint32_t language = dq9::TextLanguage();
     const Projector projector;
-    for (uint32_t i = 0; i < count; ++i) {
-        const uint32_t chest = chests + i * kChestSize;
-        const uint32_t index = bus_read_u16(chest + kChestIndex);
-        if (bus_read_u8(chest + kChestState) != 1u || bus_read_u8(chest + kChestKind) != 2u ||
-            index >= count)
-            continue;
-        const uint32_t entry = table + index * kEntrySize;
-        const uint32_t holds = bus_read_u16(entry + kEntryBits) >> 2 & 3u;
-        if (holds == kNothing) continue;
-        double p[3] = {Projector::Fixed(chest), Projector::Fixed(chest + 4u),
-                       Projector::Fixed(chest + 8u)};
+    for (const Dq9GrottoChest& chest : chests) {
+        if (!chest.closed || chest.holds == kChestNothing) continue;
+        double p[3] = {Projector::Fixed(chest.object), Projector::Fixed(chest.object + 4u),
+                       Projector::Fixed(chest.object + 8u)};
         const double dx = p[0] - hx, dz = p[2] - hz;
         if (!whole && (std::abs(dx) > kReach || std::abs(dz) > kReach)) continue;
         p[1] += height;
         Shown s{};
         if (!projector.Project(p, &s.x, &s.y)) continue;
-        s.label = &LabelFor(holds, bus_read_u16(entry + kEntryValue), language);
+        s.label = &LabelFor(chest.holds, chest.value, language);
         if (s.label->rects.empty()) continue;
         const double half = s.label->width * scale / 2;
         if (s.x + half < -side || s.x - half > 256 + side || s.y < -above ||
             s.y - s.label->height * scale > 192 + above)
             continue;
-        s.holds = holds;
+        s.holds = chest.holds;
         s.distance = std::hypot(dx, dz);
         out.push_back(s);
     }
@@ -415,10 +402,34 @@ std::vector<Shown> ChestsInView(double scale) {
 
 }  // namespace
 
+bool Dq9ChestContents() { return nds_title_setting_value(kChestContentsId) != 0; }
+
+bool Dq9ReadGrottoChests(std::vector<Dq9GrottoChest>* out) {
+    out->clear();
+    const uint32_t count = bus_read_u8(kMap + kMapChestCount);
+    if (count == 0) return true;
+    const uint32_t chests = bus_read_u32(kMap + kMapChests);
+    const uint32_t table = bus_read_u32(kMap + kMapContents);
+    if (count > kMaxChests || !InMainRam(chests, count * kChestSize) ||
+        !InMainRam(table, count * kEntrySize))
+        return false;
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint32_t chest = chests + i * kChestSize;
+        // The game numbers them as it makes them (0x0201AFE0).
+        if (bus_read_u8(chest + kChestKind) != 2u || bus_read_u16(chest + kChestIndex) != i)
+            return false;
+        const uint32_t entry = table + i * kEntrySize;
+        out->push_back({chest, bus_read_u8(chest + kChestState) == 1u,
+                        static_cast<uint32_t>(bus_read_u16(entry + kEntryBits)) >> 2 & 3u,
+                        bus_read_u16(entry + kEntryValue)});
+    }
+    return true;
+}
+
 // At 0x02196190, with the field's pixel-space projection set and nothing of
 // that pass drawn yet.
 NDS_TITLE_HOOK void Dq9ChestLabels() {
-    if (nds_title_setting_value(kChestContentsId) == 0) return;
+    if (!Dq9ChestContents()) return;
     if (!dq9::InGrotto() || dq9::BattleTask() != 0 || dq9::FieldCutscene()) return;
     // Not behind a message window.
     constexpr uint32_t kOwner = 0x020421BCu, kManager = 28u, kMessageShown = 0x998u;
@@ -439,8 +450,8 @@ NDS_TITLE_HOOK void Dq9ChestLabels() {
               [](const Shown& a, const Shown& b) { return a.distance < b.distance; });
     if (shown.size() > kMost) shown.resize(kMost);
     for (const Shown& s : shown) {
-        const uint32_t color = s.holds == kGold      ? Rgb(31, 27, 8)
-                               : s.holds == kMonster ? Rgb(31, 12, 12)
+        const uint32_t color = s.holds == kChestGold      ? Rgb(31, 27, 8)
+                               : s.holds == kChestMonster ? Rgb(31, 12, 12)
                                                      : Rgb(31, 31, 31);
         Draw(*s.label, color, s.x, s.y, grid);
     }
