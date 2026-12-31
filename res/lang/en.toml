@@ -98,6 +98,7 @@ title_battle_speed = "Battle speed"
 title_unlimited_quests = "Unlimited quests"
 title_zoom_indoors = "Zoom indoors"
 title_whole_grottoes = "Whole grottoes"
+title_chest_contents = "Chest contents"
 title_detailed_models = "Detailed models"
 title_special_costumes = "Special Costumes"
 title_hide_helmets = "Hide helmets"
@@ -200,6 +201,7 @@ d_title_battle_speed = "How fast a battle's animations and timers run. Also unde
 d_title_unlimited_quests = "Lifts the limit of 8 quests accepted at once."
 d_title_zoom_indoors = "Lets Zoom and the chimaera wing work under a roof too."
 d_title_whole_grottoes = "Draws a whole grotto floor at once, not just the part round the party. Needs more CPU."
+d_title_chest_contents = "Shows above each closed grotto chest what it holds."
 d_title_detailed_models = "The party, and monsters in the field, use more detailed models."
 d_title_special_costumes = "Wearing a special guest's entire equipment set changes you into that guest."
 d_title_hide_helmets = "Characters are shown without their head gear, which still counts for their stats."
@@ -363,3 +365,7 @@ how_many = "How many?"
 steer = "Right<,> lesson number one! Use the +Control Pad to steer<,> or drag the stylus across the Touch Screen."
 land = "Want to land? Press the A Button or tap the Starflight<1>s shadow on the ground. Say no<,> and you can head for the Realm of the Almighty!"
 inside = "Press the B Button or tap the train to see inside<,> and hold down the R Button to blow the whistle and go full steam ahead!"
+
+# The labels over grotto chests (src/hooks/chest_labels.cpp); {} is the amount.
+[grotto_chests]
+gold = "{} gold"

@@ -460,3 +460,13 @@ address = 0x021B7E04      # cmp r7, #0
 mode = "arm"
 name = "Dq9BattleFollowers"
 registers = []
+
+# What the grotto's chests hold, over them (handler:
+# src/hooks/chest_labels.cpp). 0x021960B8 draws what the field has in pixel
+# space (the message window, the icons over world points): its projection and
+# matrix mode have just been set.
+[[hook]]
+address = 0x02196190      # ldr r0, [r0, #0x6fc]
+mode = "arm"
+name = "Dq9ChestLabels"
+registers = []
