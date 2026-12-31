@@ -52,11 +52,16 @@ Feel free to visit DQ9Recompiled's [official Discord server](https://discord.gg/
 ./DQ9Recompiled
 ```
 
-On first launch it asks for your ROM and unpacks it into `assets/<code>` in the
-data folder; your `.nds` can then be moved or deleted. You can also drag a ROM
-over the executable to extract it.
+On first launch it asks for your ROM and copies it into the data folder as
+`dq9.nds`; your own file can then be moved or deleted. The American and Japanese
+releases are also converted once, into another file of the same size. You can
+also drag a ROM over the executable to choose it.
 
-Settings, saves and the unpacked ROM live in a per-user folder, or
+A ROM unpacked by an earlier version becomes a single file again, `dq9.nds` in
+the data folder, and the unpacked folder is deleted unless you changed files in
+it.
+
+Settings, saves and the ROM live in a per-user folder, or
 next to the executable if a `portable.txt` file is there:
 
 | Platform | Folder |
@@ -81,7 +86,7 @@ For a console that runs homebrew:
 2. Hold R while starting a game to open the Homebrew Menu, and start it from
    there. The album does not have enough memory.
 
-The first launch unpacks the ROM, after which `dq9.nds` can be deleted.
+Keep `dq9.nds` there: the game runs from it.
 Settings and saves live in the same folder, and so does the log, `switch.log`.
 
 ### Multiplayer
