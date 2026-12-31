@@ -445,8 +445,6 @@ void TickBattle(Clock::time_point now) {
 constexpr uint32_t kTickCount = 0x02111640u;
 constexpr uint32_t kClockStamp = kCtx + 1000u;  // u64, in ticks
 constexpr uint64_t kTicksPerSecond64 = 33513984u;  // times 64
-constexpr uint32_t kKeyInput = 0x04000130u;  // low while held
-constexpr uint16_t kKeyB = 2u;
 
 int64_t UnixMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -506,46 +504,6 @@ bool SameChests(const std::vector<Dq9GrottoChest>& a, const std::vector<Dq9Grott
                       [](const Dq9GrottoChest& x, const Dq9GrottoChest& y) {
                           return x.closed == y.closed && x.holds == y.holds && x.value == y.value;
                       });
-}
-
-// A line in the log each time the closed chests hold something else: what the
-// clock said, and how long after the last press of B, which closes a menu.
-// Once per host frame.
-void LogChests() {
-    static std::vector<Dq9GrottoChest> last, told;
-    static int64_t since = 0, pressed = 0;
-    static uint16_t keys = 0xFFFFu;
-    static uint16_t told_map = 0;
-    const int64_t wall = UnixMs();
-    const uint16_t held = bus_read_u16(kKeyInput);
-    if (!(held & kKeyB) && (keys & kKeyB)) pressed = wall;
-    keys = held;
-    const uint16_t map = bus_read_u16(kMapId);
-    std::vector<Dq9GrottoChest> chests;
-    if (map <= 40000u || map >= 41000u || !Dq9ReadGrottoChests(&chests) || chests.empty()) {
-        last.clear();
-        return;
-    }
-    if (!SameChests(chests, last)) {
-        last = chests;
-        since = wall;
-        return;  // the next frame must agree
-    }
-    if (map == told_map && SameChests(chests, told)) return;
-    // Opening one is not a draw.
-    bool drawn = map != told_map || chests.size() != told.size();
-    for (size_t i = 0; !drawn && i < chests.size(); ++i)
-        drawn = chests[i].closed && (chests[i].holds != told[i].holds || chests[i].value != told[i].value);
-    told = chests;
-    told_map = map;
-    if (!drawn) return;
-    const int64_t zero = grotto_clock().zero();
-    std::string text;
-    for (const Dq9GrottoChest& c : chests)
-        text += " " + std::to_string(c.holds) + ":" + std::to_string(c.value) + (c.closed ? "" : "(open)");
-    std::fprintf(stderr, "[companion] grotto seed %04X floor %u chests at t=%.2f, %.2f s after B:%s\n",
-                 bus_read_u16(kGrottoMap + 26u), map % 20u, zero ? (since - zero) / 1000.0 : -1.0,
-                 pressed ? (since - pressed) / 1000.0 : -1.0, text.c_str());
 }
 
 // The map's record, then: u8 version (1), u8 floor (0 the boss's), u8 chests,
@@ -681,7 +639,6 @@ void Tick() {
     static Clock::time_point next{};
     const Clock::time_point now = Clock::now();
     grotto_clock().Tick(now);
-    LogChests();
     if (now < next) return;
     next = now + kSamplePeriod;
 
