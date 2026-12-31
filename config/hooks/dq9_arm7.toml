@@ -19,6 +19,20 @@ mode = "arm"
 name = "Dq9WmInternalDisconnect"
 registers = ["r0"]
 
+# Both lifetime checks clear the peer's last-heard time (+0x738) before they
+# post that request, so it is read here first.
+[[hook]]
+address = 0x027E5FFC      # str r0, [r4, #0x738] (child; r4 = WMSP work)
+mode = "arm"
+name = "Dq9WmMpLifetimeExpired"
+registers = ["r4"]
+
+[[hook]]
+address = 0x027E156C      # str r0, [r2, #0x738] (parent; r2 = work + aid * 8)
+mode = "arm"
+name = "Dq9WmMpLifetimeExpired"
+registers = ["r2"]
+
 # 0x027EB384 is the WL MAC's "set status flag": it ORs r0 into the word at
 # wl+0x3F4 and wakes the task that reports it to WM as indication 0x186
 # (0x027EB3C8). WM disconnects on any status but 0x20 (0x027E194C). 23
