@@ -173,3 +173,81 @@ registers = ["r0"]
 on_true = "jump"
 jump_address = 0x0216858C # mov r0, r5 ; ... ; bl 0x02083E38, then the next step
 on_false = "continue"
+
+# The Misc. list's Quick Save, split in two: whether to save, then whether to
+# quit, with a warning before quitting without a save. Handler:
+# src/hooks/quick_save.cpp; the text is res/lang/*.toml ([quick_save]).
+#
+# Quick Save is camp state 36 (0x02169EFC, r8 = the camp menu), by sub-state:
+# 0 asks (text 4700), 1 shows "recording" and loads the quill, 2 waits for it,
+# 99 waits for the file loads, 100 saves, 101 says it is done, 3 and 4 fade
+# out and end the field, which goes back to the title. A message is state 38
+# (text +0x1C28, "asks yes or no" +0x1C2E, the state after it +0x1BBC), the
+# answer state 37 (0x0216A300, r5 = the camp menu): yes comes back to
+# sub-state 1, no and B close the question and go back to the Misc. list.
+[[hook]]
+address = 0x02169F3C      # ldr r1, =4700 (sub-state 0)
+mode = "arm"
+name = "Dq9QuickSaveStart"
+
+[[hook]]
+address = 0x021615F8      # mov r1, #0xE3 (r0 = the message's text, r10 = camp)
+mode = "arm"
+name = "Dq9QuickSaveText"
+registers = ["r0", "r10"]
+
+[[hook]]
+address = 0x0216A7FC      # add r0, r5, #0x2000 (answered no)
+mode = "arm"
+name = "Dq9QuickSaveNo"
+registers = ["r3", "r5"]
+on_true = "jump"
+jump_address = 0x0216A4C0 # add r0, r5, #0x2000 (answered yes; r3 = camp+0x1C00)
+
+[[hook]]
+address = 0x0216AA68      # add r0, r5, #0x2000 (B)
+mode = "arm"
+name = "Dq9QuickSaveNo"
+registers = ["r3", "r5"]
+on_true = "jump"
+jump_address = 0x0216A4C0
+
+[[hook]]
+address = 0x02169FD4      # add r0, r8, #0x2C8 (sub-state 1, a question answered)
+mode = "arm"
+name = "Dq9QuickSaveAnswered"
+registers = ["r8"]
+on_true = "jump"
+jump_address = 0x0216A2DC # add sp, sp, #0x10 (the end of the step)
+
+# The quill's sprites (data/ani/pen_tm.pac) take the place of the menu's own
+# icons and cursor, which nothing loads again: it is not loaded nor drawn, now
+# that the menu can go on after a save. The autosave's book shows instead.
+[[hook]]
+address = 0x0216A028      # ldr r1, ="data/ani/pen_tm.pac" (sub-state 1)
+mode = "arm"
+name = "Dq9QuickSaveRecording"
+action = "jump"
+jump_address = 0x0216A2DC
+
+[[hook]]
+address = 0x0216A04C      # ldr r1, [r3, #0xBC4] (sub-state 2)
+mode = "arm"
+name = "Dq9QuickSaveNoQuill"
+action = "jump"
+jump_address = 0x0216A150 # add r0, r8, #0x1000 (on to sub-state 99)
+
+[[hook]]
+address = 0x0216A18C      # orr r2, r2, #8 (sub-state 99: draw the quill)
+mode = "arm"
+name = "Dq9QuickSaveNoQuill"
+action = "jump"
+jump_address = 0x0216A190
+
+[[hook]]
+address = 0x0216A25C      # bl 0x0200F398 (sub-state 101: the main loop's mode)
+mode = "arm"
+name = "Dq9QuickSaveDone"
+registers = ["r8"]
+on_true = "jump"
+jump_address = 0x0216A268 # b 0x0216A2DC

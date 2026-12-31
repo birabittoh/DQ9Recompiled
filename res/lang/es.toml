@@ -18,6 +18,12 @@ fastest = "M<'a>ximo"
 [camp_menu]
 options_description = "Permite cambiar los ajustes generales, de pantalla y de controles."
 
+[quick_save]
+save = "<^?>Quieres crear un registro de guardado r<'a>pido?"
+saved_quit = "Registro de guardado r<'a>pido creado. <^?>Quieres salir a la pantalla de t<'i>tulo?"
+quit = "<^?>Quieres salir a la pantalla de t<'i>tulo?"
+unsaved = "<^?>Salir sin guardar? Se perder<'a> tu progreso desde el <'u>ltimo guardado."
+
 [profile_settings]
 appearance = "Apariencia"
 editor_title = "Cambiar apariencia"

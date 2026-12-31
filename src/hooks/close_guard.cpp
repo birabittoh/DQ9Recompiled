@@ -592,6 +592,14 @@ const bool kRegistered = (nds_close_prompt_set(&Dq9ClosePrompt),
 
 }  // namespace
 
+// For the camp menu's Quick Save (quick_save.cpp): whether files are still
+// loading, and the book and quill while it saves.
+bool Dq9FileLoadsPending() { return FileLoadsPending(); }
+void Dq9QuickSaveBadge(bool show) {
+    if (show) nds_save_badge_show(BadgeLook());
+    else nds_save_badge_hide();
+}
+
 void Dq9FieldCallsDrop();    // language.cpp
 bool Dq9PowerOffScreenUp();  // quit_to_title.cpp
 

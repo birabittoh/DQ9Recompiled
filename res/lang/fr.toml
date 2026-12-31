@@ -18,6 +18,12 @@ fastest = "Maximale"
 [camp_menu]
 options_description = "Permet de modifier les param<`e>tres g<'e>n<'e>raux, d'affichage et de commandes."
 
+[quick_save]
+save = "Voulez-vous cr<'e>er une sauvegarde rapide de votre journal<?>"
+saved_quit = "Sauvegarde rapide r<'e>ussie. Voulez-vous quitter et revenir <`a> l<1><'e>cran titre<?>"
+quit = "Voulez-vous quitter et revenir <`a> l<1><'e>cran titre<?>"
+unsaved = "Quitter sans sauvegarder<?> Votre progression depuis la derni<`e>re sauvegarde sera perdue."
+
 [profile_settings]
 appearance = "Apparence"
 editor_title = "Changer d'apparence"

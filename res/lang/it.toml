@@ -18,6 +18,12 @@ fastest = "Massima"
 [camp_menu]
 options_description = "Modifica le impostazioni generali, di schermo e dei comandi."
 
+[quick_save]
+save = "Vuoi eseguire un salvataggio rapido?"
+saved_quit = "Salvataggio rapido eseguito. Vuoi uscire e tornare alla schermata del titolo?"
+quit = "Vuoi uscire e tornare alla schermata del titolo?"
+unsaved = "Uscire senza salvare? I progressi dall<1>ultimo salvataggio andranno perduti."
+
 [profile_settings]
 appearance = "Aspetto"
 editor_title = "Cambia aspetto"

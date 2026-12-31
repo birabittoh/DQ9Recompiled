@@ -18,6 +18,12 @@ fastest = "Maximal"
 [camp_menu]
 options_description = "<:A>ndere die allgemeinen, Anzeige- und Steuerungseinstellungen."
 
+[quick_save]
+save = "M<:o>chtest du ein Schnellspeicherungs-Tagebuch anlegen?"
+saved_quit = "Schnellspeicherungs-Tagebuch angelegt. M<:o>chtest du zum Titelbildschirm zur<:u>ckkehren?"
+quit = "M<:o>chtest du zum Titelbildschirm zur<:u>ckkehren?"
+unsaved = "Ohne Speichern beenden? Der Fortschritt seit dem letzten Speichern geht verloren."
+
 [profile_settings]
 appearance = "Aussehen"
 editor_title = "Aussehen <:a>ndern"

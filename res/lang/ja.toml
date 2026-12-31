@@ -18,6 +18,12 @@ fastest = "最高速"
 [camp_menu]
 options_description = "全体、画面、操作の設定を変更します。"
 
+[quick_save]
+save = "中断の書に　記録しますか？"
+saved_quit = "中断の書に　記録しました。\\nタイトル画面に　もどりますか？"
+quit = "タイトル画面に　もどりますか？"
+unsaved = "セーブせずに　おわりますか？\\nさいごの　セーブからの　プレイは\\nきえてしまいます。"
+
 [profile_settings]
 appearance = "みため"
 editor_title = "みためを　かえる"

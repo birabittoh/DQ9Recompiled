@@ -28,6 +28,15 @@ fastest = "Fastest"
 [camp_menu]
 options_description = "Change the general, display and control settings."
 
+# The camp menu's Quick Save (src/hooks/quick_save.cpp): its questions, in the
+# game's text tags. saved_quit follows a save, quit a refused one, and unsaved
+# is the last warning before quitting without one.
+[quick_save]
+save = "Do you want to make a quick save log?"
+saved_quit = "Quick save log created. Do you want to quit to the title screen?"
+quit = "Do you want to quit to the title screen?"
+unsaved = "Quit without saving? Any progress since your last save will be lost."
+
 # The Profile Settings row that opens the character editor
 # (src/hooks/appearance_edit.cpp).
 [profile_settings]
