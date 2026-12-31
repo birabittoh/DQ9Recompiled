@@ -451,3 +451,12 @@ registers = ["r8", "r9"]
 on_true = "jump"
 jump_address = 0x021CD12C # sends one more
 on_false = "continue"
+
+# The followers stay hidden after a battle until the leader walks (handler:
+# src/hooks/battle_followers.cpp). The battle's task (0x021B790C) has just set
+# the party's order (0x02191108).
+[[hook]]
+address = 0x021B7E04      # cmp r7, #0
+mode = "arm"
+name = "Dq9BattleFollowers"
+registers = []
