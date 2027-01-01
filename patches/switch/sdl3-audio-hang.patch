@@ -1,0 +1,93 @@
+diff --git a/src/audio/switch/SDL_switchaudio.c b/src/audio/switch/SDL_switchaudio.c
+index 83c0d7c38..ae520ad97 100644
+--- a/src/audio/switch/SDL_switchaudio.c
++++ b/src/audio/switch/SDL_switchaudio.c
+@@ -123,15 +123,22 @@ static bool SWITCHAUDIO_OpenDevice(SDL_AudioDevice *device)
+     return true;
+ }
+ 
+-static bool SWITCHAUDIO_PlayDevice(SDL_AudioDevice *device, const Uint8 *buffer, int buflen)
++// A buffer that is not queued or playing, or -1.
++static int SWITCHAUDIO_FreeBuffer(SDL_AudioDevice *device)
+ {
+-    int current = -1;
+     for (int i = 0; i < 2; i++) {
+-        if (device->hidden->buffer[i].state == AudioDriverWaveBufState_Free || device->hidden->buffer[i].state == AudioDriverWaveBufState_Done) {
+-            current = i;
+-            break;
++        const AudioDriverWaveBufState state = device->hidden->buffer[i].state;
++        if (state == AudioDriverWaveBufState_Free || state == AudioDriverWaveBufState_Done) {
++            return i;
+         }
+     }
++    return -1;
++}
++
++// Called with the device's lock held: it only queues the buffer.
++static bool SWITCHAUDIO_PlayDevice(SDL_AudioDevice *device, const Uint8 *buffer, int buflen)
++{
++    const int current = SWITCHAUDIO_FreeBuffer(device);
+ 
+     /* paranoia */
+     SDL_assert(buffer == device->hidden->buffer_tmp);
+@@ -142,36 +149,27 @@ static bool SWITCHAUDIO_PlayDevice(SDL_AudioDevice *device, const Uint8 *buffer,
+         memcpy(ptr, device->hidden->buffer_tmp, device->buffer_size);
+         armDCacheFlush(ptr, device->buffer_size);
+         audrvVoiceAddWaveBuf(&device->hidden->driver, 0, &device->hidden->buffer[current]);
+-    } else if (!audrvVoiceIsPlaying(&device->hidden->driver, 0)) {
++    }
++    if (!audrvVoiceIsPlaying(&device->hidden->driver, 0)) {
+         audrvVoiceStart(&device->hidden->driver, 0);
+     }
+-
+     audrvUpdate(&device->hidden->driver);
+ 
+-    if (current >= 0) {
+-        while (device->hidden->buffer[current].state != AudioDriverWaveBufState_Playing) {
+-            audrvUpdate(&device->hidden->driver);
+-            audrenWaitFrame();
+-        }
+-    } else {
+-        current = -1;
+-        for (int i = 0; i < 2; i++) {
+-            if (device->hidden->buffer[i].state == AudioDriverWaveBufState_Playing) {
+-                current = i;
+-                break;
+-            }
+-        }
+-        while (device->hidden->buffer[current].state == AudioDriverWaveBufState_Playing) {
+-            audrvUpdate(&device->hidden->driver);
+-            audrenWaitFrame();
+-        }
+-    }
+-
+     return true;
+ }
+ 
++// Until there is room for another buffer. Not until one is seen playing: with
++// this thread held up for longer than a buffer lasts, it goes from queued to
++// done between two updates, and that wait never ended.
+ static bool SWITCHAUDIO_WaitDevice(SDL_AudioDevice *device)
+ {
++    while (!SDL_GetAtomicInt(&device->shutdown)) {
++        audrvUpdate(&device->hidden->driver);
++        if (SWITCHAUDIO_FreeBuffer(device) >= 0) {
++            break;
++        }
++        audrenWaitFrame();
++    }
+     return true;
+ }
+ 
+@@ -190,6 +188,11 @@ static void SWITCHAUDIO_CloseDevice(SDL_AudioDevice *device)
+         audrenExit();
+     }
+ 
++    // Only once the renderer, which reads it, is gone.
++    if (device->hidden->pool) {
++        free(device->hidden->pool);
++    }
++
+     if (device->hidden->buffer_tmp) {
+         free(device->hidden->buffer_tmp);
+     }
