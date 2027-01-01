@@ -1,5 +1,5 @@
 // Whole grottoes (Quality of life > Whole grottoes, [title] whole_grottoes
-// in settings.toml, off by default): a grotto floor is a grid of up to 16x16 tiles (the field's
+// in settings.toml, on by default): a grotto floor is a grid of up to 16x16 tiles (the field's
 // tile array, field+0x420, 72 bytes a tile, built once for the whole floor
 // at 0x02019738, one shared model per tile kind), but the field draws only
 // the tiles round the party, five columns by four rows (nine by six in
@@ -30,10 +30,10 @@ constexpr NdsTitleSetting kWholeGrottoes = {
     "whole_grottoes",
     "Whole grottoes",
     "Draws a whole grotto floor at once, not just the part round the "
-    "party. Needs more CPU.",
+    "party.",
     0, 1, 1,
     kChoices, sizeof(kChoices) / sizeof(kChoices[0]), nullptr,
-    0,
+    1,  // on
 };
 
 const int kWholeGrottoesId = nds_title_setting_register(&kWholeGrottoes);
