@@ -150,7 +150,7 @@ inline bool Locked(const NdsTitleMenuRow& row) {
 //   Controls  a page for the pointer (mouse and touch), one for the
 //             keyboard (the keys, in two parts: buttons, then the D-pad
 //             and fast-forward),
-//             and the gamepad layout
+//             and Swap A and B
 //   Quality of life  intros, text speed, battle speed, quest limit, Zoom, last used
 //             spells, abilities and items first, camera rotation, autosave,
 //             shared story
@@ -204,7 +204,7 @@ inline constexpr Placement kLayout[] = {
     {"input.key_left", "Controls/Keyboard"},
     {"input.key_right", "Controls/Keyboard"},
     {"input.key_fast_forward", "Controls/Keyboard"},  // also without the others
-    {"input.gamepad_layout", "Controls"},  // hidden with custom bindings
+    {"input.swap_a_b", "Controls"},  // hidden with custom bindings
     {"title.ff_behavior", "Controls"},
     {"title.ff_speed", "Controls"},
     {"title.skip_intros", "Quality of life"},

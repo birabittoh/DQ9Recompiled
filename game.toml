@@ -66,9 +66,9 @@ language = "english"
 # check_for_updates = false  # skip the startup check for a newer release (--no-update-check)
 
 [controls]
-# Face buttons by position, as on a DS: the pad's bottom button is DS B and
-# its right button DS A. "labels" matches the names instead (pad A is DS A).
-gamepad_layout = "positional"
+# Face buttons go by position, as on a DS: the pad's bottom button is DS B and
+# its right button DS A. true swaps A and B (X and Y stay).
+swap_a_b = false
 
 # Online DLC without the internet: the runner answers Nintendo's servers
 # itself (ndsrecomp net/wfc_local_server.h) and src/hooks/wfc_downloads.cpp
