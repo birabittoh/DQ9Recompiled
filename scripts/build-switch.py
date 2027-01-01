@@ -132,6 +132,7 @@ def main():
          f"-DNDS_EXE_ICON_ROM={os.path.join(REPO_ROOT, 'assets', 'YDQP')}",
          "-DNDS_INTERPRETER=OFF", "-DNDS_RETAIL_BIOS_BANKS=OFF",
          "-DNDS_REGIONS=ON", "-DNDS_LEAN_DIAGNOSTICS=ON",
+         "-DNDS_CXX_LTO=ON",
          f"-DNDS_SWITCH_HOT_ORDER={HOT_ORDER if os.path.exists(HOT_ORDER) else ''}",
          f"-DNDS_ONLINE={'ON' if args.online else 'OFF'}",
          f"-DNDS_RECOMP_NET_ROOT={os.path.abspath(args.recomp_net)}",
