@@ -9,14 +9,28 @@
 // the game's own code for closing a question.
 //
 // Which question is up is kept in guest memory, so a savestate has it too.
+//
+// The original game refuses it in multiplayer, as it always ends at the title.
+// Here the host and the guests can save and play on (close_guard.cpp's SaveKind
+// has what a guest's save is). Whoever quits to the title leaves the multiplayer
+// first, as the game does when the connection fails.
 #include <cstdint>
+#include <cstdio>
+#include <functional>
+#include <vector>
 
+#include "dq9_scene.h"
 #include "lang.h"
 #include "options_model.h"
 #include "title_hooks.h"
 
 bool Dq9FileLoadsPending();         // close_guard.cpp
 void Dq9QuickSaveBadge(bool show);  // close_guard.cpp
+bool Dq9SessionSaves();             // close_guard.cpp
+bool Dq9SavingAsGuest();            // close_guard.cpp
+void Dq9SaveKind(bool guest, uint32_t* flags, uint32_t* quick);  // close_guard.cpp
+void Dq9FieldCall(uint32_t target, std::vector<uint32_t> args,
+                  std::function<void(uint32_t r0)> then);  // language.cpp
 
 namespace {
 
@@ -47,6 +61,15 @@ constexpr uint32_t kTextBufferSize = 0xF0u;
 constexpr uint32_t kQuestion = 0x02184100u;  // u8: a Question
 constexpr uint32_t kRefused = 0x02184101u;   // u8: the save was answered no
 
+constexpr uint32_t kGuestSave = 0x02184102u;  // u8: the save running is a guest's
+
+// The multiplayer (nonzero while on), the game's own leaving of it, and the
+// field object's word that ends the field (0x0218D258).
+constexpr uint32_t kSession = 0x020FEFECu;
+constexpr uint32_t kLeaveSession = 0x021C37A4u;
+constexpr uint32_t kFieldEnds = 17188u;
+bool g_leaving = false;
+
 enum Question : uint8_t { kSave, kSavedQuit, kQuit, kUnsaved };
 
 void Ask(uint32_t camp, Question question) {
@@ -65,6 +88,36 @@ void Ask(uint32_t camp, Question question) {
 NDS_TITLE_HOOK void Dq9QuickSaveStart() {
     bus_write_u8(kQuestion, kSave);
     bus_write_u8(kRefused, 0u);
+    g_leaving = false;
+}
+
+// 0x02169F94: r0 = whether the multiplayer is on, when the game only says that
+// it cannot quick save. Still so while looking for a world or joining one.
+NDS_TITLE_HOOK void Dq9QuickSaveSession(uint32_t* r0) {
+    if (Dq9SessionSaves()) *r0 = 0u;
+}
+
+// 0x0216A1DC: a step of the save, r0 = its state, r2 and r3 what to save. The
+// same from the first step to the last, should the multiplayer end in between.
+NDS_TITLE_HOOK void Dq9QuickSaveStep(uint32_t* r0, uint32_t* r2, uint32_t* r3) {
+    if (bus_read_u8(*r0) == 0u)
+        bus_write_u8(kGuestSave, Dq9SavingAsGuest() ? 1u : 0u);
+    Dq9SaveKind(bus_read_u8(kGuestSave) != 0u, r2, r3);
+}
+
+// 0x0216A2D4: faded out, about to end the field. The multiplayer is left first,
+// and the field ended right after it, in the same pass: true until then.
+NDS_TITLE_HOOK bool Dq9QuickSaveQuit() {
+    if (g_leaving) return true;
+    if (bus_read_u32(kSession) == 0u) return false;
+    g_leaving = true;
+    std::fprintf(stderr, "[quick-save] leaving the multiplayer for the title\n");
+    Dq9FieldCall(kLeaveSession, {}, [](uint32_t) {
+        g_leaving = false;
+        if (const uint32_t field = dq9::FieldObject())
+            bus_write_u32(field + kFieldEnds, 1u);
+    });
+    return true;
 }
 
 // 0x021615F8: r0 = the text of the message being shown, r10 = the camp menu.
@@ -75,9 +128,11 @@ NDS_TITLE_HOOK void Dq9QuickSaveText(uint32_t* r0, uint32_t* r10) {
     static const char* const kKeys[] = {"save", "saved_quit", "quit", "unsaved"};
     const uint8_t question = bus_read_u8(kQuestion);
     if (question > kUnsaved) return;
+    const char* const key = question == kSave && Dq9SavingAsGuest()
+                                ? "save_guest" : kKeys[question];
     dq9::options::WriteString(
         kTextBuffer, kTextBufferSize,
-        dq9::Tr("quick_save", kKeys[question], dq9::TextLanguage()));
+        dq9::Tr("quick_save", key, dq9::TextLanguage()));
     *r0 = kTextBuffer;
 }
 

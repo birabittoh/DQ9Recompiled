@@ -20,6 +20,7 @@ options_description = "Permet de modifier les param<`e>tres g<'e>n<'e>raux, d'af
 
 [quick_save]
 save = "Voulez-vous cr<'e>er une sauvegarde rapide de votre journal<?>"
+save_guest = "Voulez-vous cr<'e>er une sauvegarde rapide de votre journal<?> Vous reprendrez dans votre propre monde."
 saved_quit = "Sauvegarde rapide r<'e>ussie. Voulez-vous quitter et revenir <`a> l<1><'e>cran titre<?>"
 quit = "Voulez-vous quitter et revenir <`a> l<1><'e>cran titre<?>"
 unsaved = "Quitter sans sauvegarder<?> Votre progression depuis la derni<`e>re sauvegarde sera perdue."
@@ -262,6 +263,7 @@ keep_playing = "Continuer à jouer"
 quit = "Quitter"
 quick_save = "Sauvegarde rapide et quitter"
 resume_later = "Faire une sauvegarde rapide pour reprendre plus tard?"
+resume_own_world = "Faire une sauvegarde rapide ? Vous reprendrez dans votre propre monde."
 saving = "Sauvegarde en cours..."
 sure = "Quitter sans sauvegarder ? Votre progression depuis la dernière sauvegarde ({}) sera perdue."
 time_hm = "{h} h {m} min"

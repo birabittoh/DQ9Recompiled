@@ -20,6 +20,7 @@ options_description = "<:A>ndere die allgemeinen, Anzeige- und Steuerungseinstel
 
 [quick_save]
 save = "M<:o>chtest du ein Schnellspeicherungs-Tagebuch anlegen?"
+save_guest = "M<:o>chtest du ein Schnellspeicherungs-Tagebuch anlegen? Du spielst in deiner eigenen Welt weiter."
 saved_quit = "Schnellspeicherungs-Tagebuch angelegt. M<:o>chtest du zum Titelbildschirm zur<:u>ckkehren?"
 quit = "M<:o>chtest du zum Titelbildschirm zur<:u>ckkehren?"
 unsaved = "Ohne Speichern beenden? Der Fortschritt seit dem letzten Speichern geht verloren."
@@ -262,6 +263,7 @@ keep_playing = "Weiterspielen"
 quit = "Beenden"
 quick_save = "Schnellspeichern und beenden"
 resume_later = "Schnell speichern, um später weiterzuspielen?"
+resume_own_world = "Schnell speichern? Du spielst in deiner eigenen Welt weiter."
 saving = "Speichern..."
 sure = "Ohne Speichern beenden? Der Fortschritt seit dem letzten Speichern ({}) geht verloren."
 time_hm = "{h} Std. {m} Min."

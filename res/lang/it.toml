@@ -20,6 +20,7 @@ options_description = "Modifica le impostazioni generali, di schermo e dei coman
 
 [quick_save]
 save = "Vuoi eseguire un salvataggio rapido?"
+save_guest = "Vuoi eseguire un salvataggio rapido? Riprenderai dal tuo mondo."
 saved_quit = "Salvataggio rapido eseguito. Vuoi uscire e tornare alla schermata del titolo?"
 quit = "Vuoi uscire e tornare alla schermata del titolo?"
 unsaved = "Uscire senza salvare? I progressi dall<1>ultimo salvataggio andranno perduti."
@@ -262,6 +263,7 @@ keep_playing = "Continua a giocare"
 quit = "Esci"
 quick_save = "Salvataggio rapido e uscita"
 resume_later = "Fare un salvataggio rapido per riprendere più tardi?"
+resume_own_world = "Fare un salvataggio rapido? Riprenderai dal tuo mondo."
 saving = "Salvataggio in corso..."
 sure = "Uscire senza salvare? I progressi dall'ultimo salvataggio ({}) andranno perduti."
 time_hm = "{h} h {m} min"

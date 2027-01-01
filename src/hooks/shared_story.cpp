@@ -1052,6 +1052,8 @@ void Say(const char* key) {
 
 // Every frame: the lines waiting.
 void SayWaiting() {
+    // Quit to the title in the middle of a visit: nobody is left to tell.
+    if (dq9::TitleScreen()) g_to_tell.clear();
     if (g_to_tell.empty()) {
         g_shown_frames = g_waited_frames = 0;
         return;
@@ -1145,8 +1147,10 @@ bool TakeOwn() {
 }
 
 // Gives the guest's own story, in the save section at `section`, what it keeps
-// of the visit. The text to tell the player after it, or null.
-const char* KeepVisit(uint32_t section, const char* when) {
+// of the visit. The text to tell the player after it, or null. With `go_on` the
+// visit does, and the next time only what has changed since now counts: a flag
+// set before this save and cleared after it is cleared in the guest's own too.
+const char* KeepVisit(uint32_t section, const char* when, bool go_on) {
     Object own;
     Read(section + kSectionObject, own.b, kSize);
     const Object now = Now();
@@ -1179,6 +1183,8 @@ const char* KeepVisit(uint32_t section, const char* when) {
         Read(kJoined, joined.b, kSize);
         const uint32_t before = Place(own.Line(0));
         const bool kept = MergeStory(&own, joined, now);
+        // Not the quests: MergeQuests puts some off until their slot agrees.
+        if (kept && go_on) Write(kJoined, now.b, kQuests);
         story = kept ? "kept" : "not at the same point";
         std::fprintf(stderr,
                      "[dq9-story] own %06X, world %06X when joining, %06X now, "
@@ -1247,6 +1253,13 @@ bool dq9::MapInUse(uint8_t* out) {
     return true;
 }
 
+bool dq9::VisitJoined() {
+    return dq9::VisitingAnotherWorld() && nds_bus_title_ram_contains(kRam) &&
+           bus_read_u32(kVisiting);
+}
+
+bool dq9::VisitShares() { return OwnQuests(); }
+
 bool dq9::SharedStoryLocked() { return bus_read_u32(kSession) != 0; }
 
 // Before `bl 0x02001A40` at 0x021CDD10, a piece of the host's lines and flags
@@ -1305,7 +1318,8 @@ NDS_TITLE_HOOK void Dq9StoryGuestSave(uint32_t* r0) {
     const uint32_t image = bus_read_u32(kSaveImage);
     if (!image) return;
     const uint32_t offset = *r0 >= 0x8000u ? *r0 - 0x8000u : *r0;
-    KeepVisit(image + offset - kGuestPart - kSectionObject, "guest's save");
+    KeepVisit(image + offset - kGuestPart - kSectionObject, "guest's save",
+              true);
 }
 
 // Before `bl 0x020A9A60` at 0x020ABDA4, a guest who left loading its story
@@ -1325,7 +1339,7 @@ NDS_TITLE_HOOK void Dq9StoryLeft(uint32_t* r0) {
         std::fprintf(stderr, "[dq9-story] left again, the same story kept\n");
         return;
     }
-    if (const char* tell = KeepVisit(*r0, "left the world")) Tell(tell);
+    if (const char* tell = KeepVisit(*r0, "left the world", false)) Tell(tell);
     if (!ram) return;
     Read(*r0, place, kSectionObject);
     Read(*r0 + kSectionObject, own.b, kSize);

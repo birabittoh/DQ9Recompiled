@@ -10,10 +10,11 @@
 // nothing here changes guest behaviour -- it only answers a question the
 // frontend asked, and quits or saves when it does.
 //
-// * In battle, on the title, in a movie or in another player's world: all of
-//   it would be lost, so the prompt offers nothing but Quit.
-// * Anywhere in the overworld: the game's quick save can resume it, so the
-//   prompt offers that too.
+// * In battle, on the title, in a movie or while joining another player's
+//   world: all of it would be lost, so the prompt offers nothing but Quit.
+// * Anywhere in the overworld, also in multiplayer: the game's quick save can
+//   resume it, so the prompt offers that too. A guest's is another kind of
+//   save, see SaveKind.
 // * Either way it says how much play would be lost: the emulated time since
 //   the last save (any of them: the church's, a quick save, an autosave), or
 //   since the game was started from the title.
@@ -38,6 +39,7 @@
 #include "io.h"
 #include "dq9_scene.h"
 #include "lang.h"
+#include "shared_story.h"
 #include "sjis.h"
 #include "title_hooks.h"
 #include "title_settings.h"
@@ -51,7 +53,8 @@ namespace {
 
 // The camp menu's Save page runs the game's own quick save as a state machine
 // (ov camp 0x02169EFC, state 100): 0x020AAD2C(state, buffer, 0, 1) once per
-// pass until it returns 1, `state` being 8 zeroed bytes (0x020A9EB4).
+// pass until it returns 1, `state` being 8 zeroed bytes (0x020A9EB4). A
+// guest's has other arguments, see SaveKind.
 constexpr uint32_t kSaveStep = 0x020AAD2Cu;
 constexpr uint32_t kSaveBuffer = 0x0211E33Cu;  // its dword_216A2F4
 constexpr uint32_t kHeap = 0x02114E20u;        // the save's own heap
@@ -293,7 +296,8 @@ constexpr int kCalmFrames = 60;
 // (battle_multipliers.cpp's kComm: nonzero while it is on).
 constexpr uint32_t kMap = 0x020FB3F0u;
 constexpr uint32_t kComm = 0x020FEFECu;
-constexpr uint32_t kJoining = 6u;  // kComm's value from joining a host on
+constexpr uint32_t kHosting = 5u;  // kComm's value with the portal open
+constexpr uint32_t kJoining = 6u;  // and from joining a host on
 constexpr uint32_t kPlayerIndex = 0x021015A0u;  // u16, 0 for the host
 
 // The story's place (shared_story.cpp): five lines of 28 bytes, each starting
@@ -388,6 +392,7 @@ std::string Fill(std::string out, const std::string& value) {
 struct Sample {
     std::atomic<bool> running{false};
     std::atomic<bool> idle{false};
+    std::atomic<bool> guest{false};  // in another player's world
     std::atomic<bool> power_off{false};  // the church's "turn the power OFF"
     std::atomic<bool> debug{false};  // started from the debug menu
 };
@@ -412,13 +417,74 @@ bool Guest() {
     return session != 0u && (session == kJoining || bus_read_u16(kPlayerIndex) != 0u);
 }
 
+// Whether the multiplayer, if it is on, lets the game be saved: for the host
+// with the portal open, and for a guest once it has joined. Not in between,
+// with part of the host's story in memory.
+bool SessionSaves() {
+    const uint32_t session = bus_read_u32(kComm);
+    if (session == 0u) return true;
+    return Guest() ? dq9::VisitJoined() : session == kHosting;
+}
+
+// The arguments after the buffer of a step of the save (kSaveStep): what is
+// saved, and whether as a quick save. Alone or hosting, the game's quick save:
+// the world is the player's own. A guest's has to leave out the host's story,
+// map and place, so it is the save the game itself makes for guests at a church
+// or an inn: all that is the guest's own, its story with what it keeps of the
+// visit (shared_story.cpp), and its own world to go on in, where leaving the
+// host's leads. It writes both banks, and the one leaving reads the story from
+// (0x020ABD30) is the first: a quick save, in the second alone, would be missed.
+struct SaveKind {
+    uint32_t flags = 0u;
+    uint32_t quick = 1u;
+};
+
+SaveKind KindOfSave(bool guest) {
+    SaveKind kind;
+    if (guest) {
+        kind.flags = 0x14u;
+        kind.quick = 0u;
+    }
+    return kind;
+}
+
+// The task that takes a guest home (field + 15136, 0x021ACDF4; +2 is set while
+// it is queued). It fades out and leaves the world (0x021C37A4), which ends the
+// multiplayer and reads the guest's story from the save; only then does the
+// field load the guest's own map.
+constexpr uint32_t kLeaveTask = 15136u;
+constexpr uint64_t kHomeFrames = 3u * 60u;  // more than that load takes to start
+
+// Whether a guest is on the way home. A save then would be read half made, or
+// have the guest's story with the host's map and place: it waits. CPU thread.
+bool GoingHome() {
+    static bool was_guest = false;
+    static uint64_t left_at = 0;
+    static bool left = false;
+    const uint64_t now = nds_event_counts().vblank9;
+    const bool guest = Guest();
+    if (was_guest && !guest) {
+        left = true;
+        left_at = now;
+    }
+    was_guest = guest;
+    // A savestate can take the count back.
+    if (left && (now < left_at || now - left_at >= kHomeFrames)) left = false;
+    if (left) return true;
+    if (!guest || !dq9::FieldLoaded()) return false;
+    const uint32_t field = dq9::FieldObject();
+    if (!field) return false;
+    const uint32_t task = bus_read_u32(field + kLeaveTask);
+    return task >= 0x02000000u && task + 3u <= 0x02400000u &&
+           bus_read_u8(task + 2u) != 0u;
+}
+
 // Anywhere in the overworld: the field itself running, with no title, battle,
 // movie or opening over it. Menus, boxes and the party's own movement do not
-// matter -- the game's quick save is itself offered from the camp menu. Not for
-// a guest: a quick save has all of the story, and would put the host's in
-// its save. Nor in a game started from the debug menu.
+// matter -- the game's quick save is itself offered from the camp menu. Not in
+// a game started from the debug menu.
 bool OverworldIdle() {
-    if (Guest() || Dq9DebugSession()) return false;
+    if (!SessionSaves() || Dq9DebugSession()) return false;
     if (!dq9::GameModeRunning()) return false;
     if (dq9::TitleScreen()) return false;
     if (dq9::InBattle() || dq9::BattleTask() != 0) return false;
@@ -460,7 +526,9 @@ bool Dq9ClosePrompt(NdsClosePrompt* prompt) {
     prompt->offer_save = true;
     prompt->save = Text(dq9::Tr("close", "quick_save", language), language);
     prompt->again.push_back(Fill(Text(dq9::Tr("close", "sure", language), language), unsaved));
-    prompt->lines.push_back(Text(dq9::Tr("close", "resume_later", language), language));
+    const char* resume = s.guest.load(std::memory_order_acquire) ? "resume_own_world"
+                                                                 : "resume_later";
+    prompt->lines.push_back(Text(dq9::Tr("close", resume, language), language));
     return true;
 }
 
@@ -494,6 +562,7 @@ enum class SaveRun { Idle, Allocating, Stepping, StepQueued };
 SaveRun g_run = SaveRun::Idle;
 bool g_run_for_close = false;
 uint32_t g_state_block = 0;
+SaveKind g_save_kind;  // the same from its first step to its last
 
 void SaveDone() {
     g_run = SaveRun::Idle;
@@ -521,6 +590,7 @@ NdsSaveBadge BadgeLook() {
 struct Watch {
     bool battle = false;  // in one the last frame
     int map = -1;         // the map of the last field frame
+    int world = 0;        // whose story was in it (StoryWorld)
     StoryPlace story{};   // the story's place in it
     QuestStates quests{}; // and the quests' states
     bool due = false;
@@ -528,11 +598,18 @@ struct Watch {
 };
 Watch g_watch;
 
+// Whose story and quests are in the game: 0 the player's own, 1 the host's, 2
+// the host's with the guest's own quests, which moves the guest's own on.
+int StoryWorld() {
+    if (!Guest()) return 0;
+    return dq9::VisitShares() ? 2 : 1;
+}
+
 // The save asked for cannot be made any more, a battle or a visit to another
 // player having started since: the close prompt asks again without it, the
 // autosave waits for its end.
 void SaveRefused() {
-    std::fprintf(stderr, "[%s] no save in a battle or as a guest\n",
+    std::fprintf(stderr, "[%s] no save in a battle or while joining\n",
                  g_run_for_close ? "close" : "autosave");
     g_run = SaveRun::Idle;
     g_state_block = 0;
@@ -546,8 +623,8 @@ void SaveRefused() {
 
 // Due after a battle, a step of the story or of a quest or a change of map, and
 // asked for once the field has been calm for a while: the overworld idle
-// (OverworldIdle), with no event running and no message box up, no
-// multiplayer, and no save or close prompt already going.
+// (OverworldIdle), with no event running and no message box up, no guest on the
+// way home, and no save or close prompt already going.
 void Autosave(bool title, bool box_up, uint64_t unsaved) {
     Watch& w = g_watch;
     if (title || nds_title_setting_value(kAutosaveId) == 0) {
@@ -564,18 +641,27 @@ void Autosave(bool title, bool box_up, uint64_t unsaved) {
     if (!battle && dq9::FieldLoaded()) {
         const int map = static_cast<int>(bus_read_u16(kMap));
         if (w.map >= 0 && map != w.map && unsaved >= kAfterMapFrames) w.due = true;
-        // A guest's object holds the host's story and quests, not its own.
-        const bool guest = Guest();
+        const int world = StoryWorld();
         const StoryPlace story = ReadStoryPlace();
-        if (w.map >= 0 && story != w.story && !guest) w.due = true;
-        w.story = story;
         const QuestStates quests = ReadQuestStates();
-        if (w.map >= 0 && !guest && QuestMovedOn(w.quests, quests)) w.due = true;
+        if (w.map >= 0) {
+            if (world != w.world) {
+                // Another story, not a step of one. Back from a visit, what it
+                // gave the player's own is only in memory.
+                if (world == 0) w.due = true;
+            } else if (world != 1 &&
+                       (story != w.story || QuestMovedOn(w.quests, quests))) {
+                w.due = true;
+            }
+        }
+        w.world = world;
+        w.story = story;
         w.quests = quests;
         w.map = map;
     }
+    const bool going_home = GoingHome();
     const bool calm = !battle && OverworldIdle() && !dq9::FieldCutscene() &&
-                      !box_up && bus_read_u32(kComm) == 0 && !FileLoadsPending() &&
+                      !box_up && !FileLoadsPending() && !going_home &&
                       g_run == SaveRun::Idle && !g_autosave_requested &&
                       !nds_close_prompt_active();
     w.calm = calm ? std::min(w.calm + 1, kCalmFrames) : 0;
@@ -593,8 +679,16 @@ const bool kRegistered = (nds_close_prompt_set(&Dq9ClosePrompt),
 }  // namespace
 
 // For the camp menu's Quick Save (quick_save.cpp): whether files are still
-// loading, and the book and quill while it saves.
+// loading, whether the multiplayer allows a save, whether that is a guest's,
+// what a step of a save is given, and the book and quill while it saves.
 bool Dq9FileLoadsPending() { return FileLoadsPending(); }
+bool Dq9SessionSaves() { return SessionSaves(); }
+bool Dq9SavingAsGuest() { return Guest(); }
+void Dq9SaveKind(bool guest, uint32_t* flags, uint32_t* quick) {
+    const SaveKind kind = KindOfSave(guest);
+    *flags = kind.flags;
+    *quick = kind.quick;
+}
 void Dq9QuickSaveBadge(bool show) {
     if (show) nds_save_badge_show(BadgeLook());
     else nds_save_badge_hide();
@@ -618,6 +712,7 @@ void Dq9CloseGuard(bool box_up) {
     sample().running.store(running, std::memory_order_release);
     sample().power_off.store(Dq9PowerOffScreenUp(), std::memory_order_release);
     sample().debug.store(Dq9DebugSession(), std::memory_order_release);
+    sample().guest.store(Guest(), std::memory_order_release);
     const bool idle = OverworldIdle();
     const bool was_idle = sample().idle.exchange(idle, std::memory_order_acq_rel);
     // A battle started behind the prompt: its save is no longer offered.
@@ -725,7 +820,9 @@ bool BackupDoneButLocked() {
 void QueueSaveStep() {
     const uint8_t before = bus_read_u8(g_state_block);
     g_run = SaveRun::StepQueued;
-    Dq9FieldCall(kSaveStep, {g_state_block, kSaveBuffer, 0u, 1u},
+    if (before == 0u) g_save_kind = KindOfSave(Guest());
+    Dq9FieldCall(kSaveStep,
+                 {g_state_block, kSaveBuffer, g_save_kind.flags, g_save_kind.quick},
                  [before](uint32_t finished) {
                      if (finished == 1u) {
                          Dq9FieldCall(kHeapFree, {kHeap, g_state_block},
@@ -768,7 +865,7 @@ void Dq9CloseSavePlan() {
         }
         case SaveRun::Stepping:
             // The first step only out of battle, and once no file is loading
-            // (kFileManager).
+            // (kFileManager) and a guest who is leaving is home.
             if (bus_read_u8(g_state_block) == 0u) {
                 if (!OverworldIdle()) {
                     g_run = SaveRun::Allocating;  // until the block is freed
@@ -776,7 +873,7 @@ void Dq9CloseSavePlan() {
                                  [](uint32_t) { SaveRefused(); });
                     return;
                 }
-                if (FileLoadsPending()) return;
+                if (GoingHome() || FileLoadsPending()) return;
             }
             QueueSaveStep();
             break;

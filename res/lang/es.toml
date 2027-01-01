@@ -20,6 +20,7 @@ options_description = "Permite cambiar los ajustes generales, de pantalla y de c
 
 [quick_save]
 save = "<^?>Quieres crear un registro de guardado r<'a>pido?"
+save_guest = "<^?>Quieres crear un registro de guardado r<'a>pido? Reanudar<'a>s en tu propio mundo."
 saved_quit = "Registro de guardado r<'a>pido creado. <^?>Quieres salir a la pantalla de t<'i>tulo?"
 quit = "<^?>Quieres salir a la pantalla de t<'i>tulo?"
 unsaved = "<^?>Salir sin guardar? Se perder<'a> tu progreso desde el <'u>ltimo guardado."
@@ -262,6 +263,7 @@ keep_playing = "Seguir jugando"
 quit = "Salir"
 quick_save = "Guardado rápido y salir"
 resume_later = "¿Hacer un guardado rápido para reanudar más tarde?"
+resume_own_world = "¿Hacer un guardado rápido? Reanudarás en tu propio mundo."
 saving = "Guardando..."
 sure = "¿Salir sin guardar? Se perderá tu progreso desde el último guardado ({})."
 time_hm = "{h} h {m} min"

@@ -190,6 +190,29 @@ address = 0x02169F3C      # ldr r1, =4700 (sub-state 0)
 mode = "arm"
 name = "Dq9QuickSaveStart"
 
+# In multiplayer sub-state 0 only says that there is no quick save. It goes on
+# as when alone; the step of the save gets what a guest's needs, and ending the
+# field for the title leaves the multiplayer first.
+[[hook]]
+address = 0x02169F94      # cmp r0, #0 (r0 = multiplayer is on, 0x0202B7E8)
+mode = "arm"
+name = "Dq9QuickSaveSession"
+registers = ["r0"]
+
+[[hook]]
+address = 0x0216A1DC      # bl 0x020AAD2C (r0 = the state, r2 = flags, r3 = quick)
+mode = "arm"
+name = "Dq9QuickSaveStep"
+registers = ["r0", "r2", "r3"]
+
+[[hook]]
+address = 0x0216A2D4      # bl 0x0218B5B0 ; bl 0x0218D258 (sub-state 4, faded out)
+mode = "arm"
+name = "Dq9QuickSaveQuit"
+on_true = "jump"
+jump_address = 0x0216A2DC # add sp, sp, #0x10 (the end of the step)
+on_false = "continue"
+
 [[hook]]
 address = 0x021615F8      # mov r1, #0xE3 (r0 = the message's text, r10 = camp)
 mode = "arm"

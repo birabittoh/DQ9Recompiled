@@ -29,6 +29,14 @@ bool MapInUse(uint8_t* out);
 // The one the host's message carries, for a guest.
 bool HostMap(uint8_t* out);
 
+// A guest in the host's world, from the end of the join on: a save made then
+// keeps the guest's own story.
+bool VisitJoined();
+
+// A guest whose own quests and chests are in the game now, as the host shares
+// the story.
+bool VisitShares();
+
 // Once a frame (mouse_menus.cpp): keeps the host's latest message.
 void SharedStoryFrame();
 
