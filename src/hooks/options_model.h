@@ -146,7 +146,7 @@ inline bool Locked(const NdsTitleMenuRow& row) {
 // player looks for, the most used first, and no page is left with only a row
 // or two:
 //   General   set once: language first, sound, Netplay
-//   Display   what the picture looks like, the frame rate first
+//   Display   what the picture looks like, resolution and frame rate first
 //   Controls  a page for the pointer (mouse and touch), one for the
 //             keyboard (the keys, in two parts: buttons, then the D-pad
 //             and fast-forward),
@@ -181,10 +181,11 @@ inline constexpr Placement kLayout[] = {
     {"title.battle_opacity", "Display/Screen layout"},
     {"title.battle_stats_pos", "Display/Screen layout"},
     {"display.fullscreen", "Display"},  // hidden on Android and the Switch: always on
+    {"preset", "Display"},  // the Switch only (AddPreset)
+    {"display.resolution_scale", "Display"},
     {"title.fps_mode", "Display"},
     {"title.ui_size", "Display"},
     {"title.camera_mode", "Display"},
-    {"display.resolution_scale", "Display"},
     {"display.scaling", "Display"},
     {"display.show_fps", "Display"},
     {"display.smooth_3d", "Display"},  // never shown: fps_mode owns it
@@ -289,6 +290,62 @@ inline int ValueOf(const Model& model, const NdsTitleMenuRow& row) {
     if (LockedByHost(row)) return dq9::HostValue(row.key);
     const auto it = model.pending.find(row.key);
     return it != model.pending.end() ? it->second : row.value;
+}
+
+// The Preset row, on the Switch only. It is no setting: it has no value of its
+// own to save, it shows which preset the rows it sets match (Custom for none)
+// and changing it sets those rows.
+#if defined(__SWITCH__)
+inline constexpr bool kHasPresets = true;
+#else
+inline constexpr bool kHasPresets = false;
+#endif
+
+struct Preset {
+    const char* name;
+    int resolution_scale;  // display.resolution_scale, a percent
+    int fps_mode;          // title.fps_mode: 0 Off, 1 Fast
+};
+
+inline constexpr Preset kPresets[] = {
+    {"Quality", 100, 0},  // the defaults
+    {"Balanced", 75, 1},
+    {"Performance", 50, 1},
+};
+inline constexpr int kPresetCount =
+    static_cast<int>(sizeof(kPresets) / sizeof(kPresets[0]));
+inline constexpr int kCustomPreset = kPresetCount;
+
+inline bool IsPreset(const NdsTitleMenuRow& row) { return row.key == "preset"; }
+
+// Adds the Preset row to the frontend's, when both rows it sets are there.
+inline void AddPreset(const Model& model, std::vector<NdsTitleMenuRow>& rows) {
+    if (!kHasPresets) return;
+    const NdsTitleMenuRow* resolution = nullptr;
+    const NdsTitleMenuRow* fps = nullptr;
+    for (const NdsTitleMenuRow& row : rows) {
+        if (row.key == "display.resolution_scale") resolution = &row;
+        if (row.key == "title.fps_mode") fps = &row;
+    }
+    if (!resolution || !resolution->enabled || !fps || !fps->enabled) return;
+    NdsTitleMenuRow preset;
+    preset.key = "preset";
+    preset.section = "Display";
+    preset.label = "Preset";
+    preset.description = "Sets the 60 FPS mode and the resolution scale together.";
+    preset.type = NdsTitleMenuRowType::Choice;
+    preset.maximum = kCustomPreset;
+    preset.value = kCustomPreset;
+    for (int i = 0; i < kPresetCount; ++i) {
+        preset.choices.emplace_back(kPresets[i].name);
+        preset.choice_values.push_back(i);
+        if (ValueOf(model, *resolution) == kPresets[i].resolution_scale &&
+            ValueOf(model, *fps) == kPresets[i].fps_mode)
+            preset.value = i;
+    }
+    preset.choices.emplace_back("Custom");
+    preset.choice_values.push_back(kCustomPreset);
+    rows.push_back(std::move(preset));
 }
 
 inline int Step(const NdsTitleMenuRow& row) {
@@ -494,13 +551,15 @@ inline std::vector<std::string> Wrap(const std::string& text, size_t line_chars,
 // model.tallest tell how many there are and how tall the tallest is.
 inline void BuildRows(Model& model, size_t max_rows, bool back = true) {
     model.rows.clear();
-    const std::vector<NdsTitleMenuRow> all = Arranged(nds_title_menu_rows());
+    std::vector<NdsTitleMenuRow> published = nds_title_menu_rows();
     // A value the frontend now reports needs no override any more.
-    for (const NdsTitleMenuRow& row : all) {
+    for (const NdsTitleMenuRow& row : published) {
         const auto it = model.pending.find(row.key);
         if (it != model.pending.end() && it->second == row.value)
             model.pending.erase(it);
     }
+    AddPreset(model, published);
+    const std::vector<NdsTitleMenuRow> all = Arranged(std::move(published));
     const std::string& page = model.section;
     const std::string prefix = page.empty() ? std::string() : page + "/";
     const size_t per_part = max_rows > (back ? 1u : 0u)
@@ -583,11 +642,28 @@ inline bool SetValue(Model& model, const NdsTitleMenuRow& row, int value) {
     return true;
 }
 
+// Steps the Preset row. Custom cannot be picked, only left: choosing wraps
+// past it, and left and right stop at the ends.
+inline bool ChangePreset(Model& model, int current, int direction) {
+    const int next = direction == 0
+        ? (current >= kPresetCount - 1 ? 0 : current + 1)
+        : current + direction;
+    if (next < 0 || next >= kPresetCount) return false;
+    const auto set = [&model](const char* key, int value) {
+        model.pending[key] = value;
+        nds_title_menu_set(key, value);
+    };
+    set("display.resolution_scale", kPresets[next].resolution_scale);
+    set("title.fps_mode", kPresets[next].fps_mode);
+    return true;
+}
+
 // Steps the row's value. direction: -1 left, +1 right, 0 chosen (steps
 // forward and wraps). True when the value changed.
 inline bool Change(Model& model, const NdsTitleMenuRow& row, int direction) {
     if (Locked(row)) return false;
     const int value = ValueOf(model, row);
+    if (IsPreset(row)) return ChangePreset(model, value, direction);
     switch (row.type) {
     case NdsTitleMenuRowType::Bool:
         return SetValue(model, row, direction == 0 ? !value : direction > 0);
