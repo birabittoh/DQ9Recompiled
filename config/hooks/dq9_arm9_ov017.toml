@@ -47,6 +47,20 @@ mode = "arm"
 name = "Dq9MenuButton"
 registers = ["r0"]
 
+# The field's icons in pixel space (0x0219AD84: the Menu button, the
+# interaction prompt, the other heroes' balloons; 0x0205338C: the icon over
+# each hero) are UI, drawn at the window's resolution. The end is also where
+# 0x021960B8 goes when it skips them.
+[[hook]]
+address = 0x02196220      # bl 0x0219AD84
+mode = "arm"
+name = "Dq9UiDrawBegin"
+
+[[hook]]
+address = 0x0219627C      # mov r0, r8 (after the heroes' icons)
+mode = "arm"
+name = "Dq9UiDrawEnd"
+
 [[hook]]
 address = 0x0219A814      # ldrb r2, [r6, r9] (press: x [sp+0x1C], y [sp+0x18])
 mode = "arm"

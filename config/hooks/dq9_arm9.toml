@@ -368,6 +368,30 @@ address = 0x02096F48      # sub r0, r0, #0x4000 (dot: after its push)
 mode = "arm"
 name = "Dq9StylusArrowPiece"
 
+# The arrow is UI, drawn at the window's resolution: marked around its only
+# call. The end is also where the draws it skips branch to.
+[[hook]]
+address = 0x020968A4      # bl 0x02096C48
+mode = "arm"
+name = "Dq9UiDrawBegin"
+
+[[hook]]
+address = 0x020968A8      # add sp, sp, #4
+mode = "arm"
+name = "Dq9UiDrawEnd"
+
+# So is a line of text drawn at a place on the screen (0x02045F4C: the choice
+# windows, the equipment page, a battle's pages).
+[[hook]]
+address = 0x02045F54      # mov r10, r0 (after push / sub sp)
+mode = "arm"
+name = "Dq9UiTextBegin"
+
+[[hook]]
+address = 0x02046160      # add sp, sp, #0x24 (single exit)
+mode = "arm"
+name = "Dq9UiTextEnd"
+
 # The stylus dead zone, shrunk with the arrow: the field walks
 # (0x02038148) and the arrow points at the pen (0x020968E0) only once the
 # pen is 8 px from the press point. Below that the arrow is an 8 px stub

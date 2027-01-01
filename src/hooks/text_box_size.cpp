@@ -10,6 +10,8 @@
 // Everything scales about the screen centre (DS x 128, y 96), so the layout
 // between the windows stays as on the DS and the UI stays in the middle of
 // the scene; only the battle's plain text keeps near the bottom edge.
+// What is drawn here with the 3D engine gets the window's resolution, not the
+// 3D's (nds_gpu3d_ui_layer).
 // "Scale with window" turns it off. The netplay chat overlay
 // (chat_overlay.h) takes the same scale.
 //
@@ -122,6 +124,9 @@ bool InGame() {
 //   * Never below 1 / the 3D resolution scale, so a glyph's 16 texels still
 //     cover at least 16 raster pixels and the text stays sharp. With a low 3D
 //     resolution in a big window the box stops shrinking there.
+// Neither the second limit nor the blur of a low 3D resolution applies while
+// the presenter draws what is marked as UI (MarkUi: these windows, the field's
+// icons and Menu button, the stylus arrow) at the window's own resolution.
 // The CPU composite (shown while the runtime menu is open, for example)
 // draws the same geometry at 1x, so there the shrunk box is blurry.
 //
@@ -132,18 +137,19 @@ bool InGame() {
 //
 // These hooks write GX matrix commands (0x04000444 and on). That is what the
 // game itself does around each piece of the window, through the same FIFO;
-// the hooks add at most four commands a frame.
+// the hooks add a few commands a frame.
 namespace {
 
 constexpr int32_t kOne = 0x1000;  // fx32 1.0
 
 // GX matrix ports.
+constexpr uint32_t kMtxMode = 0x04000440;
 constexpr uint32_t kMtxPush = 0x04000444;
 constexpr uint32_t kMtxPop = 0x04000448;
 constexpr uint32_t kMtxScale = 0x0400046C;
 constexpr uint32_t kMtxTrans = 0x04000470;
 
-// The 3D window's scale, fx32 (kOne = unchanged).
+// The scale of the 3D windows and icons, fx32 (kOne = unchanged).
 int32_t TextBoxScale() {
     const int raster = nds_gpu3d_internal_scale();
     // On the title (its prompts, the adventure log delete confirmation
@@ -151,14 +157,24 @@ int32_t TextBoxScale() {
     // 2D layers below.
     if (raster <= 1 || !InGame()) return kOne;
     int32_t k = static_cast<int32_t>(UiScale() * kOne + 0.5);
-    const int32_t sharp = (kOne + raster - 1) / raster;
-    if (k < sharp) k = sharp;
+    if (!nds_gpu3d_ui_layer()) {
+        const int32_t sharp = (kOne + raster - 1) / raster;
+        if (k < sharp) k = sharp;
+    }
     return k < kOne ? k : kOne;
 }
 
+// Marks what is drawn from here on as UI, or ends that. The pairs nest.
+int g_mark_depth = 0;
+void MarkUi(bool on) {
+    if (!on && g_mark_depth == 0) return;
+    g_mark_depth += on ? 1 : -1;
+    if (g_mark_depth == (on ? 1 : 0))
+        bus_write_u32(kMtxMode, on ? kNdsGpu3dUiBegin : kNdsGpu3dUiEnd);
+}
+
 // Multiplies the scale about the centre into the current position matrix.
-void ScaleAboutCentre() {
-    const int32_t k = TextBoxScale();
+void ScaleAboutCentre(int32_t k) {
     if (k >= kOne) return;
     // p' = a + k (p - a): translate by a (1 - k), then scale by k.
     bus_write_u32(kMtxTrans, static_cast<uint32_t>(kAnchorX * (kOne - k)));
@@ -171,8 +187,7 @@ void ScaleAboutCentre() {
 
 // Multiplies the scale about (ax, ay), in fx32 pixels, into the current
 // position matrix: p' = b + k (p - b), so a point at b stays on it.
-void ScaleAboutPoint(int32_t ax, int32_t ay) {
-    const int32_t k = TextBoxScale();
+void ScaleAboutPoint(int32_t ax, int32_t ay, int32_t k) {
     if (k >= kOne) return;
     bus_write_u32(kMtxTrans, static_cast<uint32_t>(
                                  static_cast<int64_t>(ax) * (kOne - k) / kOne));
@@ -189,6 +204,8 @@ void ScaleAboutPoint(int32_t ax, int32_t ay) {
 // 0x02044540), which is wrapped too: only the outermost one scales, or the
 // list would shrink twice.
 int g_wrap_depth = 0;
+// The outermost one's scale.
+int32_t g_wrap_scale = kOne;
 
 // The battle's messages ("A group of ... appears!") are plain text with no
 // box: 0x021DD8A8 (the opening one) and 0x02092E1C clear the manager's box
@@ -210,10 +227,12 @@ NDS_TITLE_HOOK void Dq9TextBoxBegin(uint32_t* manager) {
     constexpr int kCaptionY = 176;
     bus_write_u32(kMtxPush, 0);
     if (g_wrap_depth++ != 0) return;
+    g_wrap_scale = TextBoxScale();
+    MarkUi(true);
     if (manager && BattleCaption(*manager))
-        ScaleAboutPoint(kAnchorX * kOne, kCaptionY * kOne);
+        ScaleAboutPoint(kAnchorX * kOne, kCaptionY * kOne, g_wrap_scale);
     else
-        ScaleAboutCentre();
+        ScaleAboutCentre(g_wrap_scale);
 }
 
 // The interaction prompt: the icon shown when the player can talk to an NPC
@@ -235,7 +254,7 @@ NDS_TITLE_HOOK void Dq9InteractPrompt(uint32_t* sprite) {
         static_cast<int32_t>(bus_read_u32(*sprite + 0x1C)) + (12 << 12);
     const int32_t ay =
         static_cast<int32_t>(bus_read_u32(*sprite + 0x20)) + (24 << 12);
-    ScaleAboutPoint(ax, ay);
+    ScaleAboutPoint(ax, ay, TextBoxScale());
 }
 
 // The prompt's touch area (ov17 0x0219AA7C) is tested against the icon's
@@ -367,15 +386,40 @@ NDS_TITLE_HOOK void Dq9MenuButton(uint32_t* sprite) {
     const ButtonPoint c = MenuButtonCentre();
     int32_t x = static_cast<int32_t>(std::lround(c.x * kOne));
     int32_t y = static_cast<int32_t>(std::lround(c.y * kOne));
+    const int32_t k = TextBoxScale();
     // Whole pixels at the DS's size, as the game has it.
-    if (TextBoxScale() >= kOne) {
+    if (k >= kOne) {
         x = static_cast<int32_t>(std::lround(c.x)) * kOne;
         y = static_cast<int32_t>(std::lround(c.y)) * kOne;
     }
     bus_write_u32(x_at, static_cast<uint32_t>(x - kMenuButtonHalf * kOne));
     bus_write_u32(y_at, static_cast<uint32_t>(y - kMenuButtonHalf * kOne));
-    ScaleAboutPoint(x, y);
+    ScaleAboutPoint(x, y, k);
 }
+
+// Draws marked as UI as a whole: the field's icons in pixel space (the Menu
+// button, the interaction prompt, the balloons and icons over the heroes), the
+// stylus arrow and the menu scenes' sprites (the DQVC's). The end may be reached without the begin.
+namespace {
+bool g_ui_draw = false;
+}  // namespace
+
+NDS_TITLE_HOOK void Dq9UiDrawBegin() {
+    if (g_ui_draw) return;
+    g_ui_draw = true;
+    MarkUi(true);
+}
+
+NDS_TITLE_HOOK void Dq9UiDrawEnd() {
+    if (!g_ui_draw) return;
+    g_ui_draw = false;
+    MarkUi(false);
+}
+
+// The game's line of text at a place on the screen, 0x02045F4C, which the
+// equipment page and others write their labels with.
+NDS_TITLE_HOOK void Dq9UiTextBegin() { MarkUi(true); }
+NDS_TITLE_HOOK void Dq9UiTextEnd() { MarkUi(false); }
 
 NDS_TITLE_HOOK void Dq9MenuButtonPress(uint32_t* tops, uint32_t* lefts,
                                        uint32_t* index, uint32_t* sp) {
@@ -427,6 +471,7 @@ bool g_world_icon_pushed = false;
 NDS_TITLE_HOOK void Dq9WorldIconBegin(uint32_t* sprite) {
     bus_write_u32(kMtxPush, 0);
     g_world_icon_pushed = true;
+    MarkUi(true);
     const int32_t k = TextBoxScale();
     if (k >= kOne) return;
     // The stored position is the projected point minus (12, 40) px (its top
@@ -448,11 +493,14 @@ NDS_TITLE_HOOK void Dq9WorldIconEnd() {
     if (!g_world_icon_pushed) return;
     g_world_icon_pushed = false;
     bus_write_u32(kMtxPop, 1);
+    MarkUi(false);
 }
 
 namespace {
-// A choice window was drawn (0x0205C97C) since the last G3_SwapBuffers.
+// A choice window was drawn (0x0205C97C) since the last G3_SwapBuffers, and
+// at what scale.
 bool g_choice_drawn = false;
+int32_t g_choice_scale = kOne;
 }  // namespace
 
 // After the prologue of the choice window draw 0x0205C97C(list, ...): the
@@ -461,15 +509,18 @@ bool g_choice_drawn = false;
 // too: Dq9WindowLayers then scales the OBJs with the window.
 NDS_TITLE_HOOK void Dq9ChoiceWindowBegin(uint32_t* list) {
     Dq9TextBoxBegin(nullptr);
-    if (bus_read_u8(*list + 0x233) != 0 && bus_read_u8(*list + 0x232) != 0)
+    if (bus_read_u8(*list + 0x233) != 0 && bus_read_u8(*list + 0x232) != 0) {
         g_choice_drawn = true;
+        g_choice_scale = g_wrap_scale;
+    }
 }
 
 // Before each `pop {r4, pc}` that follows a Dq9TextBoxBegin, and at the
 // exit of the choice window draw 0x0205C97C (also wrapped).
 NDS_TITLE_HOOK void Dq9TextBoxEnd() {
     bus_write_u32(kMtxPop, 1);
-    if (g_wrap_depth > 0) --g_wrap_depth;
+    if (g_wrap_depth == 0) return;
+    if (--g_wrap_depth == 0) MarkUi(false);
 }
 
 // The field's stylus arrow (0x02096C48, see config/hooks/dq9_arm9.toml):
@@ -592,10 +643,13 @@ bool Window2dShown() {
 NDS_TITLE_HOOK void Dq9WindowLayers() {
     dq9::SampleScreenLayout();
     dq9::SampleCameraButtons();
+    // The swap ends any mark left open (a state loaded between two hooks).
+    g_mark_depth = 0;
+    g_ui_draw = false;
     const bool choice = g_choice_drawn;
     g_choice_drawn = false;
     const double scale = UiScale();
-    const int32_t choice_scale = TextBoxScale();
+    const int32_t choice_scale = g_choice_scale;
     // The field walk's stick (no 2D window up, or the treasure search's
     // HUD): on a widened view it can be pressed anywhere, not only on the
     // native screen. Not while a 3D choice window is up (Yes/No in the

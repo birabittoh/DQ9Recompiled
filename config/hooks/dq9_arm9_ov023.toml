@@ -361,6 +361,19 @@ mode = "arm"
 name = "Dq9RespecSendStats"
 registers = ["r2"]
 
+# A menu scene's sprites (.spr pictures: the DQVC's Sellma and her shop) are
+# drawn with the 3D engine. They are UI, drawn at the window's resolution:
+# marked around the draw in 0x021F7134. Handlers: src/hooks/text_box_size.cpp.
+[[hook]]
+address = 0x021F7150      # bl 0x02047564
+mode = "arm"
+name = "Dq9UiDrawBegin"
+
+[[hook]]
+address = 0x021F7154      # pop {r3, pc}
+mode = "arm"
+name = "Dq9UiDrawEnd"
+
 # 0x021F9F78 moves a menu scene's scrolls (the script command 30, only used by
 # the DQVC shop) by a fixed step, once per pass of the main loop. At 60 FPS the
 # hook skips it on every other pass. Handler: src/hooks/frame_rate.cpp.
