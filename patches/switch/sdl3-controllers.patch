@@ -1,0 +1,365 @@
+diff --git a/src/joystick/switch/SDL_sysjoystick.c b/src/joystick/switch/SDL_sysjoystick.c
+index 6ccba7948..25a6c0d07 100644
+--- a/src/joystick/switch/SDL_sysjoystick.c
++++ b/src/joystick/switch/SDL_sysjoystick.c
+@@ -31,7 +31,6 @@
+ typedef struct SWITCHJoystickState
+ {
+     PadState pad;
+-    HidAnalogStickState sticks_old[2];
+     // Rumble motors (two, one per side, except on a lone Joy-Con) and the
+     // motion sensor, for whichever controller style is attached right now.
+     HidVibrationDeviceHandle vibration[2];
+@@ -40,7 +39,6 @@ typedef struct SWITCHJoystickState
+     bool sixaxis_ok;
+     bool sensors_on;
+     u64 sixaxis_sample;
+-    HidNpadButton *pad_mapping;
+     u32 pad_type;
+     u32 pad_type_prev;
+     HidNpadStyleTag pad_style;
+@@ -49,6 +47,20 @@ typedef struct SWITCHJoystickState
+ 
+ static SWITCHJoystickState state[JOYSTICK_COUNT];
+ 
++// How many players the console lets in and its controller window asks for, 1 to
++// JOYSTICK_COUNT. It can be changed at any time: SWITCH_JoystickDetect follows.
++#define SWITCH_HINT_PLAYER_COUNT "SDL_SWITCH_PLAYER_COUNT"
++#define SWITCH_DEFAULT_PLAYER_COUNT 1
++
++static int player_count = 0;
++
++static int SWITCH_WantedPlayerCount(void)
++{
++    const char *hint = SDL_GetHint(SWITCH_HINT_PLAYER_COUNT);
++    const int count = hint && *hint ? SDL_atoi(hint) : SWITCH_DEFAULT_PLAYER_COUNT;
++    return SDL_clamp(count, 1, JOYSTICK_COUNT);
++}
++
+ // Player 1 is also the handheld controller: padInitializeDefault reads both,
+ // but rumble and motion need the id of the one actually in use.
+ static HidNpadIdType SWITCH_NpadId(int index)
+@@ -123,32 +135,79 @@ static const HidNpadButton pad_mapping_default[] = {
+     HidNpadButton_LeftSL, HidNpadButton_LeftSR, HidNpadButton_RightSL, HidNpadButton_RightSR
+ };
+ 
+-// left single joycon mapping (start = left stick, select = minus)
+-static const HidNpadButton pad_mapping_left_joy[] = {
++// A single Joy-Con held sideways, in the order of pad_mapping_default; 0 for
++// what it has no button for (select and the left trigger). The stick is sent as
++// the left stick's axes (SWITCH_SendAxes) and its press as the right stick's,
++// SL and SR are the shoulders, L (or R) the left stick's press, ZL (or ZR) the
++// right trigger and + (or -) start.
++static const HidNpadButton pad_mapping_left_joy[SDL_arraysize(pad_mapping_default)] = {
+     HidNpadButton_Down, HidNpadButton_Left, HidNpadButton_Right, HidNpadButton_Up,
+-    BIT(31), BIT(31),
+-    BIT(31), BIT(31),
++    HidNpadButton_L, HidNpadButton_StickL,
+     HidNpadButton_LeftSL, HidNpadButton_LeftSR,
+-    HidNpadButton_StickL, HidNpadButton_Minus,
+-    HidNpadButton_StickLUp, HidNpadButton_StickLRight, HidNpadButton_StickLDown, HidNpadButton_StickLLeft,
+-    BIT(31), BIT(31), BIT(31), BIT(31),
+-    BIT(31), BIT(31), BIT(31), BIT(31),
+-    BIT(31), BIT(31), BIT(31), BIT(31)
++    0, HidNpadButton_ZL,
++    HidNpadButton_Minus, 0
+ };
+ 
+-// right single joycon mapping (start = right stick, select = plus)
+-static const HidNpadButton pad_mapping_right_joy[] = {
++static const HidNpadButton pad_mapping_right_joy[SDL_arraysize(pad_mapping_default)] = {
+     HidNpadButton_X, HidNpadButton_A, HidNpadButton_Y, HidNpadButton_B,
+-    BIT(31), BIT(31),
+-    BIT(31), BIT(31),
++    HidNpadButton_R, HidNpadButton_StickR,
+     HidNpadButton_RightSL, HidNpadButton_RightSR,
+-    HidNpadButton_StickR, HidNpadButton_Plus,
+-    HidNpadButton_StickRDown, HidNpadButton_StickRLeft, HidNpadButton_StickRUp, HidNpadButton_StickRRight,
+-    BIT(31), BIT(31), BIT(31), BIT(31),
+-    BIT(31), BIT(31), BIT(31), BIT(31),
+-    BIT(31), BIT(31), BIT(31), BIT(31)
++    0, HidNpadButton_ZR,
++    HidNpadButton_Plus, 0
+ };
+ 
++typedef enum
++{
++    SWITCH_LAYOUT_DEFAULT,
++    SWITCH_LAYOUT_LEFT_JOY,
++    SWITCH_LAYOUT_RIGHT_JOY
++} SWITCHLayout;
++
++// From what the pad was just read as, so it never lags a change of controller.
++static SWITCHLayout SWITCH_PadLayout(const PadState *pad)
++{
++    const u32 style = padGetStyleSet(pad);
++    const u32 others = HidNpadStyleSet_NpadStandard & ~(HidNpadStyleTag_NpadJoyLeft | HidNpadStyleTag_NpadJoyRight);
++
++    if (!(style & others)) {
++        if (style & HidNpadStyleTag_NpadJoyLeft) {
++            return SWITCH_LAYOUT_LEFT_JOY;
++        }
++        if (style & HidNpadStyleTag_NpadJoyRight) {
++            return SWITCH_LAYOUT_RIGHT_JOY;
++        }
++    }
++    return SWITCH_LAYOUT_DEFAULT;
++}
++
++static Sint16 SWITCH_Axis(s32 value)
++{
++    return (Sint16)SDL_clamp(value, SDL_JOYSTICK_AXIS_MIN, SDL_JOYSTICK_AXIS_MAX);
++}
++
++// hid gives the sticks as on an upright controller, y pointing up; SDL's points
++// down. Sideways, the left Joy-Con is turned to the left and the right one to
++// the right. SDL drops what has not changed.
++static void SWITCH_SendAxes(Uint64 timestamp, SDL_Joystick *joystick, const PadState *pad, SWITCHLayout layout)
++{
++    const HidAnalogStickState left = padGetStickPos(pad, 0);
++    const HidAnalogStickState right = padGetStickPos(pad, 1);
++    s32 axes[4] = { left.x, -left.y, right.x, -right.y };
++
++    if (layout == SWITCH_LAYOUT_LEFT_JOY) {
++        axes[0] = -left.y;
++        axes[1] = -left.x;
++        axes[2] = axes[3] = 0;
++    } else if (layout == SWITCH_LAYOUT_RIGHT_JOY) {
++        axes[0] = right.y;
++        axes[1] = right.x;
++        axes[2] = axes[3] = 0;
++    }
++    for (int i = 0; i < 4; i++) {
++        SDL_SendJoystickAxis(timestamp, joystick, i, SWITCH_Axis(axes[i]));
++    }
++}
++
+ /* Function to perform the mapping from device index to the instance id for this index */
+ static SDL_JoystickID SWITCH_JoystickGetDeviceInstanceID(int device_index)
+ {
+@@ -161,27 +220,20 @@ static void SWITCH_UpdateControllerSupport(Uint64 timestamp, bool handheld)
+         HidLaControllerSupportResultInfo info;
+         HidLaControllerSupportArg args;
+         hidLaCreateControllerSupportArg(&args);
+-        args.hdr.player_count_max = JOYSTICK_COUNT;
++        args.hdr.player_count_max = player_count;
++        // One player can use any style, in the hands included.
++        args.hdr.enable_single_mode = player_count == 1;
+         hidLaShowControllerSupportForSystem(&info, &args, false);
+     }
+ 
+     // update pads states
+-    for (int i = 0; i < JOYSTICK_COUNT; i++) {
++    for (int i = 0; i < player_count; i++) {
+         SDL_Joystick *joy = SDL_GetJoystickFromID(SWITCH_JoystickGetDeviceInstanceID(i));
+         if (joy) {
+             padUpdate(&state[i].pad);
+             state[i].pad_type = state[i].pad_type_prev = hidGetNpadDeviceType((HidNpadIdType)i);
+             state[i].pad_style = state[i].pad_style_prev = hidGetNpadStyleSet((HidNpadIdType)i);
+-            // update pad mapping
+-            if (!(state[i].pad_style & HidNpadStyleTag_NpadJoyDual) &&
+-                (state[i].pad_type & HidDeviceTypeBits_JoyLeft)) {
+-                state[i].pad_mapping = (HidNpadButton *)&pad_mapping_left_joy;
+-            } else if (!(state[i].pad_style & HidNpadStyleTag_NpadJoyDual) &&
+-                       (state[i].pad_type & HidDeviceTypeBits_JoyRight)) {
+-                state[i].pad_mapping = (HidNpadButton *)&pad_mapping_right_joy;
+-            } else {
+-                state[i].pad_mapping = (HidNpadButton *)&pad_mapping_default;
+-            }
++            SDL_Log("[switch] controller %d: style 0x%x, type 0x%x", i + 1, state[i].pad_style, state[i].pad_type);
+             SWITCH_SetupDevices(i);
+             // reset sdl joysticks states
+             SDL_SendJoystickAxis(timestamp, joy, 0, 0);
+@@ -197,64 +249,62 @@ static void SWITCH_UpdateControllerSupport(Uint64 timestamp, bool handheld)
+     }
+ }
+ 
+-/* Function to scan the system for joysticks.
+- * It should return 0, or -1 on an unrecoverable fatal error.
+- */
+-static bool SWITCH_JoystickInit(void)
++static void SWITCH_InitPad(int i)
+ {
+-    padConfigureInput(JOYSTICK_COUNT, HidNpadStyleSet_NpadStandard);
+-
+-    // initialize first pad to defaults
+-    padInitializeDefault(&state[0].pad);
+-    padUpdate(&state[0].pad);
+-    hidSetNpadJoyHoldType(HidNpadJoyHoldType_Horizontal);
+-
+-    state[0].pad_type = state[0].pad_type_prev = hidGetNpadDeviceType((HidNpadIdType)0);
+-    state[0].pad_style = state[0].pad_style_prev = hidGetNpadStyleSet((HidNpadIdType)0);
+-    if (!(state[0].pad_style & HidNpadStyleTag_NpadJoyDual) &&
+-        (state[0].pad_type & HidDeviceTypeBits_JoyLeft)) {
+-        state[0].pad_mapping = (HidNpadButton *)&pad_mapping_left_joy;
+-    } else if (!(state[0].pad_style & HidNpadStyleTag_NpadJoyDual) &&
+-               (state[0].pad_type & HidDeviceTypeBits_JoyRight)) {
+-        state[0].pad_mapping = (HidNpadButton *)&pad_mapping_right_joy;
++    if (i == 0) {
++        padInitializeDefault(&state[i].pad);
+     } else {
+-        state[0].pad_mapping = (HidNpadButton *)&pad_mapping_default;
+-    }
+-
+-    // initialize pad and vibrations for pad 1 to 7
+-    for (int i = 1; i < JOYSTICK_COUNT; i++) {
+         padInitialize(&state[i].pad, HidNpadIdType_No1 + i);
+-        padUpdate(&state[i].pad);
+-        state[i].pad_type = state[i].pad_type_prev = hidGetNpadDeviceType((HidNpadIdType)i);
+-        state[i].pad_style = state[i].pad_style_prev = hidGetNpadStyleSet((HidNpadIdType)i);
+-        if (!(state[i].pad_style & HidNpadStyleTag_NpadJoyDual) &&
+-            (state[i].pad_type & HidDeviceTypeBits_JoyLeft)) {
+-            state[i].pad_mapping = (HidNpadButton *)&pad_mapping_left_joy;
+-        } else if (!(state[i].pad_style & HidNpadStyleTag_NpadJoyDual) &&
+-                   (state[i].pad_type & HidDeviceTypeBits_JoyRight)) {
+-            state[i].pad_mapping = (HidNpadButton *)&pad_mapping_right_joy;
+-        } else {
+-            state[i].pad_mapping = (HidNpadButton *)&pad_mapping_default;
+-        }
+     }
++    padUpdate(&state[i].pad);
++    state[i].pad_type = state[i].pad_type_prev = hidGetNpadDeviceType((HidNpadIdType)i);
++    state[i].pad_style = state[i].pad_style_prev = hidGetNpadStyleSet((HidNpadIdType)i);
++}
+ 
+-    // All eight, player 1 included: it used to be skipped here, so rumble on
+-    // the main controller (and in handheld mode) never had a device to go to.
+-    for (int i = 0; i < JOYSTICK_COUNT; ++i) {
++// Adds or removes joysticks, the last ones first to go, until there are `count`.
++static void SWITCH_SetPlayerCount(int count)
++{
++    const int old_count = player_count;
++
++    padConfigureInput(count, HidNpadStyleSet_NpadStandard);
++    player_count = count;
++    for (int i = old_count; i < count; ++i) {
++        SWITCH_InitPad(i);
++    }
++    if (old_count == 0) {
++        hidSetNpadJoyHoldType(HidNpadJoyHoldType_Horizontal);
++    }
++    // Player 1 included: it used to be skipped here, so rumble on the main
++    // controller (and in handheld mode) never had a device to go to.
++    for (int i = old_count; i < count; ++i) {
+         SWITCH_SetupDevices(i);
+         SDL_PrivateJoystickAdded(SWITCH_JoystickGetDeviceInstanceID(i));
+     }
++    for (int i = old_count - 1; i >= count; --i) {
++        SDL_PrivateJoystickRemoved(SWITCH_JoystickGetDeviceInstanceID(i));
++    }
++}
+ 
++/* Function to scan the system for joysticks.
++ * It should return 0, or -1 on an unrecoverable fatal error.
++ */
++static bool SWITCH_JoystickInit(void)
++{
++    SWITCH_SetPlayerCount(SWITCH_WantedPlayerCount());
+     return true;
+ }
+ 
+ static int SWITCH_JoystickGetCount(void)
+ {
+-    return JOYSTICK_COUNT;
++    return player_count;
+ }
+ 
+ static void SWITCH_JoystickDetect(void)
+ {
++    const int count = SWITCH_WantedPlayerCount();
++    if (count != player_count) {
++        SWITCH_SetPlayerCount(count);
++    }
+ }
+ 
+ static bool SWITCH_JoystickIsDevicePresent(Uint16 vendor_id, Uint16 product_id, Uint16 version, const char *name)
+@@ -411,15 +461,21 @@ static void SWITCH_JoystickUpdate(SDL_Joystick *joystick)
+ {
+     Uint64 timestamp = SDL_GetTicksNS();
+ 
+-    u64 diff;
+     int index = joystick->instance_id - 1;
+ 
+-    if (index >= JOYSTICK_COUNT || SDL_TextInputActive(SDL_GetKeyboardFocus())) {
++    if (index >= player_count || SDL_TextInputActive(SDL_GetKeyboardFocus())) {
+         return;
+     }
+ 
+     padUpdate(&state[index].pad);
+     if (!padIsConnected(&state[index].pad)) {
++        // Nothing stays held on a controller that is gone.
++        for (int i = 0; i < joystick->naxes; i++) {
++            SDL_SendJoystickAxis(timestamp, joystick, i, 0);
++        }
++        for (int i = 0; i < joystick->nbuttons; i++) {
++            SDL_SendJoystickButton(timestamp, joystick, i, false);
++        }
+         return;
+     }
+ 
+@@ -431,43 +487,19 @@ static void SWITCH_JoystickUpdate(SDL_Joystick *joystick)
+         return;
+     }
+ 
+-    // only handle axes in non-single joycon mode
+-    if (state[index].pad_style & HidNpadStyleTag_NpadJoyDual || (state[index].pad_type != HidDeviceTypeBits_JoyLeft && state[index].pad_type != HidDeviceTypeBits_JoyRight)) {
+-        // axis left
+-        if (state[index].sticks_old[0].x != state[index].pad.sticks[0].x) {
+-            SDL_SendJoystickAxis(timestamp, joystick, 0, (Sint16)state[index].pad.sticks[0].x);
+-            state[index].sticks_old[0].x = state[index].pad.sticks[0].x;
+-        }
+-        if (state[index].sticks_old[0].y != state[index].pad.sticks[0].y) {
+-            SDL_SendJoystickAxis(timestamp, joystick, 1, (Sint16)-state[index].pad.sticks[0].y);
+-            state[index].sticks_old[0].y = -state[index].pad.sticks[0].y;
+-        }
+-        state[index].sticks_old[0] = padGetStickPos(&state[index].pad, 0);
+-        // axis right
+-        if (state[index].sticks_old[1].x != state[index].pad.sticks[1].x) {
+-            SDL_SendJoystickAxis(timestamp, joystick, 2, (Sint16)state[index].pad.sticks[1].x);
+-            state[index].sticks_old[1].x = state[index].pad.sticks[1].x;
+-        }
+-        if (state[index].sticks_old[1].y != state[index].pad.sticks[1].y) {
+-            SDL_SendJoystickAxis(timestamp, joystick, 3, (Sint16)-state[index].pad.sticks[1].y);
+-            state[index].sticks_old[1].y = -state[index].pad.sticks[1].y;
+-        }
+-        state[index].sticks_old[1] = padGetStickPos(&state[index].pad, 1);
+-    }
++    const SWITCHLayout layout = SWITCH_PadLayout(&state[index].pad);
++    const HidNpadButton *mapping = layout == SWITCH_LAYOUT_LEFT_JOY    ? pad_mapping_left_joy
++                                   : layout == SWITCH_LAYOUT_RIGHT_JOY ? pad_mapping_right_joy
++                                                                       : pad_mapping_default;
++    const u64 buttons = padGetButtons(&state[index].pad);
+ 
++    SWITCH_SendAxes(timestamp, joystick, &state[index].pad, layout);
+     SWITCH_SendSensors(timestamp, joystick, &state[index]);
+ 
+-    // handle buttons
+-    diff = state[index].pad.buttons_old ^ state[index].pad.buttons_cur;
+-    if (diff) {
+-        for (int i = 0; i < joystick->nbuttons; i++) {
+-            if (diff & state[index].pad_mapping[i]) {
+-                SDL_SendJoystickButton(
+-                    timestamp,
+-                    joystick, i,
+-                    (state[index].pad.buttons_cur & state[index].pad_mapping[i]) != 0);
+-            }
+-        }
++    // All of them, not what changed since the last read: SDL drops the rest,
++    // and none is missed or left held.
++    for (int i = 0; i < joystick->nbuttons; i++) {
++        SDL_SendJoystickButton(timestamp, joystick, i, (buttons & mapping[i]) != 0);
+     }
+ }
+ 
+@@ -485,9 +517,10 @@ static void SWITCH_JoystickClose(SDL_Joystick *joystick)
+ /* Function to perform any system-specific joystick related cleanup */
+ static void SWITCH_JoystickQuit(void)
+ {
+-    for (int i = 0; i < JOYSTICK_COUNT; ++i) {
++    for (int i = player_count - 1; i >= 0; --i) {
+         SDL_PrivateJoystickRemoved(SWITCH_JoystickGetDeviceInstanceID(i));
+     }
++    player_count = 0;
+ }
+ 
+ static bool SWITCH_JoystickGetGamepadMapping(int device_index, SDL_GamepadMapping *out)
