@@ -218,6 +218,23 @@ def find_clang():
     return None
 
 
+def can_thinlto(args, compilers):
+    """Whether the runner can be optimized across its files: that takes clang,
+    and lld on Linux (the other platforms' linkers come with it)."""
+    if args.android:
+        return True
+    if compilers is None:
+        print("note: no clang found; building without link-time optimization", flush=True)
+        return False
+    if platform.system() != "Linux":
+        return True
+    version = compilers[1].removeprefix("clang++")
+    if shutil.which("ld.lld") or os.path.exists(f"/usr/lib/llvm{version}/bin/ld.lld"):
+        return True
+    print("note: no lld found; building without link-time optimization", flush=True)
+    return False
+
+
 def venv_python():
     if IS_WINDOWS:
         return os.path.join(".venv", "Scripts", "python.exe")
@@ -487,6 +504,7 @@ def build_runner(args, compilers):
         # without them neither the build nor the game needs any dump.
         "-DNDS_RETAIL_BIOS_BANKS=OFF",
         "-DNDS_REGIONS=ON",
+        f"-DNDS_RUNNER_THINLTO={'ON' if can_thinlto(args, compilers) else 'OFF'}",
         "-DNDS_EMBED_DUMPS_DIR=",
         # The self-updater (ndsrecomp/runner/src/update/self_update.h).
         f"-DNDS_UPDATE_REPO={UPDATE_REPO}",
@@ -547,7 +565,6 @@ def build_runner(args, compilers):
             f"-DANDROID_ABI={ANDROID_ABI}",
             f"-DANDROID_PLATFORM={ANDROID_PLATFORM}",
             "-DNDS_FLAT_ARM9_TIMING=ON",
-            "-DNDS_RUNNER_THINLTO=ON",
             "-DNDS_LEAN_DIAGNOSTICS=ON",
             f"-DNDS_DISCORD_SOCIAL_SDK_AAR={aar}",
         ]

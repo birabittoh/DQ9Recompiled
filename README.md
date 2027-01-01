@@ -108,7 +108,7 @@ Two copies can play on one PC: `--instance 0` and `--instance 1` (separate saves
 
 ## Building from scratch
 
-You need Python 3, CMake, Ninja, clang and SDL3.
+You need Python 3, CMake, Ninja, clang and SDL3 (and lld on Linux).
 
 ```bash
 git clone --recursive https://github.com/birabittoh/DQ9Recompiled
@@ -143,9 +143,8 @@ For the Nintendo Switch, with [devkitPro](https://devkitpro.org) (devkitA64,
 libnx) and Docker installed:
 
 ```bash
-python3 scripts/build.py --banks-only
 scripts/build-switch-deps.sh   # the Vulkan driver and SDL3, about an hour once
-python3 scripts/build-switch.py
+python3 scripts/build.py --nx
 ```
 
 ## Credits
