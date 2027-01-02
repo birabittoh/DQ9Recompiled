@@ -424,11 +424,41 @@ inline bool BattleAccolade() {
            (bus_read_u16(kBg3cntA) & kNoPriority) == 0x170C;
 }
 
+// "The story so far" (0x021A51A4, from the field walk): menu/story.stb, run
+// by a task of type 0x2D at the head of the field's queue (see
+// FieldCutscene), with the script's name at +36 for as long as it runs. The
+// script sets engine A's BG2 to screen base 30 and BG3 to 31, character base
+// 2 (0x1E00 / 0x1F09 with their priorities, set in a later step): tested too,
+// as the task is there before the page is.
+inline bool StoryPage() {
+    constexpr uint32_t kBg2cntA = 0x0400000C;
+    constexpr uint32_t kBg3cntA = 0x0400000E;
+    constexpr uint16_t kNoPriority = 0xFFFC;
+    constexpr uint8_t kScriptTask = 0x2D;
+    constexpr uint32_t kScriptName = 36;
+    constexpr char kStory[] = "story.stb";
+    if ((bus_read_u16(kBg2cntA) & kNoPriority) != 0x1E00 ||
+        (bus_read_u16(kBg3cntA) & kNoPriority) != 0x1F08 || !FieldLoaded())
+        return false;
+    const auto in_ram = [](uint32_t p) {
+        return p >= 0x02000000u && p + kScriptName + sizeof(kStory) <= 0x02400000u;
+    };
+    const uint32_t field = FieldObject();
+    const uint32_t queue = field ? bus_read_u32(field + 14076) : 0;
+    const uint32_t task = in_ram(queue) ? bus_read_u32(queue) : 0;
+    if (!in_ram(task) || bus_read_u8(task) != kScriptTask) return false;
+    for (uint32_t i = 0; i < sizeof(kStory); ++i)
+        if (bus_read_u8(task + kScriptName + i) != uint8_t(kStory[i]))
+            return false;
+    return true;
+}
+
 // Full-screen pages, left as on the DS by the UI size and the camera
-// distance: the battle records pages, the character pages, the inn's and
-// the treasure map.
+// distance: the battle records pages, the character pages, the inn's, the
+// treasure map and the story so far.
 inline bool FullScreenPage() {
-    return RecordsPage() || CharacterPage() || InnPage() || TreasureMapPage();
+    return RecordsPage() || CharacterPage() || InnPage() ||
+           TreasureMapPage() || StoryPage();
 }
 
 // The UI size's scale about the screen centre, 1 = as on the DS
