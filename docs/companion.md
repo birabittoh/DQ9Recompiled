@@ -60,7 +60,8 @@ pairing.
 * In a grotto (blob `grotto`, removed when you leave it): the 28 bytes the save
   has for its treasure map. The app's page of that grotto shows you on its
   floors with them. After them, the time at which the clock that decides what
-  chests hold was at 0, for the app's chest timer and, only while the "Chest
+  chests hold was at 0 (in the server's time, so the two devices' own clocks
+  don't matter), for the app's chest timer and, only while the "Chest
   contents" setting is on, what each chest of your floor holds and whether you
   opened it.
 * The console's MAC (blob `mac`, the one the game sends to Nintendo WFC), for

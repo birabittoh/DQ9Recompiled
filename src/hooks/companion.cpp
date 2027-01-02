@@ -41,8 +41,9 @@
 //   at ctx + 25680. The app makes the floors from it and shows the party there.
 //   After it, for the app's chests and their timer (GrottoBlob): the floor's
 //   chests, only with the Chest contents setting on, and the moment the clock
-//   they are drawn by was at 0. That clock (0x020105B8) is the whole seconds of
-//   the OS ticks now less those of the stamp at ctx + 1000.
+//   they are drawn by was at 0, in the server's time. That clock (0x020105B8)
+//   is the whole seconds of the OS ticks now less those of the stamp at
+//   ctx + 1000.
 // * Relayed document "monsters", once: the monsters a mod adds to the Defeated
 //   Monster List with their data (monster_report.h). The pack is the same for
 //   every player and only knows the original game's; what a game adds, the app
@@ -452,7 +453,16 @@ int64_t UnixMs() {
         .count();
 }
 
-// The Unix time in ms at which the chests' clock was at 0, or 0 while unknown.
+// The time a moment is sent to the app in: the server's, which the app can ask
+// for too, as this machine's clock and the viewer's may be minutes apart. Until
+// the server has told it, this machine's, and `shared` is false.
+int64_t AppMs(bool* shared) {
+    int64_t ms = 0;
+    *shared = rcomp_server_time_ms(&ms) == RCOMP_OK;
+    return *shared ? ms : UnixMs();
+}
+
+// The time (AppMs) at which the chests' clock was at 0, or 0 while unknown.
 // It stays the same as long as the game runs at its speed, so it is only given
 // anew once it has moved by kClockSlack (the stamp set again, a pause, fast
 // forward), at most once a second.
@@ -473,24 +483,31 @@ public:
         }
         // The game takes whole seconds of each before it subtracts them.
         const uint64_t from = (stamp << 6) / kTicksPerSecond64;
-        const int64_t zero = UnixMs() - static_cast<int64_t>(
+        bool shared = false;
+        const int64_t zero = AppMs(&shared) - static_cast<int64_t>(
                                             (ticks << 6) * 1000u / kTicksPerSecond64 -
                                             from * 1000u);
         // Two steps that agree: the stamp was not being written.
         const bool agreed = last_ && std::llabs(zero - last_) < kClockSlack;
         last_ = zero;
-        if (!agreed || (zero_ && (std::llabs(zero - zero_) <= kClockSlack ||
-                                  now - given_ < std::chrono::seconds(1))))
+        if (!agreed) return;
+        if (zero_ && std::llabs(zero - zero_) <= kClockSlack) {
+            shared_ = shared;  // as good by either clock
             return;
+        }
+        if (zero_ && now - given_ < std::chrono::seconds(1)) return;
         zero_ = zero;
+        shared_ = shared;
         given_ = now;
     }
     int64_t zero() const { return zero_; }
+    bool shared() const { return shared_; }
 
 private:
     static constexpr int64_t kClockSlack = 250;
     uint32_t count_ = 0;
     int64_t last_ = 0, zero_ = 0;
+    bool shared_ = false;
     Clock::time_point given_{};
 };
 
@@ -507,9 +524,10 @@ bool SameChests(const std::vector<Dq9GrottoChest>& a, const std::vector<Dq9Grott
 }
 
 // The map's record, then: u8 version (1), u8 floor (0 the boss's), u8 chests,
-// u8 flags (bit 0: the clock is known), i64 the clock's zero in Unix ms, and
-// per chest u8 opened, u8 Dq9ChestHolds, u16 value. Nothing here may move by
-// itself: equal bytes are not sent.
+// u8 flags (bit 0: the clock is known, bit 1: its zero is in the server's
+// time), i64 the clock's zero in Unix ms, and per chest u8 opened, u8
+// Dq9ChestHolds, u16 value. Nothing here may move by itself: equal bytes are
+// not sent.
 constexpr uint8_t kGrottoVersion = 1;
 
 std::vector<uint8_t> GrottoBlob(uint16_t map) {
@@ -535,7 +553,7 @@ std::vector<uint8_t> GrottoBlob(uint16_t map) {
     out.push_back(kGrottoVersion);
     out.push_back(floor ? static_cast<uint8_t>(map % 20u) : 0);
     out.push_back(tell ? static_cast<uint8_t>(chests.size()) : 0);
-    out.push_back(zero ? 1 : 0);
+    out.push_back(zero ? (grotto_clock().shared() ? 3 : 1) : 0);
     Put32(&out, static_cast<uint32_t>(zero));
     Put32(&out, static_cast<uint32_t>(static_cast<uint64_t>(zero) >> 32));
     if (tell)
